@@ -44,6 +44,7 @@ local EVENTS = {
 	UnreliableRemoteEvent = { "OnServerEvent" },
 	BindableEvent = { "Event" },
 	Players = { "PlayerAdded", "PlayerRemoving" },
+	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	RunService = { "Heartbeat", "Stepped", "PreSimulation", "PostSimulation" },
 }
 
