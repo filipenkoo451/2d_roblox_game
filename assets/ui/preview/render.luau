@@ -82,6 +82,32 @@ local function mount(device)
 	return world, app, store
 end
 
+-- Opens a dialog the way a player would: by tapping the button that shows `text`.
+local function tap(world, text)
+	local function find(inst)
+		if inst.props.Visible == false then
+			return nil
+		end
+		for i = #inst.children, 1, -1 do
+			local child = inst.children[i]
+			if child.ClassName == "TextLabel" and child.props.Text == text then
+				return child
+			end
+			local found = find(child)
+			if found then
+				return found
+			end
+		end
+		return nil
+	end
+	local target = find(world.gui) or error("nothing on screen says " .. text)
+	while target.ClassName ~= "ImageButton" do
+		target = target.props.Parent
+	end
+	target.events.Activated:Fire()
+	world.advance(0.6)
+end
+
 local function save(world, device, name)
 	local file = device.name .. "_" .. name
 	table.insert(names, file)
@@ -102,7 +128,7 @@ local function buttons(inst, list)
 end
 
 for _, device in DEVICES do
-	local world, app = mount(device)
+	local world, app, store = mount(device)
 	save(world, device, "hud")
 	app.showSkill("Lava Rend", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), "Blazehorn", "Fire")
 	app.showWave("Wave cleared! +120 gold")
@@ -116,6 +142,20 @@ for _, device in DEVICES do
 	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
+	app.open("Shop", "Gems")
+	save(world, device, "gems")
+	app.open("Summon")
+	tap(world, "EVERY DRAGON'S CHANCE")
+	save(world, device, "odds")
+	app.open("Summon")
+	local player = table.clone(store.state.player)
+	player.starDust = 610
+	store:patch({ player = player })
+	tap(world, "CHOOSE A")
+	save(world, device, "mythic")
+	app.open("Eggs")
+	tap(world, "SKIP")
+	save(world, device, "skip")
 	app.close()
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 	world.advance(2.9)
@@ -184,6 +224,124 @@ do
 		world.advance(0.3)
 		save(world, device, "live_" .. string.lower(screen))
 	end
+end
+
+-- The purchase connection, against a server that answers like MonetizationService.
+do
+	local device = DEVICES[1]
+	local world = FakeUi.new(".", device.size, device.bar, {
+		UiTheme = overrides.UiTheme,
+		SpriteSheets = overrides.SpriteSheets,
+		Products = function(products)
+			for _, group in { products.DeveloperProducts, products.Passes } do
+				local id = 100
+				for _, item in group do
+					id += 1
+					item.id = id
+				end
+			end
+			products.StarterPack.dragonId = "Sunpetal"
+		end,
+	})
+	world.services.MarketplaceService.GetProductInfoAsync = function(_, id)
+		return { PriceInRobux = id }
+	end
+	local log, last = {}, -1
+	local open, allowed, free = false, true, 1
+	local banner = {
+		name = "Summon Altar",
+		rarityOdds = { Common = 50, Uncommon = 28, Rare = 15, Epic = 5.5, Legendary = 1.3, Mythic = 0.18, Secret = 0.02 },
+		tenthRarityOdds = { Common = 0, Uncommon = 0, Rare = 93, Epic = 5.5, Legendary = 1.3, Mythic = 0.18, Secret = 0.02 },
+		dragonOdds = { { dragonId = "Ember", rarity = "Rare", percent = 15 }, { dragonId = "Voltwhisk", rarity = "Mythic", percent = 0.18 } },
+		tenthDragonOdds = { { dragonId = "Ember", rarity = "Rare", percent = 93 }, { dragonId = "Voltwhisk", rarity = "Mythic", percent = 0.18 } },
+		pityLeft = { Mythic = 300, Legendary = 80 },
+	}
+	local remote = {
+		ClassName = "RemoteFunction",
+		props = { Name = "MonetizationRequest" },
+		InvokeServer = function(_, action, payload)
+			local now = world.player:GetServerTimeNow()
+			if now - last < 0.2 then
+				return { ok = false, error = "TooFast" }
+			end
+			last = now
+			table.insert(log, { action, payload })
+			if action == "GetState" then
+				return { ok = true, summonGems = 70, paidRandomAllowed = allowed, starDust = 0, freeSummons = free, hatchSkips = {}, passes = {}, ownedPasses = { VIP = true }, starterPackReady = true, banners = { Standard = if open then banner else nil } }
+			elseif action == "Summon" then
+				if payload.free then
+					free -= 1
+				end
+				local changed = table.clone(banner)
+				changed.pityLeft = { Mythic = 299, Legendary = 79 }
+				banner = changed
+				return { ok = true, results = table.create(payload.count, { rarity = "Rare", dragonId = "Ember", lifted = false }), banner = banner, starDust = 1 }
+			elseif action == "QuoteHatchSkip" then
+				return { ok = true, gems = 60, productKey = "Hatch2h", dragonId = "Blazehorn" }
+			elseif action == "SkipHatch" then
+				return { ok = false, error = "NotEnoughGems" }
+			end
+			return { ok = true }
+		end,
+	}
+	world.player:SetAttribute("Gems", 5000)
+	local Hud = world.load(world.client.UI.Hud)
+	Hud.init(function() end)
+	local function asked(action)
+		local n = 0
+		for _, entry in log do
+			n += if entry[1] == action then 1 else 0
+		end
+		return n
+	end
+
+	Hud.app().open("Summon")
+	world.advance(1)
+	save(world, device, "altar_soon") -- no server answer yet
+	table.insert(world.services.ReplicatedStorage.children, remote)
+	world.advance(1)
+	assert(asked("GetState") > 0, "never asked for the state")
+	open = true
+	world.player:SetAttribute("Gems", 4000)
+	world.advance(1)
+	save(world, device, "altar_open") -- opened while the player was looking
+
+	tap(world, "FREE SUMMON")
+	assert(log[#log][1] == "GetState" and asked("Summon") == 1, "the free summon wasn't sent once")
+	world.advance(3)
+	save(world, device, "altar_result")
+	world.gui.GameUi.Reveal:Destroy()
+	allowed = false
+	world.player:SetAttribute("Gems", 3000)
+	world.advance(1)
+	save(world, device, "altar_restricted")
+
+	-- Two taps before the answer arrives must buy once.
+	allowed = true
+	world.player:SetAttribute("Gems", 2000)
+	world.advance(1)
+	for _ = 1, 2 do
+		world.spawn(function()
+			Hud.actions.summon(10, false)
+		end)
+	end
+	world.advance(3)
+	assert(asked("Summon") == 2, `a double tap sent {asked("Summon") - 1} summons`)
+	world.gui.GameUi.Reveal:Destroy()
+
+	Hud.app().open("Shop", "Gems")
+	world.advance(0.3)
+	save(world, device, "shop_live")
+	tap(world, utf8.char(0xE002) .. "101")
+	assert(asked("BuyGems") == 1, "buying gems wasn't sent")
+
+	Hud.patch({ nests = { { unlocked = true, egg = { uid = "e1", rarity = "Legendary", name = "Egg", hatchTime = 7200 }, readyAt = 5000 } } })
+	Hud.app().open("Eggs")
+	tap(world, "SKIP")
+	save(world, device, "skip_known")
+	tap(world, "60")
+	assert(log[#log - 1][1] == "SkipHatch" and log[#log - 1][2].with == "Gems", "the skip wasn't sent")
+	save(world, device, "skip_refused")
 end
 
 -- Number formatting (BUG-009).

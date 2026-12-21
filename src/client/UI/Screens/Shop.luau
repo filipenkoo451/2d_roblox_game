@@ -6,7 +6,6 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
-local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
@@ -29,15 +28,17 @@ local function build(ctx: Context.Context, content: Frame)
 		})
 	end
 
-	local grid = kit:grid(content, 0, 34, 570, 206, 138, 136, function(cell)
+	local grid = kit:grid(content, 0, 34, 570, 206, 281, 101, function(cell)
 		local key = ""
-		local root = kit:image(cell, "card", 0, 0, 138, 136)
-		local name = kit:text(root, "", 0, 9, 138, 9, { align = "center", color = C.gold, outline = true })
-		local icon = kit:image(root, "gem", 37, 16, 64, 64)
-		local text = kit:text(root, "", 6, 80, 126, 22, { align = "center", color = C.muted, wrap = true })
-		local tag = kit:image(root, "pill", 40, 62, 94, 14, C.red)
-		local tagText = kit:text(tag, "", 0, 0, 94, 14, { align = "center", outline = true })
-		local buy = kit:button(root, 8, 104, 122, 28, {
+		local root = kit:image(cell, "card", 0, 0, 281, 101)
+		local plate = kit:image(root, "inset", 7, 7, 80, 87)
+		local icon = kit:image(plate, "gem", 8, 11, 64, 64)
+		local dragon, drawDragon = kit:dragon(plate, 8, 11, 64)
+		local tag = kit:image(root, "pill", 3, 78, 88, 15, C.red)
+		local tagText = kit:text(tag, "", 0, 0, 88, 15, { align = "center", outline = true })
+		local name = kit:text(root, "", 94, 9, 182, 9, { color = C.gold, outline = true })
+		local text = kit:text(root, "", 94, 21, 182, 44, { wrap = true, top = true })
+		local buy = kit:button(root, 94, 67, 180, 28, {
 			color = C.green,
 			onTap = function()
 				ctx.act("buyProduct", key)
@@ -47,14 +48,24 @@ local function build(ctx: Context.Context, content: Frame)
 			key = product.key
 			name.Text = string.upper(product.name)
 			text.Text = string.upper(product.text)
-			kit:setSprite(icon, product.icon)
+			dragon.Visible = product.art ~= nil
+			icon.Visible = product.art == nil
+			if product.art then
+				drawDragon(product.art, "")
+			else
+				kit:setSprite(icon, product.icon)
+			end
 			tag.Visible = product.tag ~= nil
 			tagText.Text = product.tag or ""
 			buy.setText(if product.owned then "OWNED" else Format.robux(product.price))
 			buy.setEnabled(not product.owned)
 		end
 	end)
-	local empty = Parts.empty(kit, content, "NOTHING HERE RIGHT NOW. COME BACK SOON.", 100, 100, 370, 40)
+	local soon = kit:image(content, "card", 0, 34, 570, 206)
+	kit:image(soon, "rays", 189, 0, 192, 192, C.purple, { ImageTransparency = 0.5 })
+	kit:image(soon, "shop", 237, 34, 96, 96)
+	kit:text(soon, "THE MERCHANT IS UNPACKING", 0, 10, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	kit:text(soon, "NOTHING TO BUY HERE YET. COME BACK SOON!", 0, 150, 570, 12, { align = "center", outline = true })
 
 	function refresh()
 		local list = {}
@@ -64,7 +75,8 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end
 		grid.set(list)
-		empty.Visible = #list == 0
+		soon.Visible = #list == 0
+		grid.root.Visible = #list > 0
 		for id, tab in tabs do
 			tab.setColor(if id == section then C.amber else C.purple)
 		end

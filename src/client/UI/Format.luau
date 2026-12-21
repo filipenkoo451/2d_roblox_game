@@ -29,8 +29,8 @@ end
 -- 0.0002 becomes "0.02%", never rounded to zero.
 function Format.chance(chance: number): string
 	local percent = chance * 100
-	if percent > 0 and percent < 0.01 then
-		return string.format("%.4f%%", percent)
+	if percent > 0 and percent < 0.1 then
+		return (string.gsub(string.format("%.4f", percent), "0?0$", "")) .. "%"
 	end
 	return string.format("%.2f%%", percent)
 end

@@ -75,7 +75,7 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 		gold = read("Gold", 0),
 		gems = read("Gems", 0),
 		essence = if old then old.player.essence else 0,
-		starDust = if old then old.player.starDust else 0,
+		starDust = read("StarDust", 0),
 		power = power,
 	}
 	local wave = read("Wave", 1)
@@ -109,8 +109,8 @@ function LiveState.initial(player: Player): Types.State
 			{ unlocked = false, unlockText = "REACH WORLD 3" },
 			{ unlocked = false, unlockText = "EXTRA NEST PASS" },
 		},
-		-- No odds until the server's own table is connected, so a wrong one is never shown.
-		summon = { banner = "Opening soon", costOne = 100, costTen = 900, tenGuarantee = "Rare", odds = {}, legendaryIn = 80, mythicIn = 300, dustNeeded = 600 },
+		-- Closed until Purchases.luau gets the server's own odds, so a wrong table is never shown.
+		summon = { open = false, banner = "", costOne = 0, costTen = 0, tenGuarantee = "Rare", odds = {}, tenthOdds = {}, dragonOdds = {}, free = 0, legendaryIn = 0, mythicIn = 0, dustNeeded = 1 },
 		pets = {},
 		petSlots = 1,
 		petEgg = { cost = 0, odds = {} },

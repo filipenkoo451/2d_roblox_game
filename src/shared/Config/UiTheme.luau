@@ -4,7 +4,7 @@
 local UiTheme = {}
 
 -- Uploaded assets/ui/ui_atlas.png. While this is empty the UI draws plain boxes instead.
-UiTheme.ATLAS_IMAGE = ""
+UiTheme.ATLAS_IMAGE = "rbxassetid://108807753081491"
 
 UiTheme.FONT = Enum.Font.Arcade
 UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of this

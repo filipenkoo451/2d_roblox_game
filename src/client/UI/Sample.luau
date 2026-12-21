@@ -23,6 +23,10 @@ local function gear(uid: string, name: string, slot: string, rarity: string, lev
 	}
 end
 
+local function odds(name: string, element: string, rarity: string, chance: number, tenth: number): Types.DragonOdds
+	return { id = name, name = name, art = name, element = element, rarity = rarity, chance = chance, tenth = tenth }
+end
+
 function Sample.state(now: number): Types.State
 	return {
 		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214, power = 18400 },
@@ -70,13 +74,14 @@ function Sample.state(now: number): Types.State
 			{ uid = "e6", rarity = "Mythic", name = "Boss Egg", hatchTime = 21600 },
 		},
 		nests = {
-			{ unlocked = true, egg = { uid = "n1", rarity = "Legendary", name = "Boss Egg", hatchTime = 7200 }, readyAt = now + 4215, skipCost = 71 },
-			{ unlocked = true, egg = { uid = "n2", rarity = "Rare", name = "Greenvale Egg", hatchTime = 300 }, readyAt = now - 5, skipCost = 0 },
+			{ unlocked = true, egg = { uid = "n1", rarity = "Legendary", name = "Boss Egg", hatchTime = 7200 }, readyAt = now + 4215 },
+			{ unlocked = true, egg = { uid = "n2", rarity = "Rare", name = "Greenvale Egg", hatchTime = 300 }, readyAt = now - 5 },
 			{ unlocked = true },
 			{ unlocked = false, unlockText = "EXTRA NEST PASS" },
 		},
 		summon = {
-			banner = "Dragon Altar",
+			open = true,
+			banner = "Summon Altar",
 			costOne = 100,
 			costTen = 900,
 			tenGuarantee = "Rare",
@@ -89,6 +94,30 @@ function Sample.state(now: number): Types.State
 				{ rarity = "Mythic", chance = 0.0018 },
 				{ rarity = "Secret", chance = 0.0002 },
 			},
+			tenthOdds = {
+				{ rarity = "Common", chance = 0 },
+				{ rarity = "Uncommon", chance = 0 },
+				{ rarity = "Rare", chance = 0.93 },
+				{ rarity = "Epic", chance = 0.055 },
+				{ rarity = "Legendary", chance = 0.013 },
+				{ rarity = "Mythic", chance = 0.0018 },
+				{ rarity = "Secret", chance = 0.0002 },
+			},
+			dragonOdds = {
+				odds("Mossling", "Nature", "Common", 0.25, 0),
+				odds("Cinderpup", "Fire", "Common", 0.25, 0),
+				odds("Clovertail", "Nature", "Uncommon", 0.28, 0),
+				odds("Ember", "Fire", "Rare", 0.05, 0.31),
+				odds("Frostnip", "Frost", "Rare", 0.05, 0.31),
+				odds("Sproutwing", "Nature", "Rare", 0.05, 0.31),
+				odds("Bramblefang", "Nature", "Epic", 0.0275, 0.0275),
+				odds("Sunpetal", "Nature", "Epic", 0.0275, 0.0275),
+				odds("Blazehorn", "Fire", "Legendary", 0.013, 0.013),
+				odds("Voltwhisk", "Storm", "Mythic", 0.0009, 0.0009),
+				odds("Dawnmane", "Light", "Mythic", 0.0009, 0.0009),
+				odds("Nebulith", "Shadow", "Secret", 0.0002, 0.0002),
+			},
+			free = 1,
 			legendaryIn = 23,
 			mythicIn = 243,
 			dustNeeded = 600,
@@ -123,14 +152,16 @@ function Sample.state(now: number): Types.State
 			{ id = 8, name = "The Void Rift", element = "Shadow", unlocked = false, best = 0, lockText = "Beat the boss of world 7" },
 		},
 		shop = {
-			{ key = "starter", section = "Packs", name = "Starter Pack", text = "Epic egg and 500 gems", icon = "chest", price = 149, tag = "ONE TIME" },
-			{ key = "hatch", section = "Packs", name = "Instant Hatch", text = "Finish one egg now", icon = "hourglass", price = 25 },
-			{ key = "gems1", section = "Gems", name = "Gem Pouch", text = "400 gems", icon = "gem", price = 99 },
-			{ key = "gems2", section = "Gems", name = "Gem Chest", text = "2,200 gems", icon = "chest", price = 499 },
-			{ key = "vip", section = "Passes", name = "VIP", text = "+10% gold, longer offline", icon = "crown", price = 399, owned = true },
-			{ key = "nest", section = "Passes", name = "Extra Nest", text = "Hatch one more egg", icon = "nest", price = 249 },
-			{ key = "speed", section = "Passes", name = "3X Speed", text = "Faster battles", icon = "storm", price = 299 },
-			{ key = "auto", section = "Passes", name = "Auto Hatch", text = "Eggs start on their own", icon = "egg_nest", price = 199 },
+			{ key = "StarterPack", section = "Packs", name = "Starter Pack", text = "Sunpetal, an Epic dragon, and 500 Gems. One per player.", icon = "chest", art = "Sunpetal", price = 199, tag = "ONE TIME" },
+			{ key = "Gems400", section = "Gems", name = "Pouch of Gems", text = "400 Gems", icon = "gem", price = 99 },
+			{ key = "Gems900", section = "Gems", name = "Sack of Gems", text = "900 Gems", icon = "gem", price = 199 },
+			{ key = "Gems2000", section = "Gems", name = "Chest of Gems", text = "2,000 Gems", icon = "chest", price = 399 },
+			{ key = "Gems5500", section = "Gems", name = "Dragon Hoard", text = "5,500 Gems", icon = "chest", price = 999 },
+			{ key = "Gems12000", section = "Gems", name = "Royal Vault", text = "12,000 Gems. These Gems can't be used for summons.", icon = "chest", price = 1999 },
+			{ key = "VIP", section = "Passes", name = "VIP", text = "10 hours of offline earnings instead of 8, +10% Gold, and a VIP chat tag.", icon = "crown", price = 399, owned = true },
+			{ key = "ExtraNest", section = "Passes", name = "Extra Nest", text = "One more nest in your Hatchery, so one more egg can hatch at a time.", icon = "nest", price = 249 },
+			{ key = "Speed3x", section = "Passes", name = "3x Speed Early", text = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.", icon = "storm", price = 99 },
+			{ key = "AutoHatch", section = "Passes", name = "Auto-Hatch", text = "Eggs from your bag go into free nests on their own.", icon = "egg_nest", price = 199 },
 		},
 		badges = { Eggs = true, Shop = true },
 	}
@@ -228,15 +259,20 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				if egg and nest.unlocked and not nest.egg then
 					nest.egg = egg
 					nest.readyAt = now() + egg.hatchTime
-					nest.skipCost = math.ceil(egg.hatchTime / 60)
 					table.remove(state.eggs, i)
 					store:patch({ eggs = state.eggs, nests = state.nests })
 					return
 				end
 			end
 		end,
-		skipNest = function(i)
-			if spend("gems", state.nests[i].skipCost or 0) then
+		quoteSkip = function(_, show)
+			show({ gems = 60, robux = 19, ownsSkip = false, odds = {
+				{ id = "Blazehorn", name = "Blazehorn", art = "Blazehorn", element = "Fire", rarity = "Legendary", chance = 0.5 },
+				{ id = "Thornmane", name = "Thornmane", art = "Thornmane", element = "Nature", rarity = "Legendary", chance = 0.5 },
+			} })
+		end,
+		skipNest = function(i, with)
+			if with ~= "Gems" or spend("gems", 60) then
 				state.nests[i].readyAt = now()
 				store:patch({ nests = state.nests })
 			end
@@ -251,8 +287,8 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				getApp().showHatch(result)
 			end
 		end,
-		summon = function(count)
-			if spend("gems", if count == 10 then state.summon.costTen else state.summon.costOne) then
+		summon = function(count, free)
+			if free or spend("gems", if count == 10 then state.summon.costTen else state.summon.costOne) then
 				local prizes = {}
 				for i = 1, count do
 					prizes[i] = prize(state.dragons[(i * 5) % #state.dragons + 1], i % 4 == 0)

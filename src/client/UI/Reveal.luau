@@ -93,7 +93,7 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if prize.isNew then "NEW DRAGON!" else "IT HATCHED!", -104, 2, C.white)
+		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
 

@@ -12,6 +12,15 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 	local waiting = {} -- { at, thread | fn, args }
 	local renderSteps = {}
 
+	local function spawnThread(fn, ...)
+		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+		local ok, err = coroutine.resume(thread, ...)
+		if not ok then
+			error(tostring(err) .. "\n" .. debug.traceback(thread), 0)
+		end
+		return thread
+	end
+
 	local function signal()
 		local s = { list = {} }
 		function s:Connect(fn)
@@ -37,20 +46,12 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		end
 		function s:Fire(...)
 			for _, c in table.clone(s.list) do
-				c.fn(...)
+				spawnThread(c.fn, ...) -- like Roblox, so a handler may yield
 			end
 		end
 		return s
 	end
 
-	local function spawnThread(fn, ...)
-		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
-		local ok, err = coroutine.resume(thread, ...)
-		if not ok then
-			error(tostring(err) .. "\n" .. debug.traceback(thread), 0)
-		end
-		return thread
-	end
 	local task = {
 		wait = function(t)
 			local start = clock
@@ -124,11 +125,19 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		end
 		return nil
 	end
-	function methods.WaitForChild(self, name)
+	function methods.WaitForChild(self, name, timeout)
+		while timeout and not methods.FindFirstChild(self, name) do
+			task.wait(0.1)
+		end
 		return methods.FindFirstChild(self, name) or error(`{self.props.Name} has no child {name}`, 2)
 	end
 	function methods.GetChildren(self)
 		return table.clone(self.children)
+	end
+	function methods.ClearAllChildren(self)
+		for _, child in table.clone(self.children) do
+			child:Destroy()
+		end
 	end
 	function methods.Destroy(self)
 		if self.dead then
@@ -187,6 +196,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		ReplicatedStorage = replicated,
 		GuiService = new("GuiService"),
 		UserInputService = new("UserInputService"),
+		MarketplaceService = new("MarketplaceService"),
 		RunService = { RenderStepped = signal() },
 		TweenService = {
 			Create = function(_, target, info, goals)

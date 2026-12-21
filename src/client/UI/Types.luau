@@ -43,7 +43,6 @@ export type Nest = {
 	unlockText: string?, -- "WAVE 30"
 	egg: Egg?,
 	readyAt: number?, -- server time (workspace:GetServerTimeNow)
-	skipCost: number?, -- gems, for the time left
 }
 
 export type Pet = {
@@ -58,6 +57,17 @@ export type Pet = {
 }
 
 export type Odds = { { rarity: string, chance: number } } -- chance is 0 to 1
+
+-- One dragon's chance. `tenth` is its chance on the last roll of a 10-summon (see State.summon).
+export type DragonOdds = { id: string, name: string, art: string, element: string, rarity: string, chance: number, tenth: number? }
+
+-- What finishing an egg now costs and what could be inside. The player sees this before paying.
+export type SkipQuote = {
+	gems: number,
+	robux: number?, -- nil hides the Robux button
+	ownsSkip: boolean, -- has an unused skip that covers this egg
+	odds: { DragonOdds }, -- one entry when the dragon inside is already known
+}
 
 export type World = {
 	id: number,
@@ -74,6 +84,7 @@ export type Product = {
 	name: string,
 	text: string,
 	icon: string, -- atlas name
+	art: string?, -- a dragon to show instead of the icon
 	price: number, -- Robux, from MarketplaceService so regional prices are right
 	owned: boolean?,
 	tag: string?, -- "ONE TIME"
@@ -93,15 +104,19 @@ export type State = {
 	eggs: { Egg },
 	nests: { Nest },
 	summon: {
+		open: boolean, -- false shows the "opening soon" scene
 		banner: string,
 		costOne: number,
 		costTen: number,
 		tenGuarantee: string,
 		odds: Odds, -- must be the table the server rolls with
+		tenthOdds: Odds, -- the 10th roll of a 10-summon when the 9 before it were all low
+		dragonOdds: { DragonOdds },
+		free: number, -- free summons left today
 		legendaryIn: number,
 		mythicIn: number,
 		dustNeeded: number,
-		notice: string?, -- shown when this player can't spend bought gems on summons
+		balance: number?, -- gems this player may summon with, when bought gems are not allowed
 	},
 	pets: { Pet },
 	petSlots: number,
@@ -125,10 +140,11 @@ export type Actions = {
 	upgradeGear: ((gear: string) -> ())?,
 	salvageGear: ((gear: string) -> ())?,
 	placeEgg: ((egg: string) -> ())?,
-	skipNest: ((nest: number) -> ())?,
+	quoteSkip: ((nest: number, show: (SkipQuote) -> ()) -> ())?, -- asks the price, then calls show
+	skipNest: ((nest: number, with: string) -> ())?, -- "Skip", "Gems" or "Robux"
 	hatchNest: ((nest: number) -> ())?,
-	summon: ((count: number) -> ())?,
-	exchangeDust: (() -> ())?,
+	summon: ((count: number, free: boolean) -> ())?,
+	exchangeDust: ((dragonId: string) -> ())?,
 	buyPetEgg: (() -> ())?,
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,

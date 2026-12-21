@@ -2,14 +2,27 @@
 -- Hatchery: four nests with timers, and the bag of eggs waiting for one.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Products = require(Config:WaitForChild("Products"))
+local Theme = require(Config:WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
 local Parts = require(UI:WaitForChild("Parts"))
+local Popups = require(UI:WaitForChild("Popups"))
 local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
+
+-- Gems to finish an egg with this much time left. The server charges by the same table.
+local function skipCost(secondsLeft: number): number
+	for _, tier in Products.HatchTiers do
+		if secondsLeft <= tier.maxSeconds then
+			return tier.gems
+		end
+	end
+	return Products.HatchTiers[#Products.HatchTiers].gems
+end
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
@@ -27,8 +40,17 @@ local function build(ctx: Context.Context, content: Frame)
 		local button = kit:button(root, 8, 123, 122, 28, {
 			onTap = function()
 				local nest = state.nests[i]
-				if nest and nest.egg then
-					ctx.act(if ctx.now() >= (nest.readyAt or 0) then "hatchNest" else "skipNest", i)
+				local inside = nest and nest.egg
+				if not inside then
+					return
+				elseif ctx.now() >= (nest.readyAt or 0) then
+					ctx.act("hatchNest", i)
+				else
+					ctx.act("quoteSkip", i, function(quote: Types.SkipQuote)
+						if content.Parent then -- the window may have closed while the server answered
+							Popups.skip(ctx, i, inside, quote)
+						end
+					end)
 				end
 			end,
 		})
@@ -82,7 +104,7 @@ local function build(ctx: Context.Context, content: Frame)
 				view.button.setText(if ready then "HATCH!" else "")
 				view.button.setColor(if ready then C.green else C.purple)
 				view.price.Visible = not ready
-				view.setPrice(Format.short(nest.skipCost or 0))
+				view.setPrice(Format.short(skipCost(left)))
 				-- A ready egg wobbles to be noticed.
 				view.egg.Rotation = if ready then (if math.floor(ctx.now() * 4) % 2 == 0 then -5 else 5) else 0
 			end

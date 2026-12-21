@@ -65,7 +65,7 @@ local function build(ctx: Context.Context, content: Frame)
 	})
 	local oddsView = kit:box(card, 0, 0, 224, 164)
 	kit:text(oddsView, "PET EGG CHANCES", 0, 10, 224, 9, { align = "center", color = C.gold })
-	Parts.odds(kit, oddsView, 8, 28, 208, 18, state.petEgg.odds)
+	Parts.odds(kit, oddsView, 8, 28, 208, 18)(state.petEgg.odds)
 
 	local shop = kit:image(content, "card", 346, 170, 224, 70)
 	kit:image(shop, "egg_pet", 6, 3, 64, 64)

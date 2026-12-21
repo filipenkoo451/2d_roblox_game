@@ -71,7 +71,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local kit: Kit.Kit
 	local hud: HudView.Hud
 	local layer: Frame
-	local window: { name: string, arg: any?, root: Frame, refresh: (Context.Changed?) -> () }? = nil
+	local window: { name: string, arg: any?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
 
 	local open: (name: string, arg: any?) -> ()
 	local close: () -> ()
@@ -84,11 +84,53 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
+	-- Keeps gamepad focus inside a window.
+	local function trap(frame: ImageLabel): ImageLabel
+		frame.SelectionGroup = true
+		for _, side in { "SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight" } do
+			(frame :: any)[side] = Enum.SelectionBehavior.Stop
+		end
+		return frame
+	end
+
 	local function context(owner: string, arg: any?): Context.Context
 		return {
 			kit = kit,
 			store = store,
 			arg = arg,
+			dialog = function(title: string, w: number, h: number): (Frame, () -> ())
+				assert(window, "A dialog needs an open window")
+				local parent = window.root
+				local old = parent:FindFirstChild("Dialog")
+				if old then
+					old:Destroy()
+				end
+				local dialog = kit:box(parent, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 3, Name = "Dialog" })
+				local function closeDialog()
+					dialog:Destroy()
+					if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+						GuiService.SelectedObject = window and window.closeButton
+					end
+				end
+				Kit.make("TextButton", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundColor3 = C.ink,
+					BackgroundTransparency = 0.35,
+					BorderSizePixel = 0,
+					Text = "",
+					AutoButtonColor = false,
+					Selectable = false,
+				}, dialog).Activated:Connect(closeDialog)
+				local at = window.at
+				local frame = trap(kit:image(dialog, "panel", at.X + (WINDOW.X - w) // 2, at.Y + (WINDOW.Y - h) // 2, w, h, nil, { Active = true, ZIndex = 2 }))
+				kit:text(frame, title, 12, 10, w - 60, 14, { color = C.gold, outline = true })
+				local x = kit:button(frame, w - 40, 6, 34, 22, { color = C.red, onTap = closeDialog }, { Name = "Close" })
+				kit:icon(x.root, "close", 13, 5)
+				if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+					GuiService.SelectedObject = x.root
+				end
+				return kit:box(frame, 8, 32, w - 16, h - 40), closeDialog
+			end,
 			act = function(name: string, ...: any)
 				local action = (actions :: any)[name] :: ((...any) -> ())?
 				if action then
@@ -157,11 +199,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		local top = math.max(GuiService.TopbarInset.Max.Y / kit.k, 40) + 1
 		local x = math.max(SIDEBAR + 2, (canvas.X - WINDOW.X) / 2)
 		local y = math.max(top, math.min(top + 30, (canvas.Y - WINDOW.Y) / 2))
-		local frame = kit:image(root, "panel", x, y, WINDOW.X, WINDOW.Y, nil, { Active = true, ZIndex = 2 })
-		frame.SelectionGroup = true
-		for _, side in { "SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight" } do
-			(frame :: any)[side] = Enum.SelectionBehavior.Stop
-		end
+		local frame = trap(kit:image(root, "panel", x, y, WINDOW.X, WINDOW.Y, nil, { Active = true, ZIndex = 2 }))
 		kit:image(frame, screen.icon, 9, 6, 22, 22)
 		kit:text(frame, screen.title, 36, 10, 300, 16, { size = 2, color = C.gold, outline = true })
 		local closeButton = kit:button(frame, WINDOW.X - 40, 6, 34, 22, { color = C.red, onTap = close }, { Name = "Close" })
@@ -169,7 +207,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 		local content = kit:box(frame, 8, 30, Context.WIDTH, Context.HEIGHT, { Name = "Content" })
 		local ctx = context("window", arg)
-		window = { name = name, arg = arg, root = root, refresh = screen.build(ctx, content) }
+		local view = { name = name, arg = arg, root = root, at = Vector2.new(x, y), closeButton = closeButton.root :: GuiObject, refresh = function(_: Context.Changed?) end }
+		window = view
+		view.refresh = screen.build(ctx, content)
 		hud.setActiveMenu(name)
 		if store.state.badges[name] and actions.menuSeen then
 			actions.menuSeen(name)

@@ -185,7 +185,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		})
 	end
 	local waveMessage = message(RIBBON_Y + 54, 2)
-	local toastText = message(RIBBON_Y + 80, 1)
+	-- On its own plate, so it stays readable over an open window.
+	local toastPlate = kit:image(root, "pill", 0, 0, 40, 26, C.purple, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, RIBBON_Y + 74), Visible = false, ZIndex = 5 })
+	local toastText = kit:text(toastPlate, "", 0, 0, 0, 0, { align = "center", outline = true }, { Size = UDim2.fromScale(1, 1) })
 
 	-- Shows a label, then hides it unless a newer message took its place.
 	local tokens: { [Instance]: number } = {}
@@ -321,7 +323,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		toast = function(text, color)
 			toastText.Text = string.upper(text)
 			toastText.TextColor3 = color or C.white
-			flash(toastText, 1.6)
+			toastPlate.Size = kit:size(#text * Theme.TEXT + 28, 26)
+			flash(toastPlate, 1.6)
 		end,
 	}
 end

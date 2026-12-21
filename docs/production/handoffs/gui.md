@@ -2,10 +2,14 @@
 
 ## To Logic
 
-1. **Upload `assets/ui/ui_atlas.png`** (512 x 512) to Roblox and share the id. It goes in `ATLAS_IMAGE` in `src/shared/Config/UiTheme.luau`. All frames and icons are in that one image.
-2. **Connect your systems** through `Hud.patch` and `Hud.actions`. The table in `docs/design/ui/data-interface.md` says which part is yours. `Hud.init`, `updateCard`, `setControls`, `showWaveText`, `showSkillBanner` and `showToast` work as before.
-3. **Check in Studio** (the preview tool can't): 9-slice frames cut from the atlas look crisp with `Pixelated`, and the `Arcade` font sits centred in buttons.
+1. **Connect your systems** through `Hud.patch` and `Hud.actions`. The table in `docs/design/ui/data-interface.md` says which part is yours. `Hud.init`, `updateCard`, `setControls`, `showWaveText`, `showSkillBanner` and `showToast` work as before.
+2. **Egg skips are connected already.** They send `nests[i].egg.uid` to `MonetizationRequest`, so use the same id in `getEgg` and `skipHatch`. After a skip, patch `nests` (and `showHatch` if it hatches by itself).
+3. **Open the altar** by giving `MonetizationService.start` a `getPool` with a dragon of every rarity. The screen switches over by itself.
+
+## To Testing
+
+The atlas is uploaded as `rbxassetid://108807753081491`. Any change to `assets/ui/ui_atlas.png` needs a new upload and a new id in `UiTheme.luau`.
 
 ## To Monetization
 
-`summon` and `shop` are yours to fill, see the same table. The odds must be built from the table the server rolls with.
+`src/client/UI/Purchases.luau` sends every request in your `integration.md`. Not shown yet, because no banner uses them: `normalWeights`, `featured` and `endsAt`. Tell GUI before the first boosted or timed banner.

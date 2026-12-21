@@ -23,20 +23,21 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 |---|---|---|
 | `dragons`, `team`, `teamSize` | `levelDragon`, `toggleTeam` | Logic, from `Config/Dragons` |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear` | Logic |
-| `eggs`, `nests` | `placeEgg`, `skipNest`, `hatchNest` | Logic |
+| `eggs`, `nests` | `placeEgg`, `hatchNest` | Logic. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
 | `pets`, `petSlots`, `petEgg`, `petMerge` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |
-| `summon` | `summon`, `exchangeDust` | Monetization |
-| `shop` | `buyProduct` | Monetization |
+| `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
 | `player`, `wave`, `controls`, `social.online` | pause, speed, auto, ultimate | connected already |
 
-`player.essence`, `player.starDust` and `player.power` need a patch from their owner. Patch the whole `player` table.
+`player.starDust` follows the `StarDust` attribute. `player.essence` and `player.power` need a patch from their owner. Patch the whole `player` table.
 
 ## Rules that matter
 
-- **Odds:** `summon.odds` and `petEgg.odds` must be built from the same table the server rolls with. While `summon.odds` is empty the summon buttons stay off.
-- **Restricted players:** if PolicyService says paid random items are restricted, set `summon.notice` to say that only earned gems work here. The server still decides.
+- **Odds:** `summon.odds` and `petEgg.odds` must be built from the same table the server rolls with. The altar takes them from every server answer. While the server keeps it closed (`summon.open` is false) the screen shows the "opening soon" scene.
+- **Restricted players:** when the server says paid random items are not allowed, `summon.balance` holds the earned gems, the altar explains it, and gem packs say they can't be used there. The server still decides.
+- **Egg skips** always open the "finish this egg" window first, with the odds or the dragon inside from `QuoteHatchSkip`.
+- **Placeholders:** products whose id is 0 are hidden. While a shop tab is empty it shows "the merchant is unpacking".
 - **Robux prices** come from `MarketplaceService:GetProductInfoAsync`, so regional prices are right. Don't hard-code them.
 - **Timers** use server time (`workspace:GetServerTimeNow()`), and the UI counts down by itself.
 - **Stats** (`stat`, `bonuses`, `buff`) arrive as ready text in capitals. Keep each under 14 letters.

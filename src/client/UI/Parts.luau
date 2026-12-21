@@ -30,17 +30,36 @@ function Parts.byRarity<T>(items: { T }): { T }
 	return sorted
 end
 
--- Table of every rarity and its exact chance. Paid random items must show this.
-function Parts.odds(kit: Kit.Kit, parent: Instance, x: number, y: number, w: number, rowH: number, odds: Types.Odds)
-	for i, entry in odds do
-		local row = kit:box(parent, x, y + (i - 1) * rowH, w, rowH)
-		if i % 2 == 1 then
-			row.BackgroundColor3 = C.white
-			row.BackgroundTransparency = 0.94
+-- Table of every rarity and its exact chance, with an optional second column. Paid random items
+-- must show this. Returns the function that redraws it.
+function Parts.odds(kit: Kit.Kit, parent: Instance, x: number, y: number, w: number, rowH: number): (odds: Types.Odds, second: Types.Odds?) -> ()
+	local root = kit:box(parent, x, y, w, rowH * #Theme.RarityOrder)
+	return function(odds, second)
+		root:ClearAllChildren()
+		for i, entry in odds do
+			local row = kit:box(root, 0, (i - 1) * rowH, w, rowH)
+			if i % 2 == 1 then
+				row.BackgroundColor3 = C.white
+				row.BackgroundTransparency = 0.94
+			end
+			local right = if second then w - 64 else w
+			kit:text(row, string.upper(entry.rarity), 4, 0, 76, rowH, { color = Theme.Rarity[entry.rarity] })
+			kit:text(row, Format.chance(entry.chance), right - 64, 0, 60, rowH, { align = "right" })
+			if second then
+				kit:text(row, Format.chance(second[i].chance), w - 64, 0, 60, rowH, { align = "right" })
+			end
 		end
-		kit:text(row, string.upper(entry.rarity), 4, 0, w - 60, rowH, { color = Theme.Rarity[entry.rarity] })
-		kit:text(row, Format.chance(entry.chance), w - 64, 0, 60, rowH, { align = "right" })
 	end
+end
+
+-- When the 10th-summon column applies: its lowest possible rarity is the guarantee.
+function Parts.tenthRule(tenthOdds: Types.Odds): string
+	for _, entry in tenthOdds do
+		if entry.chance > 0 then
+			return "10TH SUMMON OF AN X10, IF THE FIRST 9 ARE ALL BELOW " .. string.upper(entry.rarity)
+		end
+	end
+	return ""
 end
 
 -- Currency amount with its icon, centred on a button face. Plain words ("MAX") get no icon.

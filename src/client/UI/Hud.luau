@@ -12,6 +12,7 @@ local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local UI = script.Parent
 local App = require(UI:WaitForChild("App"))
 local LiveState = require(UI:WaitForChild("LiveState"))
+local Purchases = require(UI:WaitForChild("Purchases"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -53,11 +54,13 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	app = App.mount(store, Hud.actions)
 
-	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "Wave", "BestWave" } do
+	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "StarDust", "Wave", "BestWave" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			store:patch(LiveState.fromAttributes(player, store.state))
 		end)
 	end
+	Purchases.start(store, Hud.actions, app :: App.App)
+
 	local function countPlayers()
 		store:patch({ social = { online = #Players:GetPlayers(), friendsBoost = store.state.social.friendsBoost } })
 	end
