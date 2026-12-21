@@ -14,7 +14,7 @@ Every chat branches from the newest `main`, works on a branch named `area/<area>
 | **4. GUI** (HUD, menus, banners, popups) | `docs/design/ui/**`; `src/client/UI/**`; `src/shared/Config/UiTheme.luau`; `assets/ui/**` | `ui-ux-designer`, `gui-artist` |
 | **5. Monetization** (passes, products, summons, odds, pity) | `docs/design/monetization/**`; `src/server/Monetization/**`; `src/shared/Config/Products.luau`, `Summons.luau` | `economy-designer`, `liveops-growth` |
 | **6. Enemies and bosses** (mobs, wave mixes, world bosses, Boss Rush, Secret Boss) | `docs/design/enemies/**`; `src/shared/Config/Enemies.luau`, `Bosses.luau`, `Waves.luau`; `assets/sprites/mobs/**`, `assets/sprites/bosses/**` | `game-designer`, `systems-designer`, `technical-artist` |
-| **7. Testing** (playtests, bug reports, automated tests) | `tests/**`; `docs/production/playtests/**`; `docs/production/bugs.md` | `qa-playtester`, `performance-engineer` |
+| **7. Testing** (playtests, bug reports, automated tests) | `tests/**`; `.github/**`; `docs/production/playtests/**`; `docs/production/bugs.md` | `qa-playtester`, `performance-engineer` |
 
 **Shared files** (`CLAUDE.md`, `README.md`, `docs/game-design.md`, `docs/roadmap.md`, `docs/production/*.md` other than the ones above, `.claude/**`) change only through the project's lead thread, never from an area chat.
 

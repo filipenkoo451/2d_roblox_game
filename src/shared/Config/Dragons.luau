@@ -1,0 +1,261 @@
+--!strict
+-- Every dragon in the game: who it is, and its base numbers at level 1, 0 stars.
+-- Owned by the Dragon design area. Logic reads this table; the shape is described
+-- in docs/design/dragons/config-shape.md. Looks and sprites:
+-- docs/design/dragons/world1-roster.md and assets/sprites/dragons/.
+
+export type Element = "Fire" | "Frost" | "Nature" | "Storm" | "Light" | "Shadow"
+export type Role = "Striker" | "Breath" | "Guardian" | "Mystic"
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
+export type Target = "Single" | "AOE" | "Heal" | "Shield"
+
+export type Ultimate = {
+	name: string, -- shown in the skill banner, upper case
+	target: Target,
+	multiplier: number, -- x Power for damage, x max HP of the healed dragon for Heal/Shield
+}
+
+export type Dragon = {
+	id: string, -- key in Dragons.List and SpriteSheets
+	displayName: string,
+	rarity: Rarity,
+	element: Element,
+	role: Role,
+	world: number, -- egg pool it drops in; 0 = starter only
+	color: Color3, -- banner and placeholder colour
+	baseHp: number, -- before the rarity multiplier
+	basePower: number,
+	attackInterval: number, -- seconds
+	ultimate: Ultimate,
+}
+
+export type RarityInfo = { statMultiplier: number, gearSlots: number, hatchSeconds: number }
+
+local Dragons = {}
+
+-- Design doc, section 4.1.
+Dragons.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+
+local rarityTable: { [Rarity]: RarityInfo } = {
+	Common = { statMultiplier = 1.0, gearSlots = 1, hatchSeconds = 5 },
+	Uncommon = { statMultiplier = 1.3, gearSlots = 1, hatchSeconds = 30 },
+	Rare = { statMultiplier = 1.7, gearSlots = 2, hatchSeconds = 5 * 60 },
+	Epic = { statMultiplier = 2.3, gearSlots = 3, hatchSeconds = 30 * 60 },
+	Legendary = { statMultiplier = 3.2, gearSlots = 5, hatchSeconds = 2 * 3600 },
+	Mythic = { statMultiplier = 4.5, gearSlots = 6, hatchSeconds = 6 * 3600 },
+	Secret = { statMultiplier = 6.0, gearSlots = 7, hatchSeconds = 12 * 3600 },
+}
+Dragons.Rarity = rarityTable
+
+-- Design doc, section 4.2: strong +25%, weak -15%.
+local strongVs: { [Element]: Element } = {
+	Fire = "Nature",
+	Nature = "Storm",
+	Storm = "Frost",
+	Frost = "Fire",
+	Light = "Shadow",
+	Shadow = "Light",
+}
+Dragons.ElementStrongVs = strongVs
+Dragons.STRONG_BONUS = 1.25
+Dragons.WEAK_PENALTY = 0.85
+
+Dragons.StarterIds = { "Ember", "Frostnip", "Sproutwing" }
+
+local function dragon(d: Dragon): Dragon
+	return d
+end
+
+local list: { [string]: Dragon } = {
+	-- Starters (all Rare)
+	Ember = dragon({
+		id = "Ember",
+		displayName = "Emberling",
+		rarity = "Rare",
+		element = "Fire",
+		role = "Striker",
+		world = 0,
+		color = Color3.fromRGB(220, 60, 40),
+		baseHp = 100,
+		basePower = 13,
+		attackInterval = 0.9,
+		ultimate = { name = "MAGMA FANG", target = "Single", multiplier = 8 },
+	}),
+	Frostnip = dragon({
+		id = "Frostnip",
+		displayName = "Frostnip",
+		rarity = "Rare",
+		element = "Frost",
+		role = "Guardian",
+		world = 0,
+		color = Color3.fromRGB(130, 200, 255),
+		baseHp = 220,
+		basePower = 6,
+		attackInterval = 1.1,
+		ultimate = { name = "GLACIER WALL", target = "Shield", multiplier = 0.4 },
+	}),
+	Sproutwing = dragon({
+		id = "Sproutwing",
+		displayName = "Sproutwing",
+		rarity = "Rare",
+		element = "Nature",
+		role = "Mystic",
+		world = 0,
+		color = Color3.fromRGB(90, 190, 70),
+		baseHp = 120,
+		basePower = 7,
+		attackInterval = 1.0,
+		ultimate = { name = "BLOSSOM RAIN", target = "Heal", multiplier = 0.35 },
+	}),
+
+	-- World 1: Greenvale Meadows (Nature, Fire)
+	Mossling = dragon({
+		id = "Mossling",
+		displayName = "Mossling",
+		rarity = "Common",
+		element = "Nature",
+		role = "Guardian",
+		world = 1,
+		color = Color3.fromRGB(120, 140, 60),
+		baseHp = 210,
+		basePower = 5,
+		attackInterval = 1.2,
+		ultimate = { name = "MOSS BULWARK", target = "Shield", multiplier = 0.3 },
+	}),
+	Cinderpup = dragon({
+		id = "Cinderpup",
+		displayName = "Cinderpup",
+		rarity = "Common",
+		element = "Fire",
+		role = "Striker",
+		world = 1,
+		color = Color3.fromRGB(80, 75, 80),
+		baseHp = 95,
+		basePower = 12,
+		attackInterval = 0.9,
+		ultimate = { name = "CINDER POUNCE", target = "Single", multiplier = 7 },
+	}),
+	Clovertail = dragon({
+		id = "Clovertail",
+		displayName = "Clovertail",
+		rarity = "Uncommon",
+		element = "Nature",
+		role = "Mystic",
+		world = 1,
+		color = Color3.fromRGB(140, 220, 180),
+		baseHp = 115,
+		basePower = 7,
+		attackInterval = 1.0,
+		ultimate = { name = "LUCKY BREEZE", target = "Heal", multiplier = 0.3 },
+	}),
+	Hearthscale = dragon({
+		id = "Hearthscale",
+		displayName = "Hearthscale",
+		rarity = "Uncommon",
+		element = "Fire",
+		role = "Guardian",
+		world = 1,
+		color = Color3.fromRGB(190, 80, 50),
+		baseHp = 230,
+		basePower = 6,
+		attackInterval = 1.2,
+		ultimate = { name = "HEARTH GUARD", target = "Shield", multiplier = 0.35 },
+	}),
+	Bramblefang = dragon({
+		id = "Bramblefang",
+		displayName = "Bramblefang",
+		rarity = "Rare",
+		element = "Nature",
+		role = "Striker",
+		world = 1,
+		color = Color3.fromRGB(40, 90, 50),
+		baseHp = 105,
+		basePower = 13,
+		attackInterval = 0.85,
+		ultimate = { name = "THORN LASH", target = "Single", multiplier = 9 },
+	}),
+	Sunpetal = dragon({
+		id = "Sunpetal",
+		displayName = "Sunpetal",
+		rarity = "Epic",
+		element = "Nature",
+		role = "Breath",
+		world = 1,
+		color = Color3.fromRGB(250, 200, 40),
+		baseHp = 115,
+		basePower = 10,
+		attackInterval = 1.1,
+		ultimate = { name = "SOLAR BLOOM", target = "AOE", multiplier = 4 },
+	}),
+	Blazehorn = dragon({
+		id = "Blazehorn",
+		displayName = "Blazehorn",
+		rarity = "Legendary",
+		element = "Fire",
+		role = "Breath",
+		world = 1,
+		color = Color3.fromRGB(230, 150, 40),
+		baseHp = 125,
+		basePower = 11,
+		attackInterval = 1.0,
+		ultimate = { name = "CROWNFIRE INFERNO", target = "AOE", multiplier = 5 },
+	}),
+	Grovemother = dragon({
+		id = "Grovemother",
+		displayName = "Grovemother",
+		rarity = "Mythic",
+		element = "Nature",
+		role = "Mystic",
+		world = 1,
+		color = Color3.fromRGB(60, 170, 120),
+		baseHp = 140,
+		basePower = 8,
+		attackInterval = 1.0,
+		ultimate = { name = "ANCIENT GROVE", target = "Heal", multiplier = 0.5 },
+	}),
+	Nebulith = dragon({
+		id = "Nebulith",
+		displayName = "Nebulith",
+		rarity = "Secret",
+		element = "Light",
+		role = "Breath",
+		world = 1,
+		color = Color3.fromRGB(180, 140, 255),
+		baseHp = 130,
+		basePower = 12,
+		attackInterval = 1.0,
+		ultimate = { name = "STARFALL NOVA", target = "AOE", multiplier = 6 },
+	}),
+}
+Dragons.List = list
+
+-- Base stats with the rarity multiplier applied (level 1, 0 stars).
+function Dragons.baseStats(id: string): (number, number)
+	local d = Dragons.List[id]
+	assert(d, "unknown dragon " .. id)
+	local m = Dragons.Rarity[d.rarity].statMultiplier
+	return math.floor(d.baseHp * m), math.floor(d.basePower * m)
+end
+
+function Dragons.elementMultiplier(attacker: Element, defender: Element): number
+	if Dragons.ElementStrongVs[attacker] == defender then
+		return Dragons.STRONG_BONUS
+	elseif Dragons.ElementStrongVs[defender] == attacker then
+		return Dragons.WEAK_PENALTY
+	end
+	return 1
+end
+
+-- Ids in one world's egg pool, for one rarity.
+function Dragons.pool(world: number, rarity: Rarity): { string }
+	local ids = {}
+	for id, d in Dragons.List do
+		if d.world == world and d.rarity == rarity then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+return Dragons
