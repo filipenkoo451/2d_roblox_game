@@ -85,6 +85,21 @@ CombatConfig.Enemy = {
 	baseXp = 3,
 }
 
+-- Offline earnings (paid on the server when the save loads).
+CombatConfig.Offline = {
+	capHours = 8,
+	minSeconds = 120, -- shorter absences (server hops) earn nothing
+	efficiency = 0.25, -- share of the 1x-speed online rate (monetization progression doc)
+}
+
+-- Gold per second the squad earns at a wave, roughly: one wave every ~12 s.
+function CombatConfig.offlineGoldPerSecond(bestWave: number): number
+	local wave = math.max(1, bestWave - 1) -- the last wave they reliably clear
+	local perWave = CombatConfig.enemyGold(wave, "Slime") * CombatConfig.enemyCount(wave)
+		+ CombatConfig.waveBonusGold(wave)
+	return perWave / 12 * CombatConfig.Offline.efficiency
+end
+
 function CombatConfig.isBossWave(wave: number): boolean
 	return wave % CombatConfig.BOSS_EVERY == 0
 end
@@ -124,7 +139,8 @@ function CombatConfig.dragonStats(index: number, level: number)
 	local d = CombatConfig.Team[index]
 	return {
 		maxHp = math.floor(d.baseHp * CombatConfig.HP_GROWTH ^ (level - 1)),
-		power = math.floor(d.basePower * CombatConfig.POWER_GROWTH ^ (level - 1)),
+		-- Kept as a decimal so every level counts; damage is rounded when dealt.
+		power = d.basePower * CombatConfig.POWER_GROWTH ^ (level - 1),
 	}
 end
 
