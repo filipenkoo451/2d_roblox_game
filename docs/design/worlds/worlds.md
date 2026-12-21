@@ -19,7 +19,7 @@ The dragons vanished one night, and only eggs were left. Each world gives one pi
 
 ## The look
 
-Every world has the same layout, so fights read the same everywhere: open sky at the top (the HUD sits there), three or four big landmarks in the middle, and plain ground from 68% of the height down, where the squad stands. A dragon egg is hidden in every scene.
+Every world has the same layout, so fights read the same everywhere: open sky at the top (the HUD sits there), three or four big landmarks in the middle, and plain ground from 68% of the height down, where the squad stands. Something in every scene points back to the dragons: an egg, a statue or their bones.
 
 | # | World | Landmarks | Drifting pixels |
 |---|---|---|---|
