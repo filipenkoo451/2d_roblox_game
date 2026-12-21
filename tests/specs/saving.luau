@@ -3,7 +3,7 @@
 
 local FakeRoblox = require("../lib/FakeRoblox")
 local Suite = require("../lib/Suite")
-local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
+local test, knownBug, equal, noErrors = Suite.test, Suite.knownBug, Suite.equal, Suite.noErrors
 
 local HOUR = 3600
 
@@ -152,5 +152,57 @@ return function()
 		local online = player:GetAttribute("Gold") - before
 		local offline = Config.offlineGoldPerSecond(player:GetAttribute("BestWave")) * HOUR
 		assert(offline <= online, string.format("an hour away pays %d gold, an hour of play %d", offline, online))
+	end)
+
+	test("a load that fails never replaces a good save", function()
+		local cloud = FakeRoblox.newCloud()
+		local gold, now = firstSession(cloud, 120)
+		cloud.failing = true
+		local world = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = now })
+		local player = play(world, "Tester")
+		assert(not playing(world, player, 60), "the player was let in without their save")
+		assert(player.kicked, "the player was left waiting with no message")
+		cloud.failing = false
+		world.advance(120)
+		equal(world.saved(player).data.gold, gold, "the save after a failed load")
+	end)
+
+	test("junk in a save can't break it", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(5)
+		local DataService = world.module("ServerScriptService", "Server", "Data", "DataService")
+		local data = DataService.getData(player)
+		data.counters.nan, data.counters.huge, data.counters.fn = 0 / 0, math.huge, print
+		world.leave(player)
+		world.advance(5)
+		local saved = world.saved(player).data
+		equal(saved.counters.nan, 0, "NaN")
+		equal(saved.counters.huge, 0, "infinity")
+		assert(saved.gold >= 0 and saved.lastSeen > 0, "the rest of the save is missing")
+	end)
+
+	knownBug("BUG-018", "leaving at the moment of an autosave still frees the save", function()
+		for offset = 0, 20 do
+			local cloud = FakeRoblox.newCloud()
+			local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+			local player = play(world, "Tester")
+			world.advance(59.8 + offset * 0.02)
+			world.leave(player)
+			world.advance(10)
+			local lock = world.saved(player).lock
+			assert(lock == nil, string.format("left at %.2f s, and the save is still locked", 59.8 + offset * 0.02))
+		end
+	end)
+
+	knownBug("BUG-019", "a server that lost a save stops playing it", function()
+		local cloud = FakeRoblox.newCloud()
+		local first = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local here = play(first, "Tester")
+		first.advance(90)
+		first.saved(here).lock = { jobId = "B", time = 1_800_000_000 } -- another server took over after a long outage
+		first.advance(120)
+		assert(here.kicked, "the player keeps playing, and nothing they do is saved")
 	end)
 end

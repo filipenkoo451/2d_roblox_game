@@ -3,7 +3,7 @@
 
 local FakeRoblox = require("../lib/FakeRoblox")
 local Suite = require("../lib/Suite")
-local test, knownBug, equal = Suite.test, Suite.knownBug, Suite.equal
+local test, equal = Suite.test, Suite.equal
 
 return function()
 	local world = FakeRoblox.start()
@@ -19,7 +19,7 @@ return function()
 		end
 	end)
 
-	knownBug("BUG-001", "every level-up makes every dragon stronger", function()
+	test("every level-up makes every dragon stronger", function()
 		for i, dragon in Config.Team do
 			for level = 2, 200 do
 				local before, after = Config.dragonStats(i, level - 1).power, Config.dragonStats(i, level).power
