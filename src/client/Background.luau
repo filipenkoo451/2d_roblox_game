@@ -1,184 +1,211 @@
 --!strict
--- Pixel-art parallax background: sky, clouds, mountains, hills and ground.
--- Each layer is a tile of square "pixels" (one Frame per column run) repeated
--- across the screen. Layers scroll at different speeds while the squad marches.
+-- The scrolling world behind the fight: a far layer (sky and distance), a near
+-- layer (buildings and ground) and a few drifting pixels (snow, embers, bubbles).
+-- Which world looks how is set in Shared/Config/Worlds.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
-local PixelSprites = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PixelSprites"))
+local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 
 local Background = {}
 
-local COPIES = 6
-local MARCH_SPEED = 0.35 -- screen heights per second for the ground layer
-local CLOUD_DRIFT = 10 -- pixels per second, always on
+local MARCH_SPEED = 0.35 -- screen heights per second for the ground
+local OVERSCAN = 0.03 -- extra picture on each side, so screen shake never shows an edge
+local FADE_TIME = 0.35
+local FLASH_EVERY = { 5, 11 } -- seconds between lightning flashes, at random
 
-type Layer = { strip: Frame, tile: GuiObject, factor: number, drift: boolean }
-local layers: { Layer } = {}
+type Layer = { frame: Frame, tiles: { ImageLabel }, speed: number }
+type Mote = { frame: Frame, x: number, y: number, phase: number, pace: number }
+
+local root: Frame
+local ground: Frame
+local cover: Frame
+local far: Layer
+local near: Layer
+local moteFolder: Frame
+local motes: { Mote } = {}
+local current = 1 -- the world on screen
+local wanted = 1 -- the world asked for, different only during a fade
 local marching = false
 local speed = 0
 local scroll = 0
-local drift = 0
+local clock = 0
+local nextFlash = math.huge
 
-local function newTile(cols: number, rows: number): Frame
-	local tile = Instance.new("Frame")
-	tile.BackgroundTransparency = 1
-	tile.Size = UDim2.fromScale(1, 1)
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = cols / rows
-	aspect.DominantAxis = Enum.DominantAxis.Height
-	aspect.Parent = tile
-	return tile
+local function fill(parent: Instance, zIndex: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.ZIndex = zIndex
+	frame.Parent = parent
+	return frame
 end
 
--- One vertical run of pixels in column x, from row `top` down to row `bottom`.
-local function run(tile: Frame, cols: number, rows: number, x: number, top: number, bottom: number, color: Color3)
-	if bottom <= top then
+local function newLayer(zIndex: number): Layer
+	return { frame = fill(root, zIndex), tiles = {}, speed = 1 }
+end
+
+-- Lays enough copies of the picture side by side to cover the screen. Tile sizes
+-- and positions are whole screen pixels, so no gap shows between them.
+local function placeLayer(layer: Layer, image: string, screen: Vector2)
+	local width = math.max(1, math.round(screen.Y * Worlds.LAYER_SIZE.X / Worlds.LAYER_SIZE.Y))
+	local offset = math.floor(scroll * layer.speed * screen.Y) % width
+	local needed = if image == "" then 0 else math.ceil(screen.X / width) + 1
+	while #layer.tiles < needed do
+		local tile = Instance.new("ImageLabel")
+		tile.BackgroundTransparency = 1
+		tile.BorderSizePixel = 0
+		tile.ResampleMode = Enum.ResamplerMode.Pixelated
+		tile.Parent = layer.frame
+		table.insert(layer.tiles, tile)
+	end
+	for i, tile in layer.tiles do
+		tile.Visible = i <= needed
+		tile.Image = image
+		tile.Size = UDim2.fromOffset(width, math.ceil(screen.Y))
+		tile.Position = UDim2.fromOffset((i - 1) * width - offset, 0)
+	end
+end
+
+local function resetMotes(world: Worlds.World)
+	for _, mote in motes do
+		mote.frame:Destroy()
+	end
+	table.clear(motes)
+	local ambient = world.ambient
+	for i = 1, ambient.count do
+		local frame = Instance.new("Frame")
+		frame.BorderSizePixel = 0
+		frame.BackgroundColor3 = ambient.colors[(i - 1) % #ambient.colors + 1]
+		frame.Parent = moteFolder
+		table.insert(motes, {
+			frame = frame,
+			x = math.random(),
+			y = math.random(),
+			phase = math.random() * math.pi * 2,
+			pace = 0.7 + math.random() * 0.6,
+		})
+	end
+end
+
+local function stepMotes(world: Worlds.World, dt: number, screen: Vector2, marched: number)
+	local ambient = world.ambient
+	local pixel = math.max(1, math.round(screen.Y / Worlds.LAYER_SIZE.Y)) * ambient.size
+	local wide = screen.X / screen.Y -- the screen's width, in screen heights
+	for _, mote in motes do
+		mote.y = (mote.y - ambient.rise * mote.pace * dt) % 1
+		mote.x = (mote.x + (ambient.drift * mote.pace * dt - marched * 0.6) / wide) % 1
+		local sway = math.sin(clock * 1.5 * mote.pace + mote.phase) * ambient.sway
+		mote.frame.Size = UDim2.fromOffset(pixel, pixel)
+		mote.frame.Position = UDim2.fromOffset(
+			math.floor((mote.x * wide + sway) * screen.Y),
+			math.floor(mote.y * screen.Y)
+		)
+		mote.frame.BackgroundTransparency = if ambient.twinkle
+			then 0.5 + 0.5 * math.sin(clock * 2 * mote.pace + mote.phase)
+			else 0.15
+	end
+end
+
+local function flashLightning()
+	cover.BackgroundColor3 = Color3.fromRGB(225, 235, 255)
+	cover.BackgroundTransparency = 0.55
+	TweenService:Create(cover, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+end
+
+local function show(id: number)
+	current = id
+	local world = Worlds.get(id)
+	root.BackgroundColor3 = world.sky
+	ground.BackgroundColor3 = world.ground
+	far.speed = world.farSpeed
+	resetMotes(world)
+	nextFlash = if world.lightning then clock + FLASH_EVERY[1] else math.huge
+end
+
+local function preload(id: number)
+	if id > Worlds.COUNT then
 		return
 	end
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	f.BackgroundColor3 = color
-	f.Position = UDim2.fromScale(x / cols, top / rows)
-	f.Size = UDim2.new(1 / cols, 1, (bottom - top) / rows, 1)
-	f.Parent = tile
-end
-
-local function mountains(): Frame
-	local cols, rows = 48, 16
-	local tile = newTile(cols, rows)
-	local peaks = { { x = 6, h = 14 }, { x = 19, h = 10 }, { x = 31, h = 15 }, { x = 42, h = 11 } }
-	local light = Color3.fromRGB(130, 140, 200)
-	local dark = Color3.fromRGB(95, 100, 165)
-	local snow = Color3.fromRGB(240, 245, 255)
-	for x = 0, cols - 1 do
-		local best, bestX = 0, 0
-		for _, p in peaks do
-			for _, shift in { -cols, 0, cols } do -- wrap so tiles join seamlessly
-				local px = p.x + shift
-				local h = p.h - math.abs(x + 0.5 - px) * 1.2
-				if h > best then
-					best, bestX = h, px
-				end
-			end
-		end
-		local h = math.max(3, math.floor(best))
-		local top = rows - h
-		local body = if x + 0.5 > bestX then dark else light
-		if h >= 10 then
-			run(tile, cols, rows, x, top, top + 2, snow)
-			run(tile, cols, rows, x, top + 2, rows, body)
-		else
-			run(tile, cols, rows, x, top, rows, body)
+	local images: { any } = {}
+	for _, image in { Worlds.get(id).far, Worlds.get(id).near } do
+		if image ~= "" then
+			local label = Instance.new("ImageLabel")
+			label.Image = image
+			table.insert(images, label)
 		end
 	end
-	return tile
+	task.spawn(function()
+		ContentProvider:PreloadAsync(images)
+	end)
 end
 
-local function hills(): Frame
-	local cols, rows = 40, 10
-	local tile = newTile(cols, rows)
-	local edge = Color3.fromRGB(125, 205, 95)
-	local body = Color3.fromRGB(70, 150, 75)
-	for x = 0, cols - 1 do
-		local t = (x + 0.5) / cols * math.pi * 2
-		local h = math.floor(6 + 2 * math.sin(t) + math.sin(t * 2 + 1))
-		local top = rows - h
-		run(tile, cols, rows, x, top, top + 1, edge)
-		run(tile, cols, rows, x, top + 1, rows, body)
-	end
-	return tile
-end
+-- Builds the background inside `parent` (a full-screen Frame) and shows world 1.
+function Background.create(parent: GuiObject)
+	root = fill(parent, 1)
+	root.Position = UDim2.fromScale(-OVERSCAN, -OVERSCAN)
+	root.Size = UDim2.fromScale(1 + OVERSCAN * 2, 1 + OVERSCAN * 2)
+	root.BackgroundTransparency = 0
+	root.ClipsDescendants = true
 
-local function ground(): Frame
-	local cols, rows = 24, 8
-	local tile = newTile(cols, rows)
-	local tuft = Color3.fromRGB(140, 220, 95)
-	local grass = Color3.fromRGB(85, 170, 65)
-	local dirt = Color3.fromRGB(150, 105, 65)
-	local speck = Color3.fromRGB(115, 78, 48)
-	local rng = Random.new(7)
-	for x = 0, cols - 1 do
-		local depth = if x % 3 == 0 then 1 else 2
-		run(tile, cols, rows, x, 0, 1, if x % 4 == 1 then tuft else grass)
-		run(tile, cols, rows, x, 1, depth + 1, grass)
-		run(tile, cols, rows, x, depth + 1, rows, dirt)
-		local s = rng:NextInteger(depth + 2, rows - 1)
-		run(tile, cols, rows, x, s, s + 1, speck)
-	end
-	return tile
-end
+	ground = fill(root, 1)
+	ground.BackgroundTransparency = 0
+	ground.Position = UDim2.fromScale(0, Worlds.GROUND_LINE)
+	ground.Size = UDim2.fromScale(1, 1 - Worlds.GROUND_LINE)
 
-local function clouds(): Frame
-	local tile = newTile(64, 12)
-	for _, spot in { { 0.08, 0.15, 0.45 }, { 0.55, 0.5, 0.35 } } do
-		local cloud = PixelSprites.build("Cloud")
-		cloud.Position = UDim2.fromScale(spot[1], spot[2])
-		cloud.Size = UDim2.fromScale(1, spot[3])
-		cloud.Parent = tile
-	end
-	return tile
-end
+	far = newLayer(2)
+	near = newLayer(3)
+	moteFolder = fill(root, 4)
+	cover = fill(root, 5)
 
-local function addLayer(parent: Instance, builder: () -> Frame, y: number, height: number, factor: number, z: number, isDrift: boolean)
-	local layer = Instance.new("Frame")
-	layer.BackgroundTransparency = 1
-	layer.Position = UDim2.fromScale(0, y)
-	layer.Size = UDim2.fromScale(1, height)
-	layer.ZIndex = z
-	layer.Parent = parent
-
-	local strip = Instance.new("Frame")
-	strip.BackgroundTransparency = 1
-	strip.Size = UDim2.fromScale(1, 1)
-	strip.Parent = layer
-
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = strip
-
-	local first: Frame? = nil
-	for i = 1, COPIES do
-		local tile = builder()
-		tile.LayoutOrder = i
-		tile.Parent = strip
-		first = first or tile
-	end
-	table.insert(layers, { strip = strip, tile = first :: Frame, factor = factor, drift = isDrift })
-end
-
--- Builds every layer inside `parent` (a full-screen Frame). groundY is where feet stand.
-function Background.create(parent: GuiObject, groundY: number)
-	local sky = Instance.new("Frame")
-	sky.Size = UDim2.fromScale(1, 1)
-	sky.BorderSizePixel = 0
-	sky.BackgroundColor3 = Color3.new(1, 1, 1)
-	sky.ZIndex = 1
-	sky.Parent = parent
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new(Color3.fromRGB(80, 140, 230), Color3.fromRGB(205, 230, 255))
-	gradient.Rotation = 90
-	gradient.Parent = sky
-
-	addLayer(parent, clouds, 0.07, 0.16, 0.08, 2, true)
-	addLayer(parent, mountains, groundY - 0.40, 0.40, 0.2, 3, false)
-	addLayer(parent, hills, groundY - 0.20, 0.22, 0.45, 4, false)
-	addLayer(parent, ground, groundY, 1 - groundY, 1, 5, false)
+	show(1)
+	preload(1)
+	preload(2)
 
 	RunService.RenderStepped:Connect(function(dt)
+		local screen = root.AbsoluteSize
+		if screen.X < 1 or screen.Y < 1 then
+			return
+		end
+		local world = Worlds.get(current)
 		local target = if marching then MARCH_SPEED else 0
 		speed += (target - speed) * math.min(1, dt * 4)
-		scroll += dt * speed * parent.AbsoluteSize.Y
-		drift += dt * CLOUD_DRIFT
-		for _, layer in layers do
-			local width = layer.tile.AbsoluteSize.X
-			if width > 0 then
-				local offset = scroll * layer.factor + (if layer.drift then drift else 0)
-				layer.strip.Position = UDim2.new(0, -(offset % width), 0, 0)
-			end
+		local marched = dt * speed
+		scroll += marched
+		clock += dt
+		placeLayer(far, world.far, screen)
+		placeLayer(near, world.near, screen)
+		stepMotes(world, dt, screen, marched)
+		if clock >= nextFlash then
+			nextFlash = clock + FLASH_EVERY[1] + math.random() * (FLASH_EVERY[2] - FLASH_EVERY[1])
+			flashLightning()
 		end
+	end)
+end
+
+-- Switches to another world behind a short fade. Does nothing if it's already showing.
+function Background.setWorld(id: number)
+	if id == wanted then
+		return
+	end
+	wanted = id
+	nextFlash = math.huge -- lightning uses the same cover frame
+	preload(id)
+	preload(id + 1)
+	task.spawn(function()
+		cover.BackgroundColor3 = Color3.new(0, 0, 0)
+		local out = TweenService:Create(cover, TweenInfo.new(FADE_TIME), { BackgroundTransparency = 0 })
+		out:Play()
+		out.Completed:Wait()
+		if wanted ~= id then
+			return -- a newer call took over
+		end
+		show(id)
+		TweenService:Create(cover, TweenInfo.new(FADE_TIME), { BackgroundTransparency = 1 }):Play()
 	end)
 end
 
