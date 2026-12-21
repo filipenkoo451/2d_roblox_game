@@ -3,11 +3,38 @@
 Status: draft for Filip's review. No code yet.
 Based on: `docs/reference-notes.md` and Filip's notes from 2026-12-21.
 
-## 1. The game in one paragraph
+## 1. What the game is about
+
+### 1.1 The idea in one paragraph
 
 A 2D pixel-art, side-scrolling idle RPG on Roblox. You pick 1 of 3 cute starter dragons, and a team of up to 4 dragons auto-fights endless waves, bosses and secret bosses with flashy ultimates. Waves drop **eggs** (new dragons) and **equipment** (helms, saddles, tails and more). Eggs take time to hatch, and rarer eggs take longer. Better dragons have more equipment slots, and high-rarity gear on a high-rarity dragon unlocks new attacks. You travel through themed worlds (meadows, hell, heaven, ocean, crystal fae woods...), each with its own dragons, gear and bosses.
 
-**The three hooks:**
+### 1.2 The story frame
+
+The world's dragons vanished long ago, and only their eggs are left, scattered across eight realms and guarded by monsters. You are a young **Dragon Keeper**. You start with one hatchling and a nest. Every wave you clear pushes deeper into a realm and turns up more eggs and the old armor the dragons once wore. At the end sits the **Void Rift**, where whatever drove the dragons away is still waiting. The story is light (a few lines from a keeper mentor at each world boss), because players come for the hatching and the fights, not for reading.
+
+### 1.3 What the player does, minute to minute
+
+- **Watches** their 4 dragons fight on their own, with skill banners and screen-wide ultimates.
+- **Opens drops:** an egg glows in its rarity colour, a gear piece pops out of a defeated mob.
+- **Makes choices:** which egg goes in the nest, which dragon gets the Legendary helm, which 4 dragons fit this world's elements.
+- **Hits walls and breaks them:** a world boss is too strong, so they farm gear, level up, hatch something better and come back.
+
+### 1.4 What the player wants (the goals that keep them playing)
+
+1. **Short term:** finish this hatch, beat the next boss, fill an empty gear slot.
+2. **Medium term:** clear the next world, see a new realm and its new dragons, finish a gear set.
+3. **Long term:** own a Mythic team in full Mythic gear, get a Secret dragon, collect every dragon in the Codex, climb the Endless Rift leaderboard.
+
+### 1.5 Why it is different from the game it's inspired by
+
+- **Dragons grow up on screen:** Hatchling ► Juvenile ► Adult ► Elder, each a bigger sprite.
+- **Gear is a second collection:** slots depend on dragon rarity, and the best gear unlocks new attacks only on a dragon worthy of it.
+- **Eggs and timers** turn every drop into a little wait-and-see moment, and give a reason to come back.
+- **Many realms** with a strong look each, which gives regular content updates something obvious to add.
+
+### 1.6 The three hooks
+
 1. **Hatching:** every egg is a surprise, with a timer that builds anticipation.
 2. **Gear builds:** mixing a Legendary helm with a Common saddle gives a half-finished build you want to complete (Filip's mech-parts idea, moved onto dragons).
 3. **New worlds:** each world looks different and brings new eggs, gear and bosses.
@@ -272,6 +299,7 @@ New worlds are the main content update, roughly one every 2 to 3 weeks after lau
 | Dragon Essence | duplicate dragons, salvaged gear | star upgrades, forge, gear upgrades |
 | Star Dust | 1 per summon | choose-a-Mythic exchange |
 | Secret Fragments | Secret Boss | Secret dragons |
+| Dragon Soul | Rebirth (endgame) | permanent account-wide bonuses |
 
 **Offline earnings:** up to 8 hours of Gold and XP at the current wave's rate (12 hours with VIP).
 
@@ -309,7 +337,78 @@ No pay-to-skip on pity, no rate boosts sold for Robux that aren't shown, no hidd
 - Saves with session locking; separate counters for earned and bought Gems.
 - Analytics: funnel for the tutorial, economy events for every currency source and sink.
 
-## 17. Build order
+## 17. Progression timeline and endgame
+
+Goal: **long and hard, but fair.** Most committed players reach the endgame, but almost nobody owns every dragon or the perfect team. Even at the last wave there is always something to grind.
+
+### 17.1 What counts as "endgame"
+
+A player is in the endgame once they beat the **Void Rift boss** (world 8, wave 50). That unlocks the endgame modes in 17.4.
+
+### 17.2 How long it takes to get there
+
+Three kinds of player. "Active" means time with the game open; offline earnings and hatching run on top.
+
+| Milestone | Casual (30 min/day) | Regular (1.5 h/day) | Hardcore (4 h+/day) |
+|---|---|---|---|
+| Tutorial done, Mythic egg hatched | day 1 | day 1 (first 20 min) | day 1 |
+| World 1 cleared (Greenvale) | day 2 | day 1 | day 1 |
+| World 2 cleared (Frostfang) | day 5 | day 2 | day 1 |
+| World 3 cleared (Emberforge Hell) | week 2 | day 5 | day 3 |
+| World 4 cleared (Tidecrown Depths) | week 4 | week 2 | week 1 |
+| World 5 cleared (Crystal Fae Woods) | week 7 | week 4 | week 2 |
+| World 6 cleared (Storm Spires) | week 10 | week 6 | week 3 |
+| World 7 cleared (Skyhaven Heaven) | week 14 | week 8 | week 4 |
+| **World 8 cleared: endgame** | **about 4 to 5 months** | **about 10 to 12 weeks** | **about 5 to 6 weeks** |
+
+How the curve is shaped:
+- **Fast start:** the first three worlds go quickly so new players feel strong and see lots of eggs and gear. Most players quit in the first day, so the first day must be generous.
+- **Walls from world 4:** each world boss needs more than levels. It needs the right elements, filled gear slots and at least a few Epic or Legendary pieces. A wall should take 2 to 5 days of farming for a regular player, never weeks.
+- **Each world takes about 1.5x as long as the one before.** Enemy health grows by about 12% per wave and never resets between worlds, so numbers get big fast (idle players like big numbers). Player power must grow faster through new rarities and gear, not just levels.
+- **Robux speeds up hatching and summons but cannot buy wave progress directly.** Gear still has to drop from mobs and bosses, so a big spender reaches the endgame faster (maybe 30 to 40% faster), not instantly.
+
+New worlds arrive about every 2 to 3 weeks after launch, so the hardcore players who reach the end first always get a new world to push before casual players catch up.
+
+### 17.3 Where players stand at the endgame
+
+When a regular player first clears world 8, a typical account looks like this:
+- A team of 2 Legendary and 2 Epic dragons, maybe 1 Mythic (the tutorial one, levelled).
+- Legendary gear in some slots, Epic and Rare in the rest.
+- About half the Codex collected, no Secret dragon yet, or 1 with only a few stars.
+
+So they've "finished" the map but their team is far from maxed, which is exactly the point.
+
+### 17.4 Endgame modes (what you grind at the last wave)
+
+| Mode | What it is | Why you keep grinding |
+|---|---|---|
+| **Endless Rift** | Waves past world 8 that never end; enemy health keeps growing 12% per wave | Leaderboard by best wave; every 25 waves a milestone reward. There is always a next wall |
+| **Rebirth** | Reset waves back to world 1 and keep your dragons, gear and pets | Each rebirth gives permanent **Dragon Soul** (+% to all stats and gold) and unlocks harder "Rebirth tier" mobs with better drops. Clearing the worlds again is faster each time |
+| **Secret Bosses** | Rare giant bosses after wave 40 of any world, or with a Secret Key | Secret dragon fragments (100 for one dragon), Mythic gear |
+| **Server world boss** | Every 2 hours, everyone fights together | Gems, Legendary and Mythic gear, egg rewards by damage rank |
+| **Boss Rush** | Back-to-back bosses, daily ticket | Essence and gear for upgrades |
+| **Weekly events** | Event world or event boss with its own egg and gear set | Limited dragons and cosmetics that come back only rarely |
+
+### 17.5 The long tail: how long it takes to max out
+
+These are the targets for the economy-balancer to tune toward, for a regular player after reaching the endgame:
+
+| Goal | Rough time |
+|---|---|
+| First Secret dragon (100 fragments from Secret Bosses) | 3 to 4 weeks |
+| One dragon at Mythic rarity, 5 stars, level 100 Elder | 1 to 2 months |
+| A full Mythic team (4 Mythic dragons, each 6 slots of Mythic gear at +15) | 6 to 9 months |
+| All 8 launch Secret dragons | 8 to 12 months |
+| Every dragon in the Codex at 5 stars | over a year, and new worlds keep adding more |
+
+Design targets for 6 months after launch:
+- About **40%** of players who play past the first week reach the endgame.
+- Under **10%** of endgame players have a full Mythic team.
+- Under **1%** have every dragon. Owning a Secret dragon at 5 stars should feel like a flex.
+
+Everyone can get there with time; the numbers are long, not rigged. The odds shown in game stay the real odds (section 8).
+
+## 18. Build order
 
 1. **Prototype:** one world, combat with 4 dragons, waves, gold, levels. Check that it feels fun.
 2. **Collection:** eggs, hatchery with timers, 3 starters, tutorial with Mythic reward.
@@ -319,7 +418,7 @@ No pay-to-skip on pity, no rate boosts sold for Robux that aren't shown, no hidd
 6. **Worlds 2 and 3, world boss timer, Secret Boss.**
 7. **Monetization, analytics, publish checklist, soft launch.**
 
-## 18. Open questions for Filip
+## 19. Open questions for Filip
 
 1. Name: "Dragon Hatchers" is a placeholder. Any ideas?
 2. Are the slot counts right (Common 1, Uncommon 1, Rare 2, Epic 3, Legendary 5, Mythic 6, Secret 7)?
