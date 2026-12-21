@@ -213,6 +213,19 @@ local list: { [string]: Dragon } = {
 		attackInterval = 1.0,
 		ultimate = { name = "ANCIENT GROVE", target = "Heal", multiplier = 0.5 },
 	}),
+	Nebulith = dragon({
+		id = "Nebulith",
+		displayName = "Nebulith",
+		rarity = "Secret",
+		element = "Light",
+		role = "Breath",
+		world = 1,
+		color = Color3.fromRGB(180, 140, 255),
+		baseHp = 130,
+		basePower = 12,
+		attackInterval = 1.0,
+		ultimate = { name = "STARFALL NOVA", target = "AOE", multiplier = 6 },
+	}),
 }
 Dragons.List = list
 
