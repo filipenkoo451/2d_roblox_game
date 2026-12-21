@@ -4,12 +4,14 @@ What each egg and gear icon looks like. Rarities, slots and numbers are in `docs
 
 ## Sheets
 
-One row per sheet item, one column per rarity, in this order: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret. Frames are 64 x 64 px with a see-through background, so a sheet is 448 px wide.
+One row per sheet item, one column per rarity, in this order: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret. Backgrounds are see-through. The GUI shows eggs at 64 px in the nests and 128 px when they hatch, and gear at 32 px.
 
-| File | Rows |
-|---|---|
-| `assets/sprites/eggs/eggs.png` | whole, cracked, hatching |
-| `assets/sprites/gear/gear.png` | saddle, armor, helm, claws, tail, wings, charm |
+| File | Frame | Rows, top to bottom |
+|---|---|---|
+| `assets/sprites/eggs/eggs.png` | 64 x 64 | whole, cracked, hatching |
+| `assets/sprites/gear/gear.png` | 32 x 32 | claws, helm, armor, wings, tail, saddle, charm |
+
+An egg's base sits at the same spot in all three rows, so the hatch animation doesn't jump.
 
 ## How rarity shows
 
@@ -47,7 +49,7 @@ Shared ending for both:
 
 > Create an image, wide 16:9: one row of exactly seven dragon eggs standing upright, evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven egg looks above, in order].
 
-**Gear** (one image per slot):
+**Gear** (one image per slot, with "big chunky pixels, each item drawn on a 32 x 32 pixel grid" added):
 
 > Create an image, wide 16:9: one row of exactly seven versions of the same dragon [slot and shape], evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven gear materials above, in order].
 
