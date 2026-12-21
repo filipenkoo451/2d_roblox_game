@@ -112,8 +112,8 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 
 | Kind | Frame | Faces |
 |---|---|---|
-| Mob | 64 x 64 px | left |
-| Elite, tutorial boss | 128 x 128 px | left |
-| World boss, secret boss | 192 x 192 px | left |
+| Mob | 128 x 128 px | left |
+| Elite, tutorial boss | 192 x 192 px | left |
+| World boss, secret boss | 256 x 256 px | left |
 
-One still sprite each, transparent background, feet on the bottom row, at most 32 colours (48 for 192 px bosses). The game animates them in code. Files are named after the `sprite` field.
+Mobs use the same frame and the same pixel size as the dragons, so everything on screen has equally big pixels. (The first art guide said 64 px, but at that size the faces and thorns got lost.) One still sprite each, transparent background, feet on the bottom row, at most 32 colours for mobs and 48 for bosses. The game animates them in code. Files are named after the `sprite` field.
