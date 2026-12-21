@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rojo and Lune
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          curl -fsSL --retry 3 -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.0/rojo-7.8.0-linux-x86_64.zip
+          curl -fsSL --retry 3 -o lune.zip https://github.com/lune-org/lune/releases/download/v0.10.4/lune-0.10.4-linux-x86_64.zip
+          unzip -q rojo.zip && unzip -q lune.zip && chmod +x rojo lune
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Build the place
+        run: rojo build -o "$RUNNER_TEMP/game.rbxl"
+      - name: Run the tests
+        run: lune run tests/run

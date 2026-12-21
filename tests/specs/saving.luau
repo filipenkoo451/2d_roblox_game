@@ -1,0 +1,156 @@
+--!strict
+-- Saves, session locks and offline gold, with two fake servers sharing one fake cloud.
+
+local FakeRoblox = require("../lib/FakeRoblox")
+local Suite = require("../lib/Suite")
+local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
+
+local HOUR = 3600
+
+local function play(world, name: string): any
+	local player = world.join(name)
+	world.send(player, "CombatEvent", "Ready")
+	return player
+end
+
+local function playing(world, player, limit: number): boolean
+	return world.advanceUntil(function()
+		return player:GetAttribute("Level") ~= nil
+	end, limit)
+end
+
+-- Plays for a while on one server and leaves cleanly. Returns the gold at the end.
+local function firstSession(cloud, seconds: number): (number, number)
+	local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+	local player = play(world, "Tester")
+	world.advance(seconds)
+	local gold = player:GetAttribute("Gold")
+	world.leave(player)
+	world.advance(5)
+	noErrors(world)
+	return gold, world.now
+end
+
+return function()
+	test("progress survives leaving and rejoining another server", function()
+		local cloud = FakeRoblox.newCloud()
+		local gold, now = firstSession(cloud, 120)
+		assert(gold > 0, "earned nothing")
+		local world = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = now })
+		local player = play(world, "Tester")
+		assert(playing(world, player, 5), "the second server did not let the player in within 5 seconds")
+		equal(player:GetAttribute("Gold"), gold, "gold after rejoining")
+	end)
+
+	test("a shutdown saves everyone and frees their saves", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local list = {}
+		for i = 1, 8 do
+			list[i] = play(world, `Player{i}`)
+		end
+		world.advance(90)
+		world.shutdown()
+		for _, player in list do
+			local save = world.saved(player)
+			assert(save and save.data.gold > 0, `{player.Name} was not saved`)
+			equal(save.lock, nil, `{player.Name}'s lock after shutdown`)
+		end
+	end)
+
+	test("two servers never play the same save at once", function()
+		local cloud = FakeRoblox.newCloud()
+		local first = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local here = play(first, "Tester")
+		first.advance(65)
+		local second = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = 65 })
+		local there = play(second, "Tester")
+		assert(not playing(second, there, 20), "the second server started while the first was still playing")
+		equal(first.saved(here).lock.jobId, "A", "who holds the save")
+	end)
+
+	test("offline gold is paid once, and only up to the cap", function()
+		local cloud = FakeRoblox.newCloud()
+		local gold, now = firstSession(cloud, 120)
+		local function rejoin(jobId: string, startAt: number): number
+			local world = FakeRoblox.start(2, { cloud = cloud, jobId = jobId, startAt = startAt })
+			local player = play(world, "Tester")
+			assert(playing(world, player, 5), "could not rejoin")
+			local paid = player:GetAttribute("Gold")
+			world.leave(player)
+			world.advance(5)
+			return paid
+		end
+		local atCap = rejoin("B", now + 8 * HOUR) - gold
+		assert(atCap > 0, "8 hours away paid nothing")
+		equal(rejoin("C", now + 8 * HOUR + 30) - gold - atCap, 0, "gold from rejoining straight away")
+		local week = rejoin("D", now + 200 * HOUR) - gold - atCap
+		assert(week <= atCap * 1.01, `a week away paid {week}, more than the 8-hour cap of {atCap}`)
+	end)
+
+	test("a player who leaves while loading can join again right away", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(0.1)
+		world.leave(player)
+		world.advance(10)
+		local second = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = 10 })
+		local again = play(second, "Tester")
+		assert(playing(second, again, 60), `locked out: "{again.kicked}"`)
+	end)
+
+	test("a failed save on leaving is retried", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(90)
+		local gold = player:GetAttribute("Gold")
+		cloud.failing = true
+		world.leave(player)
+		world.advance(3)
+		cloud.failing = false
+		world.advance(30)
+		equal(world.saved(player).data.gold, gold, "gold saved after a 3-second outage")
+	end)
+
+	test("a crashed server doesn't lock its players out for long", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		play(world, "Tester")
+		world.advance(90) -- and then the server is gone, without saving
+		local second = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = 90 + 6 * 60 })
+		local again = play(second, "Tester")
+		assert(playing(second, again, 60), `still locked out 6 minutes later: "{again.kicked}"`)
+	end)
+
+	test("a live server without DataStores never pretends that a save worked", function()
+		local world = FakeRoblox.start(1, { noDataStores = true })
+		local player = play(world, "Tester")
+		world.advance(5)
+		local DataService = world.module("ServerScriptService", "Server", "Data", "DataService")
+		assert(player.kicked or not DataService.saveNow(player), "saveNow said the save worked, so a purchase would be lost")
+	end)
+
+	test("gold another system adds or spends isn't overwritten by combat", function()
+		local world = FakeRoblox.start(1)
+		local player = play(world, "Tester")
+		world.advance(10)
+		local DataService = world.module("ServerScriptService", "Server", "Data", "DataService")
+		DataService.getData(player).gold += 1_000_000
+		world.advance(60)
+		assert(DataService.getData(player).gold >= 1_000_000, "the 1,000,000 gold is gone")
+	end)
+
+	test("being away never earns more than playing", function()
+		local world = FakeRoblox.start(1)
+		local player = play(world, "Tester")
+		local Config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+		world.advance(3 * HOUR)
+		local before = player:GetAttribute("Gold")
+		world.advance(HOUR)
+		local online = player:GetAttribute("Gold") - before
+		local offline = Config.offlineGoldPerSecond(player:GetAttribute("BestWave")) * HOUR
+		assert(offline <= online, string.format("an hour away pays %d gold, an hour of play %d", offline, online))
+	end)
+end
