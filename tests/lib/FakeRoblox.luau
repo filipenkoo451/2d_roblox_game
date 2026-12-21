@@ -44,6 +44,7 @@ local EVENTS = {
 	UnreliableRemoteEvent = { "OnServerEvent" },
 	BindableEvent = { "Event" },
 	Players = { "PlayerAdded", "PlayerRemoving" },
+	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	RunService = { "Heartbeat", "Stepped", "PreSimulation", "PostSimulation" },
 }
 
@@ -129,8 +130,26 @@ end
 
 export type Event = { at: number, player: any, kind: string, data: any }
 
+-- Saved data that outlives a server. Pass the same cloud to two starts to play a
+-- player who rejoins or hops servers. While `failing` is true every call errors.
+export type Cloud = { stores: { [string]: { [string]: any } }, failing: boolean, latency: number }
+
+function FakeRoblox.newCloud(): Cloud
+	return { stores = {}, failing = false, latency = 0.2 }
+end
+
+export type Options = {
+	cloud: Cloud?,
+	jobId: string?, -- servers sharing a cloud need different ids
+	startAt: number?, -- seconds on the shared clock when this server boots
+	studio: boolean?,
+	noDataStores: boolean?, -- GetDataStore itself fails, as in an unpublished place
+}
+
 -- Loads the project and starts every server script. `seed` fixes all random rolls.
-function FakeRoblox.start(seed: number?)
+function FakeRoblox.start(seed: number?, options: Options?)
+	local setup: Options = options or {}
+	local cloud = setup.cloud or FakeRoblox.newCloud()
 	local world = {
 		now = 0,
 		events = {} :: { Event }, -- everything the server sent to clients
@@ -258,6 +277,54 @@ function FakeRoblox.start(seed: number?)
 		end
 	end
 
+	game.JobId = setup.jobId or "server-1"
+	local closing = {}
+	function game.BindToClose(_, callback)
+		table.insert(closing, callback)
+	end
+
+	local runService = game:GetService("RunService")
+	function runService.IsStudio()
+		return setup.studio == true
+	end
+
+	local guids = 0
+	local httpService = game:GetService("HttpService")
+	function httpService.GenerateGUID()
+		guids += 1
+		return `guid-{game.JobId}-{guids}`
+	end
+
+	local dataStoreService = game:GetService("DataStoreService")
+	function dataStoreService.GetDataStore(_, name: string)
+		if setup.noDataStores then
+			error("You must publish this place to the web to access DataStore.", 0)
+		end
+		cloud.stores[name] = cloud.stores[name] or {}
+		local values = cloud.stores[name]
+		local store = {}
+		function store.UpdateAsync(_, key: string, transform: (any) -> any)
+			fakeTask.wait(cloud.latency)
+			if cloud.failing then
+				error("502: API Services rejected request with error.", 0)
+			end
+			local new = transform(copy(values[key]))
+			if new ~= nil then
+				sendable(new, key) -- a DataStore refuses the same values a remote does
+				values[key] = copy(new)
+			end
+			return copy(values[key])
+		end
+		function store.GetAsync(_, key: string)
+			fakeTask.wait(cloud.latency)
+			if cloud.failing then
+				error("502: API Services rejected request with error.", 0)
+			end
+			return copy(values[key])
+		end
+		return store
+	end
+
 	local players = game:GetService("Players")
 	function players.GetPlayers()
 		local list = {}
@@ -278,6 +345,11 @@ function FakeRoblox.start(seed: number?)
 				for _, player in players:GetPlayers() do
 					send(player, kind, data)
 				end
+			end
+		end
+		if className == "BindableEvent" then
+			function instance.Fire(_, ...)
+				fire(instance.Event, ...)
 			end
 		end
 		instance.Parent = parent
@@ -367,7 +439,7 @@ function FakeRoblox.start(seed: number?)
 				return world.now
 			end,
 			time = function()
-				return 1_800_000_000 + math.floor(world.now)
+				return 1_800_000_000 + math.floor((setup.startAt or 0) + world.now)
 			end,
 		}, { __index = os }),
 		Random = {
@@ -425,10 +497,7 @@ function FakeRoblox.start(seed: number?)
 			for _, sleeper in due do
 				resume(sleeper.thread, world.now - sleeper.since)
 			end
-			local runService = services.RunService
-			if runService then
-				fire(runService.Heartbeat, frame)
-			end
+			fire(runService.Heartbeat, frame)
 		end
 	end
 
@@ -446,6 +515,15 @@ function FakeRoblox.start(seed: number?)
 
 	function world.join(name: string)
 		local player = newInstance("Player", name)
+		player.UserId = 0
+		for char in name:gmatch(".") do -- the same name is the same account on every server
+			player.UserId = player.UserId * 31 % 1_000_003 + char:byte()
+		end
+		function player.Kick(_, message: string?)
+			rawset(player, "kicked", message or "")
+			world.leave(player)
+		end
+		rawset(player, "kicked", false)
 		player.Parent = players
 		fire(players.PlayerAdded, player)
 		return player
@@ -454,6 +532,14 @@ function FakeRoblox.start(seed: number?)
 	function world.leave(player)
 		fire(players.PlayerRemoving, player)
 		player.Parent = nil
+	end
+
+	-- Closes the server the way Roblox does: 30 seconds for BindToClose, then gone.
+	function world.shutdown()
+		for _, callback in closing do
+			resume(coroutine.create(callback))
+		end
+		world.advance(30)
 	end
 
 	-- What an exploiter can do too: fire any remote with anything.
@@ -483,6 +569,18 @@ function FakeRoblox.start(seed: number?)
 			instance = instance:WaitForChild(name)
 		end
 		return fakeRequire(instance)
+	end
+
+	-- What is saved for a player right now, whichever store it is in.
+	function world.saved(player): any
+		for _, values in cloud.stores do
+			for key, value in values do
+				if key:find(tostring(player.UserId), 1, true) then
+					return value
+				end
+			end
+		end
+		return nil
 	end
 
 	for _, script in serverScripts do

@@ -16,7 +16,8 @@ Read first: `docs/game-design.md` (the plan), `docs/roadmap.md` (build order), `
 4. Tunable numbers live in `src/shared/Config/`, never in logic.
 5. Follow Roblox Community Standards and monetization policy: show odds for paid random items and respect PolicyService.
 6. Keep the game original: genre mechanics are fine, but no names, characters, art or text from other games.
-7. Edit only files your area owns (`docs/production/ownership.md`). Never publish the place without Filip's go-ahead.
+7. Run `lune run tests/run` (Lune 0.10.4, see `tests/README.md`) before merging anything in `src/server` or `src/shared`. GitHub runs it on every PR too; don't merge while it fails.
+8. Edit only files your area owns (`docs/production/ownership.md`). Never publish the place without Filip's go-ahead.
 
 ## Agents (`.claude/agents/`)
 - Lead: `producer`, `creative-director`

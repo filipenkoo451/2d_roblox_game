@@ -12,7 +12,7 @@ local CHECKPOINTS = { 5, 15, 30, 60, 90, 120, 180, 240, 360, 480, 720, 1440 } --
 local world = FakeRoblox.start(1)
 local player = world.join("Sim")
 world.send(player, "CombatEvent", "Ready")
-world.advance(0.2)
+world.advance(1)
 world.send(player, "CombatEvent", "SetSpeed", speed)
 
 local bossWins: { [number]: number } = {}
