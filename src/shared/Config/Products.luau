@@ -73,7 +73,7 @@ Products.Passes = {
 		id = 0,
 		robux = 199,
 		name = "Starter Pack",
-		description = "A set Epic dragon, shown before you buy, and 500 Gems. One per player.",
+		description = "The Epic dragon Sunpetal and 500 Gems. One per player.",
 	},
 } :: { [string]: Pass }
 
@@ -86,9 +86,8 @@ Products.PassEffects = {
 } :: { [string]: { offlineCapHours: number?, goldMultiplier: number?, extraNests: number?, autoHatch: boolean?, maxSpeed: number? } }
 
 -- Granted once, and only when the pass is really bought (never on a free trial).
--- dragonId is "" until the dragon area picks the Epic; the pass stays unsellable until then.
 Products.StarterPack = {
-	dragonId = "",
+	dragonId = "Sunpetal", -- Epic; if this is ever "", the pass can't be sold
 	gems = 500,
 }
 

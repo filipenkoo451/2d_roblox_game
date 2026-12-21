@@ -592,6 +592,17 @@ test("service: the summon reply carries the next odds, and 10th-roll odds includ
 	eq(reply.banner.rarityOdds.Legendary, expected.Legendary)
 end)
 
+test("the real World 1 pool opens the altar, and the Starter Pack dragon is Epic", function()
+	local shared = require("../../../../tests/lib/FakeRoblox").start()
+	local Dragons = shared.module("ReplicatedStorage", "Shared", "Config", "Dragons")
+	local real = {}
+	for _, rarity in Summons.RARITIES do
+		real[rarity] = Dragons.pool(1, rarity)
+	end
+	eq(Summon.problem(Summons, standard, real), nil)
+	eq(Dragons.List[Products.StarterPack.dragonId].rarity, "Epic")
+end)
+
 print(`{passed} passed, {failed} failed`)
 if failed > 0 then
 	require("@lune/process").exit(1)
