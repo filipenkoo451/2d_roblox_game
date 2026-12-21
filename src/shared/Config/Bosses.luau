@@ -36,10 +36,10 @@ export type Boss = {
 local Bosses = {}
 
 Bosses.Tiers = {
-	Tutorial = { hp = 5, damage = 1.5, reward = 10, attackInterval = 1.8, walkTime = 3, enrageBelow = 0, enrageSpeed = 1, timeLimit = 120, frameSize = 128 },
-	Elite = { hp = 8, damage = 2.5, reward = 10, attackInterval = 1.6, walkTime = 3, enrageBelow = 0.25, enrageSpeed = 1.25, timeLimit = 60, frameSize = 128 },
-	World = { hp = 15, damage = 3, reward = 40, attackInterval = 1.6, walkTime = 3.5, enrageBelow = 0.4, enrageSpeed = 1.4, timeLimit = 90, frameSize = 192 },
-	Secret = { hp = 25, damage = 3.5, reward = 60, attackInterval = 1.5, walkTime = 4, enrageBelow = 0.5, enrageSpeed = 1.5, timeLimit = 120, frameSize = 192 },
+	Tutorial = { hp = 5, damage = 1.5, reward = 10, attackInterval = 1.8, walkTime = 3, enrageBelow = 0, enrageSpeed = 1, timeLimit = 120, frameSize = 192 },
+	Elite = { hp = 8, damage = 2.5, reward = 10, attackInterval = 1.6, walkTime = 3, enrageBelow = 0.25, enrageSpeed = 1.25, timeLimit = 60, frameSize = 192 },
+	World = { hp = 15, damage = 3, reward = 40, attackInterval = 1.6, walkTime = 3.5, enrageBelow = 0.4, enrageSpeed = 1.4, timeLimit = 90, frameSize = 256 },
+	Secret = { hp = 25, damage = 3.5, reward = 60, attackInterval = 1.5, walkTime = 4, enrageBelow = 0.5, enrageSpeed = 1.5, timeLimit = 120, frameSize = 256 },
 } :: { [Tier]: TierStats }
 
 Bosses.List = {

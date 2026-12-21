@@ -35,7 +35,7 @@ export type Mob = {
 
 local Enemies = {}
 
-Enemies.FRAME_SIZE = 64 -- px, faces left
+Enemies.FRAME_SIZE = 128 -- px, faces left
 
 Enemies.Roles = {
 	Grunt = { hp = 1, damage = 1, reward = 1, attackInterval = 1.5, walkTime = 2.5, target = "Front", weight = 45, minWave = 1 },
