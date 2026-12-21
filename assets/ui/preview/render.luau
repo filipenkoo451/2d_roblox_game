@@ -16,6 +16,7 @@ local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clove
 local overrides = {
 	UiTheme = function(theme)
 		theme.ATLAS_IMAGE = "atlas"
+		theme.EGG_SHEET = "eggs"
 	end,
 	SpriteSheets = function(sheets)
 		for _, name in ART do
@@ -158,7 +159,9 @@ for _, device in DEVICES do
 	save(world, device, "skip")
 	app.close()
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
-	world.advance(2.9)
+	world.advance(1.95)
+	save(world, device, "peek")
+	world.advance(1.6)
 	save(world, device, "hatch")
 end
 

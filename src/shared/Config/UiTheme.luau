@@ -6,6 +6,12 @@ local UiTheme = {}
 -- Uploaded assets/ui/ui_atlas.png. While this is empty the UI draws plain boxes instead.
 UiTheme.ATLAS_IMAGE = "rbxassetid://108807753081491"
 
+-- Item pictures in 64 px frames, one column per rarity. While one is empty, the simpler icons
+-- in the atlas are used.
+UiTheme.EGG_SHEET = "" -- assets/ui/eggs.png; rows: whole, cracked, hatching
+UiTheme.GEAR_SHEET = "" -- rows: GearSheetRows
+UiTheme.GearSheetRows = { "Claws", "Helm", "Armor", "Wings", "Tail", "Saddle", "Charm" }
+
 UiTheme.FONT = Enum.Font.Arcade
 UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of this
 

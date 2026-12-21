@@ -70,11 +70,22 @@ end
 
 function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?)
 	local layer, allowClose = backdrop(kit, gui)
-	local egg = kit:image(layer, eggIcon or "egg_" .. string.lower(prize.rarity), 0, 0, 96, 96, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
+	local size = if eggIcon then 96 else 128
+	local egg = kit:image(layer, eggIcon or "egg_common", 0, 0, size, size, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
+
+	local function stage(n: number)
+		if not eggIcon then
+			kit:setEgg(egg, prize.rarity, n)
+		end
+	end
+	stage(1)
 
 	task.spawn(function()
-		-- Three wobbles, each harder than the last.
+		-- Three wobbles, each harder than the last. The shell cracks on the second.
 		for i = 1, 3 do
+			if i == 2 then
+				stage(2)
+			end
 			task.wait(0.35)
 			for _, angle in { -1, 1, -1, 0 } do
 				if not layer.Parent then
@@ -82,6 +93,14 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 				end
 				egg.Rotation = angle * 5 * i
 				task.wait(0.05)
+			end
+		end
+		if not eggIcon and Theme.EGG_SHEET ~= "" then
+			stage(3) -- the hatchling peeks out
+			kit:pop(egg, 0.9)
+			task.wait(0.6)
+			if not layer.Parent then
+				return
 			end
 		end
 		egg:Destroy()

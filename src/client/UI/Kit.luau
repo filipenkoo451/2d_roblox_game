@@ -114,6 +114,40 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 	end
 end
 
+local ITEM_FRAME = 64
+
+-- Points an image at one item picture, or at an atlas icon while the sheet isn't uploaded.
+local function setItem(self: Kit, target: any, sheet: string, rarity: string, row: number, fallback: string)
+	local column = table.find(Theme.RarityOrder, rarity) or 1
+	if sheet == "" then
+		self:setSprite(target, fallback)
+		return
+	end
+	target.BackgroundTransparency = 1
+	target.Image = sheet
+	target.ImageRectOffset = Vector2.new((column - 1) * ITEM_FRAME, (row - 1) * ITEM_FRAME)
+	target.ImageRectSize = Vector2.new(ITEM_FRAME, ITEM_FRAME)
+	target.ImageColor3 = C.white
+	target.ScaleType = Enum.ScaleType.Stretch
+	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
+	target.ResampleMode = if target.Size.X.Offset >= ITEM_FRAME then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+end
+
+-- stage: 1 whole, 2 cracked, 3 hatching.
+function Kit.setEgg(self: Kit, target: any, rarity: string, stage: number?)
+	setItem(self, target, Theme.EGG_SHEET, rarity, stage or 1, "egg_" .. string.lower(rarity))
+end
+
+function Kit.setGear(self: Kit, target: any, slot: string, rarity: string)
+	local icon = "saddle"
+	for _, def in Theme.GearSlots do
+		if def.id == slot then
+			icon = def.icon
+		end
+	end
+	setItem(self, target, Theme.GEAR_SHEET, rarity, table.find(Theme.GearSheetRows, slot) or 1, icon)
+end
+
 function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: number, w: number, h: number, tint: Color3?, props: Props?): ImageLabel
 	local image = make("ImageLabel", merge({
 		Name = name,

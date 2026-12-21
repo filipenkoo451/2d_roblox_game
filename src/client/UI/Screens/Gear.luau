@@ -12,10 +12,6 @@ local Types = require(UI:WaitForChild("Types"))
 local C = Theme.Colors
 
 local SLOT_AT = { { 6, 30 }, { 6, 76 }, { 6, 122 }, { 6, 168 }, { 200, 30 }, { 200, 76 }, { 200, 122 } }
-local SLOT_ICON: { [string]: string } = {}
-for _, slot in Theme.GearSlots do
-	SLOT_ICON[slot.id] = slot.icon
-end
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
@@ -125,7 +121,7 @@ local function build(ctx: Context.Context, content: Frame)
 		return function(gear: Types.Gear)
 			uid = gear.uid
 			kit:setSprite(root, "slot", Theme.Rarity[gear.rarity])
-			kit:setSprite(icon, SLOT_ICON[gear.slot])
+			kit:setGear(icon, gear.slot, gear.rarity)
 			level.Text = if gear.level > 0 then "+" .. gear.level else ""
 			worn.Visible = gear.wornBy ~= nil
 			ring.Visible = gear.uid == selected
@@ -203,6 +199,11 @@ local function build(ctx: Context.Context, content: Frame)
 			local slot, gear = slots[i], worn[def.id]
 			local open = i <= dragon.gearSlots
 			kit:setSprite(slot.root, "slot", if gear then Theme.Rarity[gear.rarity] elseif open then C.purple else Color3.fromRGB(74, 62, 108))
+			if gear then
+				kit:setGear(slot.icon, def.id, gear.rarity)
+			else
+				kit:setSprite(slot.icon, def.icon)
+			end
 			slot.icon.ImageTransparency = if gear then 0 else 0.72
 			slot.icon.Visible = open
 			slot.lock.Visible = not open
@@ -233,7 +234,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		local color = Theme.Rarity[gear.rarity]
 		kit:setSprite(detailIcon, "slot", color)
-		kit:setSprite(detailPicture, SLOT_ICON[gear.slot])
+		kit:setGear(detailPicture, gear.slot, gear.rarity)
 		gearName.Text = string.upper(gear.name) .. (if gear.level > 0 then " +" .. gear.level else "")
 		gearRarity.Text = string.upper(gear.rarity)
 		gearRarity.TextColor3 = color

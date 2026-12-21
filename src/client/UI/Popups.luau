@@ -85,7 +85,7 @@ function Popups.skip(ctx: Context.Context, nest: number, egg: Types.Egg, quote: 
 	local kit = ctx.kit
 	local body, close = ctx.dialog("FINISH THIS EGG NOW", 420, 218)
 	local card = kit:image(body, "card", 0, 0, 120, 132)
-	kit:image(card, "egg_" .. string.lower(egg.rarity), 28, 14, 64, 64)
+	kit:setEgg(kit:image(card, "egg_common", 28, 14, 64, 64), egg.rarity)
 	kit:image(card, "nest", 28, 36, 64, 64)
 	kit:text(card, string.upper(egg.rarity), 0, 110, 120, 10, { align = "center", color = Theme.Rarity[egg.rarity] })
 

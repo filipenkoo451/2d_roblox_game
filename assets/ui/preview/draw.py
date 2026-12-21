@@ -20,7 +20,9 @@ problems = set()
 def load(ref):
     if ref == "atlas":
         return ATLAS
-    if ref not in images:
+    if ref == "eggs":
+        images[ref] = Image.open(os.path.join(HERE, "..", "eggs.png")).convert("RGBA")
+    elif ref not in images:
         images[ref] = Image.open(os.path.join(HERE, "..", "..", "sprites", "dragons", "dragon_%s.png" % ref.split(":")[1])).convert("RGBA")
     return images[ref]
 

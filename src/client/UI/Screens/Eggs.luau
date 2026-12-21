@@ -85,7 +85,7 @@ local function build(ctx: Context.Context, content: Frame)
 		return function(egg: Types.Egg)
 			uid = egg.uid
 			kit:setSprite(root, "slot", Theme.Rarity[egg.rarity])
-			kit:setSprite(icon, "egg_" .. string.lower(egg.rarity))
+			kit:setEgg(icon, egg.rarity)
 			time.Text = Format.time(egg.hatchTime)
 		end
 	end, { ScrollingDirection = Enum.ScrollingDirection.X })
@@ -105,6 +105,7 @@ local function build(ctx: Context.Context, content: Frame)
 				view.button.setColor(if ready then C.green else C.purple)
 				view.price.Visible = not ready
 				view.setPrice(Format.short(skipCost(left)))
+				kit:setEgg(view.egg, egg.rarity, if ready then 2 else 1)
 				-- A ready egg wobbles to be noticed.
 				view.egg.Rotation = if ready then (if math.floor(ctx.now() * 4) % 2 == 0 then -5 else 5) else 0
 			end
@@ -128,9 +129,6 @@ local function build(ctx: Context.Context, content: Frame)
 			view.info.Text = if open then "TAP AN EGG BELOW" else (nest and nest.unlockText or "LOCKED")
 			view.title.Text = if egg then string.upper(egg.rarity) else "NEST " .. i
 			view.title.TextColor3 = if egg then Theme.Rarity[egg.rarity] else C.muted
-			if egg then
-				kit:setSprite(view.egg, "egg_" .. string.lower(egg.rarity))
-			end
 		end
 		bag.set(Parts.byRarity(state.eggs))
 		empty.Visible = #state.eggs == 0
