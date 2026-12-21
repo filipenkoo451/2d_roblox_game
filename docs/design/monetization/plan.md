@@ -76,7 +76,7 @@ This counts pity and Star Dust, but not the tutorial Mythic, wave drops or Secre
 - Each summon rolls the shown table. If a guarantee is due and the roll is lower, it is lifted to the guaranteed rarity. That is the whole system.
 - Because of pity, players get more top dragons over time than the table says: 0.42% Mythic instead of 0.18%, and 1.85% Legendary instead of 1.30%. The screen shows the odds of the next summon plus "Mythic in 212 or fewer".
 - When a guarantee is due, the shown odds change to match before the player pays.
-- A banner stays closed until it has at least one dragon of every rarity it lists. The World 1 pool has all seven, but the Mythic (Grovemother) and the Secret (Nebulith) still need their art before the altar opens to players.
+- A banner stays closed until it has at least one dragon of every rarity it lists. The World 1 pool has all seven, but the Mythic (Pyrecrest) and the Secret (Goldenroot) still need their art before the altar opens to players.
 
 ## Roblox's rules, checked 2026-12-21
 

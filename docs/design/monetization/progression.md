@@ -60,7 +60,7 @@ This assumes 2x speed and one 8-hour offline payout a day. The 25% offline rate 
 
 ## With real dragons
 
-A second run used the real stats from `Dragons.luau`: the starter alone, then Cinderpup from wave 5, Bramblefang from wave 10 and the tutorial Mythic (Grovemother) from wave 15. It used the replay rule from "Also worth changing" and `KILLS_PER_HOUR = 2300`. Minutes at 1x until each boss is beaten:
+A second run used the real stats from `Dragons.luau`: the starter alone, then Cinderpup from wave 5, Bramblefang from wave 10 and the tutorial Mythic (Pyrecrest) from wave 15. It used the replay rule from "Also worth changing" and `KILLS_PER_HOUR = 2300`. Minutes at 1x until each boss is beaten:
 
 | Squad | 10 | 20 | 30 | 40 | 50 | 100 | 150 |
 |---|---|---|---|---|---|---|---|
