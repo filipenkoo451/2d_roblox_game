@@ -4,12 +4,12 @@ What each egg and gear icon looks like. Rarities, slots and numbers are in `docs
 
 ## Sheets
 
-One row per sheet item, one column per rarity, in this order: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret. Backgrounds are see-through. The GUI shows eggs at 64 px in the nests and 128 px when they hatch, and gear at 32 px.
+One row per sheet item, one column per rarity, in this order: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret. Backgrounds are see-through. The GUI shows eggs at 64 px in the nests and 128 px when they hatch, and gear at 64 px: at 32 px the rarity details turn to mush.
 
 | File | Frame | Rows, top to bottom |
 |---|---|---|
 | `assets/sprites/eggs/eggs.png` | 64 x 64 | whole, cracked, hatching |
-| `assets/sprites/gear/gear.png` | 32 x 32 | claws, helm, armor, wings, tail, saddle, charm |
+| `assets/sprites/gear/gear.png` | 64 x 64 | claws, helm, armor, wings, tail, saddle, charm |
 
 An egg's base sits at the same spot in all three rows, so the hatch animation doesn't jump.
 
@@ -49,8 +49,10 @@ Shared ending for both:
 
 > Create an image, wide 16:9: one row of exactly seven dragon eggs standing upright, evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven egg looks above, in order].
 
-**Gear** (one image per slot, with "big chunky pixels, each item drawn on a 32 x 32 pixel grid" added):
+**Gear** (one image per slot):
 
 > Create an image, wide 16:9: one row of exactly seven versions of the same dragon [slot and shape], evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven gear materials above, in order].
 
 Green is the key colour because Epic and Secret are purple. The Uncommon tier uses a dark, bluish or olive green so it isn't cut out by mistake.
+
+Sources are in `source/` next to each sheet. `python3 assets/sprites/gear/build_items.py` packs them.
