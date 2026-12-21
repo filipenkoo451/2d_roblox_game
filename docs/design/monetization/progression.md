@@ -58,6 +58,25 @@ Day each world is cleared, if the targets hold:
 
 This assumes 2x speed and one 8-hour offline payout a day. The 25% offline rate matters: at 100%, a casual player would finish only 1.2x later than a regular one, instead of 1.7x.
 
+## With real dragons
+
+A second run used the real stats from `Dragons.luau`: the starter alone, then Cinderpup from wave 5, Bramblefang from wave 10 and the tutorial Mythic (Grovemother) from wave 15. It used the replay rule from "Also worth changing" and `KILLS_PER_HOUR = 2300`. Minutes at 1x until each boss is beaten:
+
+| Squad | 10 | 20 | 30 | 40 | 50 | 100 | 150 |
+|---|---|---|---|---|---|---|---|
+| Ember first | 8 | 15 | 47 | 104 | 200 | 591 | 1,355 |
+| Frostnip first | 5 | 17 | 48 | 113 | 202 | 588 | 1,296 |
+| Sproutwing first | 41 | 46 | 92 | 185 | 329 | 884 | not in 30 h |
+| Ember first, Clovertail instead of the Mythic | 8 | 23 | 50 | 90 | 167 | 428 | 995 |
+| Target | | | | | 300 | 600 | 1,500 |
+
+- **World 1 comes out about a third faster than its target, and that is fine.** The design doc wants a fast start, and a regular player still clears it on day 1 or 2. Worlds 2 and 3 are close to target with the tutorial Mythic. No other numbers need to change.
+- **Without the replay rule**, keep 1650. World 1 then takes 201 minutes, world 2 takes until 613 and world 3 until 1,438 (Ember first).
+- **Sproutwing is too weak alone.** Its first boss takes 41 minutes, against 5 to 8 for the other starters. Raising its `basePower` from 7 to 11 brings that to 16 minutes. The Dragon area decides.
+- A squad with strong healing pushes further but kills more slowly, so it levels more slowly. That is why the Mythic squad isn't faster here.
+
+Gear, more hatched dragons and stars aren't in this run, and it still used the old slimes and bats.
+
 ## What isn't tested yet
 
 - **Gear, rarity, stars and pets.** They aren't in the fight code. When they arrive, set `OTHER_POWER_AT_END` to their combined power at wave 400 (about 100), and the level cost adjusts. Then run the simulator again.
@@ -66,6 +85,6 @@ This assumes 2x speed and one 8-hour offline payout a day. The 25% offline rate 
 
 ## Also worth changing
 
-- **Fainting.** A stuck player faints about 100 times an hour, because the squad drops one wave and walks straight back. After a loss, farm the best cleared wave and retry after the next level-up.
+- **Fainting.** A stuck player faints about 100 times an hour, because the squad drops one wave and walks straight back. After a loss, replay the wave below until the next level-up, then try again. With this rule use `KILLS_PER_HOUR = 2300` instead of 1650 (see "With real dragons").
 - **Big numbers.** Gold reaches about 2 x 10^18 by world 8. Lua keeps about 16 digits, so that is fine to store, but the HUD needs K, M, B, T and further suffixes (BUG-009).
 - **BUG-001.** Early levels give no power because of rounding. Keep decimals and round only the damage.
