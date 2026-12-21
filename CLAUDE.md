@@ -7,7 +7,7 @@ Read first: `docs/game-design.md` (the plan), `docs/roadmap.md` (build order), `
 ## Stack
 - **Luau** (`--!strict`), synced into Roblox Studio with **Rojo** (`rojo build` must pass). Layout: `src/server` -> ServerScriptService.Server, `src/client` -> StarterPlayerScripts.Client, `src/shared` -> ReplicatedStorage.Shared.
 - The game is 2D: drawn with ScreenGuis and sprite-sheet ImageLabels (`ResampleMode = Pixelated`), not a 3D world.
-- Studio is reached through the Roblox Studio MCP. Without `rojo serve`, use the `studio-sync` skill. Only one chat uses Studio at a time: follow the lock in `docs/production/ownership.md`.
+- Studio is reached through the Roblox Studio MCP. Without `rojo serve`, use the `studio-sync` skill. Only one chat uses Studio at a time: follow the lock in `docs/production/ownership.md`. Use only the one Studio window that is already open and connected to Rojo (Filip's rule): never open a second one, and never close or replace the open place.
 
 ## Rules
 1. The server owns currency, drops, hatching, summons, time and saves. Validate and rate-limit every RemoteEvent.
