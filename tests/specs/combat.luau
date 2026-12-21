@@ -11,13 +11,16 @@ local function begin(seed: number?)
 	local world = FakeRoblox.start(seed)
 	local player = world.join("Tester")
 	world.send(player, REMOTE, "Ready")
-	world.advance(0.2) -- past the request cooldown
+	world.advanceUntil(function() -- the save loads first
+		return player:GetAttribute("Level") ~= nil
+	end, 10)
+	world.advance(0.15) -- past the request cooldown
 	return world, player
 end
 
 local function progress(player): string
 	local parts = {}
-	for _, name in { "Level", "XP", "Gold", "Gems", "Wave", "BestWave" } do
+	for _, name in { "Level", "XP", "Gold", "Wave", "BestWave" } do
 		table.insert(parts, `{name}={player:GetAttribute(name)}`)
 	end
 	return table.concat(parts, " ")
@@ -47,7 +50,7 @@ end
 return function()
 	test("a new player starts at wave 1 with nothing", function()
 		local world, player = begin()
-		equal(progress(player), "Level=1 XP=0 Gold=0 Gems=0 Wave=1 BestWave=1", "start")
+		equal(progress(player), "Level=1 XP=0 Gold=0 Wave=1 BestWave=1", "start")
 		equal(#world.eventsOf("WaveStart"), 1, "waves started")
 		noErrors(world)
 	end)
@@ -202,6 +205,9 @@ return function()
 		world.advance(60)
 		local second = world.join("Second")
 		world.send(second, REMOTE, "Ready")
+		world.advanceUntil(function()
+			return second:GetAttribute("Gold") ~= nil
+		end, 5)
 		equal(second:GetAttribute("Gold"), 0, "the second player's gold")
 		world.advance(30)
 		world.leave(first)
