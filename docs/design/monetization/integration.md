@@ -17,7 +17,7 @@ Before `start`, every request is refused and receipts wait.
 |---|---|
 | `getData(player)` | Return the live save table. Return nil while loading, if loading failed, and after the final save |
 | `saveNow(player)` | Yield until everything in the table at the time of the call is in the DataStore, then return true. Return false if it failed or the session lock is lost. Don't reuse a save that was already running |
-| `getPool(bannerId)` | Rarity to list of dragon ids. Must not yield |
+| `getPool(bannerId)` | Rarity to list of dragon ids, from `Dragons.pool(world, rarity)`. Must not yield |
 | `grantDragons(player, ids, source)` | Give all of them and return true, or none and return false. Must not yield |
 | `getEgg(player, eggUid)` | `{ secondsLeft, dragonId, pool }`, or nil. `pool` lists every dragon the egg could hold, each equally likely. Must not yield |
 | `skipHatch(player, eggUid)` | Finish the egg and return true, or change nothing and return false. Must not yield |
