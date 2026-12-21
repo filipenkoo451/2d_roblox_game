@@ -43,7 +43,7 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 | Cinder Imp | Grunt | Fire | Coal Punch | small charcoal imp with glowing cracks |
 | Chainwisp | Swift, flying | Shadow | Chain Lash | burning iron lantern spirit trailing broken chains |
 | Slaghound | Brute | Fire | Molten Bite | hound of black iron plates over molten slag |
-| Bellowsmith | Caster | Fire | Bellows Blast (burn) | stout furnace-headed smith pumping a bellows |
+| Bellowsmith | Caster | Fire | Bellows Blast (burn) | stout smith in a furnace helmet, aiming a bellows |
 | **Anvilgore**, The Living Anvil | Elite | Fire | Hammerfall | bull with an anvil for a head and red-hot hooves |
 | **Forgemaster Kragmaul**, Smith of the Pit | World boss | Fire | Tempering Blow, Rain of Slag | four-armed demon smith with a furnace in its belly |
 | **Vulkarra**, The Molten Wyrm | Secret boss | Fire | Magma Tide, Obsidian Claw | obsidian dragon with lava pouring between its scales |
@@ -113,7 +113,6 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 | Kind | Frame | Faces |
 |---|---|---|
 | Mob | 128 x 128 px | left |
-| Elite, tutorial boss | 192 x 192 px | left |
-| World boss, secret boss | 256 x 256 px | left |
+| Every boss | 256 x 256 px | left |
 
-Mobs use the same frame and the same pixel size as the dragons, so everything on screen has equally big pixels. (The first art guide said 64 px, but at that size the faces and thorns got lost.) One still sprite each, transparent background, feet on the bottom row, at most 32 colours for mobs and 48 for bosses. The game animates them in code. Files are named after the `sprite` field.
+Mobs use the same frame and the same pixel size as the dragons, so everything on screen has equally big pixels. (The first art guide said 64 px, but at that size the faces and thorns got lost.) One still sprite each, transparent background, feet on the bottom row, at most 32 colours for mobs and 64 for bosses. The game animates them in code. Files are named after the `sprite` field.
