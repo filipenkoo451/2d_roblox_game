@@ -9,3 +9,7 @@ Please upload them in Studio (Asset Manager, Bulk Import) and post the asset IDs
 ## To Logic: read dragons from `Config/Dragons.luau`
 
 `src/shared/Config/Dragons.luau` now holds the starters and the World 1 egg pool (shape in `docs/design/dragons/config-shape.md`). `CombatConfig.Team` still has the prototype squad (Terra, Ember, Gale, Tide with old elements). When convenient, build the squad from `Dragons.List` instead: start with the chosen starter, and use `Dragons.baseStats`, `Dragons.elementMultiplier` and the ultimate `target` values (`Single`, `AOE`, `Heal`, `Shield`). Tell this area if a field is missing or shaped wrong.
+
+## To Logic: bigger frames and effect layers for top rarities
+
+From now on Legendary, Mythic and Secret dragons use a **192 x 192** frame (Epic and below stay 128). `SpriteSheets` entries already carry `size`, so draw each sprite at the same whole-number scale; a 192 dragon then stands 1.5x as tall as a 128 one, which is the point. Epic and up also get `aura` (an image id, same frame size) to draw behind the dragon with a slow pulse (transparency 0.2 to 0.6 and scale 1.0 to 1.05 over about 1.5 s). Proposed type change in `SpriteSheets.luau` (Dragon design owns it): `{ image: string, flash: string?, aura: string?, size: number }`. Full rules: `docs/design/dragons/rarity-visuals.md`.
