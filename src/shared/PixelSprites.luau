@@ -2,6 +2,8 @@
 -- Placeholder pixel-art sprites drawn from text grids, so no image uploads are needed.
 -- Each character is one pixel; "." is transparent. Swap for real sprite sheets later.
 
+local SpriteSheets = require(script.Parent:WaitForChild("SpriteSheets"))
+
 local PixelSprites = {}
 
 type Sprite = { palette: { [string]: Color3 }, rows: { string } }
@@ -151,6 +153,52 @@ function PixelSprites.build(name: string, paletteName: string?): CanvasGroup
 			end
 			x = last + 1
 		end
+	end
+
+	return group
+end
+
+-- Builds a real uploaded sprite (see SpriteSheets). The root is a CanvasGroup like
+-- build()'s, so fades and tints work the same. `widthFactor` makes the root wider
+-- than the image so a lunge or knockback of the inner "Body" isn't clipped.
+-- Children: Body (ImageLabel, Pixelated) and Body.Flash (white silhouette, hidden).
+function PixelSprites.buildImage(name: string, widthFactor: number?): CanvasGroup?
+	local sheet = SpriteSheets[name]
+	if not sheet then
+		return nil
+	end
+	local wide = widthFactor or 1
+
+	local group = Instance.new("CanvasGroup")
+	group.Name = name
+	group.BackgroundTransparency = 1
+	group:SetAttribute("PixelSize", sheet.size)
+	group:SetAttribute("WidthFactor", wide)
+
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = wide
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = group
+
+	local body = Instance.new("ImageLabel")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Image = sheet.image
+	body.ResampleMode = Enum.ResamplerMode.Pixelated -- crisp pixels when scaled
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromScale(0.5, 1)
+	body.Size = UDim2.fromScale(1 / wide, 1)
+	body.Parent = group
+
+	if sheet.flash then
+		local flash = Instance.new("ImageLabel")
+		flash.Name = "Flash"
+		flash.BackgroundTransparency = 1
+		flash.Image = sheet.flash
+		flash.ResampleMode = Enum.ResamplerMode.Pixelated
+		flash.ImageTransparency = 1
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.Parent = body
 	end
 
 	return group
