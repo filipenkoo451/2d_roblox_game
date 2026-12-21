@@ -1,0 +1,16 @@
+# UI style
+
+16-bit pixel art: dark purple panels, thick gold rims with corner studs, chunky buttons with a lower lip that sinks when pressed.
+
+- **One art pixel is one unit.** `Kit` multiplies by a whole or half number (`App.pixelScale`): 1 on a phone, 3 on a full 1080p screen. Never use `UIScale` or scale-sized text.
+- **Font:** `Arcade`, always at 8, 16 or 24 units. A letter is as wide as it is tall, so a 100-unit label holds 12 letters.
+- **Colours** are in `Config/UiTheme.luau`. Rarity colours only ever mean rarity, and the rarity's name is written next to them.
+- **Layout:** the HUD hugs the edges and stays clear of Roblox's own buttons (`GuiService.TopbarInset`). Windows are a fixed 586 x 276 units, so they fit the smallest phone, and the menu tiles stay visible as tabs.
+- **Fingers:** main buttons are at least 34 units high, menu tiles 44 wide.
+- **Can't be undone** (salvage) takes a second tap on "SURE?".
+
+## Art
+
+`assets/ui/draw_icons.py` draws the icons, `assets/ui/build_atlas.py` draws the frames and packs everything into `ui_atlas.png` plus `src/client/UI/Atlas.luau`. To swap in better art for an icon, replace its PNG in `assets/ui/icons/` and run `build_atlas.py`.
+
+After any atlas change: upload `ui_atlas.png` and put the new id in `UiTheme.ATLAS_IMAGE` in the same PR. The sprite positions and the image must match.
