@@ -21,8 +21,8 @@ World 1 leans Nature and Fire (`docs/game-design.md`, section 7). Sprites are in
 | Bramblefang | Rare | Nature | Striker | Dark-green cub wrapped in thorny vines with berries |
 | Sunpetal | Epic | Nature | Breath | Golden cub with a sunflower-petal mane and flower tail |
 | Blazehorn | Legendary | Fire | Breath | Tall crimson-and-gold dragon, molten golden horns, blazing wings |
-| Grovemother | Mythic | Nature | Mystic | Not drawn yet: ancient grove dragon with a blossoming tree on its back |
-| Nebulith | Secret | Light | Breath | Not drawn yet: cosmic dragon with a starfield body, halo and rainbow aura. Mainly from Secret Boss fragments |
+| Pyrecrest | Mythic | Fire | Mystic | Not drawn yet: towering phoenix-dragon with a mane and wings of living flame feathers. The tutorial Mythic egg |
+| Goldenroot | Secret | Nature | Breath | Not drawn yet: ancient living gold-statue dragon overgrown with roots and flowers. Hatches from fragments of the World 1 secret boss of the same name (`docs/design/enemies/roster.md`) |
 
 Higher rarities look grander: Commons are round and simple, Epic adds ornament, Legendary and up are taller with armour and big wings.
 
@@ -35,3 +35,7 @@ Higher rarities look grander: Commons are round and simple, Epic adds ornament, 
 ## Starter Pack
 
 The Starter Pack's Epic is **Sunpetal** (picked 2026-12-21).
+
+## Secret dragons
+
+Each world's Secret dragon is that world's secret boss (an ancient lost dragon) and takes its name and look, drawn as a dragon facing right: Goldenroot, Borealyx, Vulkarra, Thalassor and the rest in `docs/design/enemies/roster.md`.
