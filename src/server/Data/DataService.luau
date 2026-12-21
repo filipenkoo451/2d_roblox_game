@@ -29,7 +29,8 @@ local IS_STUDIO = RunService:IsStudio()
 -- Studio uses its own store, so a playtest can never touch real player saves.
 local STORE_NAME = if IS_STUDIO then "PlayerData_v1_Studio" else "PlayerData_v1"
 local AUTOSAVE_SECONDS = 60
-local LOCK_STALE_SECONDS = 30 * 60 -- a lock not refreshed for this long was left by a dead server
+-- Locks are refreshed by every autosave (60 s), so one this old was left by a dead server.
+local LOCK_STALE_SECONDS = 5 * 60
 local LOAD_RETRIES = 6
 local LOAD_RETRY_WAIT = 5
 
@@ -60,7 +61,7 @@ local function offlineGold(data, now: number): number
 		return 0
 	end
 	local seconds = math.min(away, cfg.capHours * 3600)
-	return math.floor(seconds * Config.offlineGoldPerSecond(data.bestWave))
+	return math.floor(seconds * Config.offlineGoldPerSecond(data.wave))
 end
 
 local function loadOnce(player: Player): (boolean, any)
@@ -93,13 +94,16 @@ local function loadOnce(player: Player): (boolean, any)
 	return true, result
 end
 
-local function writeSave(player: Player, release: boolean): boolean
+local function writeSave(player: Player, release: boolean): (boolean, boolean)
+	-- Returns (saved, lockLost).
 	local session = sessions[player]
 	if not session then
-		return false
+		return false, false
 	end
 	if not store then
-		return true -- saves off (Studio without API access): pretend it worked
+		-- Saves are off. Studio may pretend; a live server must never claim a save
+		-- worked, or a purchase would count as delivered and then be lost.
+		return IS_STUDIO, false
 	end
 	local jobId = game.JobId
 	local now = os.time()
@@ -121,13 +125,28 @@ local function writeSave(player: Player, release: boolean): boolean
 	end)
 	if not ok then
 		warn("[DataService] save failed for", player.UserId, err)
-		return false
+		return false, false
 	end
 	if lost then
 		warn("[DataService] lost the session lock for", player.UserId)
-		return false
+		return false, true
 	end
-	return true
+	return true, false
+end
+
+-- Final save when a player leaves or the server closes: retried through short
+-- DataStore outages, and the lock is released on success.
+local LEAVE_RETRY_WAITS = { 1, 2, 3, 4, 5 }
+local function finalSave(player: Player)
+	local saved, lost = writeSave(player, true)
+	for _, wait in LEAVE_RETRY_WAITS do
+		if saved or lost then
+			break
+		end
+		task.wait(wait)
+		saved, lost = writeSave(player, true)
+	end
+	return saved
 end
 
 local function onPlayerAdded(player: Player)
@@ -136,6 +155,12 @@ local function onPlayerAdded(player: Player)
 		for attempt = 1, LOAD_RETRIES do
 			local ok, result = loadOnce(player)
 			if not player.Parent then
+				if ok and type(result) == "table" then
+					-- Left while loading: give the lock back straight away.
+					sessions[player] = { data = result, loadedAt = os.clock() }
+					finalSave(player)
+					sessions[player] = nil
+				end
 				return
 			end
 			if ok and type(result) == "table" then
@@ -161,7 +186,6 @@ local function onPlayerAdded(player: Player)
 		data.pendingOffline = { gold = 0, seconds = 0 }
 	end
 	if not player.Parent then
-		writeSave(player, true)
 		return
 	end
 	sessions[player] = { data = data, loadedAt = os.clock() }
@@ -173,7 +197,7 @@ end
 
 local function onPlayerRemoving(player: Player)
 	if sessions[player] then
-		writeSave(player, true)
+		finalSave(player)
 		sessions[player] = nil
 	end
 end
@@ -191,7 +215,8 @@ function DataService.waitForData(player: Player): any
 end
 
 function DataService.saveNow(player: Player): boolean
-	return writeSave(player, false)
+	local saved = writeSave(player, false)
+	return saved
 end
 
 -- Gives out a fresh unique id for dragons, eggs and gear stored in a save.
@@ -235,7 +260,7 @@ function DataService.start()
 		for player in sessions do
 			pending += 1
 			task.spawn(function()
-				writeSave(player, true)
+				finalSave(player)
 				pending -= 1
 			end)
 		end

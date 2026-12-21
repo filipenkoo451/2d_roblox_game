@@ -89,7 +89,7 @@ CombatConfig.Enemy = {
 CombatConfig.Offline = {
 	capHours = 8,
 	minSeconds = 120, -- shorter absences (server hops) earn nothing
-	efficiency = 0.5, -- share of the gold an online player would earn
+	efficiency = 0.25, -- share of the 1x-speed online rate (monetization progression doc)
 }
 
 -- Gold per second the squad earns at a wave, roughly: one wave every ~12 s.

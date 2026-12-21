@@ -26,24 +26,17 @@ local lastRequest: { [Player]: { tokens: number, at: number } } = {}
 local owed: { [Player]: number } = {} -- game seconds not yet simulated
 local starting: { [Player]: boolean } = {}
 
-local PERSISTED = { "level", "xp", "gold", "wave", "bestWave" }
-
--- Shows progress to the client (attributes) and copies it into the save.
+-- Shows progress to the client. Progress itself lives in the save table (state.data),
+-- so gold that purchases add or spend is never overwritten here.
 local function publishStats(player: Player, state)
-	player:SetAttribute("Level", state.level)
-	player:SetAttribute("XP", state.xp)
-	player:SetAttribute("XPNeeded", Config.xpToNext(state.level))
-	player:SetAttribute("Gold", state.gold)
-	player:SetAttribute("Wave", state.wave)
-	player:SetAttribute("BestWave", state.bestWave)
+	player:SetAttribute("Level", state.data.level)
+	player:SetAttribute("XP", state.data.xp)
+	player:SetAttribute("XPNeeded", Config.xpToNext(state.data.level))
+	player:SetAttribute("Gold", state.data.gold)
+	player:SetAttribute("Wave", state.data.wave)
+	player:SetAttribute("BestWave", state.data.bestWave)
 	if player:GetAttribute("Gems") == nil then
 		player:SetAttribute("Gems", 0) -- monetization owns gems and overwrites this
-	end
-	local data = DataService.getData(player)
-	if data then
-		for _, key in PERSISTED do
-			data[key] = state[key]
-		end
 	end
 end
 
@@ -63,7 +56,7 @@ end
 local function buildTeam(state)
 	local team = {}
 	for i = 1, #Config.Team do
-		local stats = Config.dragonStats(i, state.level)
+		local stats = Config.dragonStats(i, state.data.level)
 		local old = state.team and state.team[i]
 		team[i] = {
 			hp = stats.maxHp,
@@ -80,17 +73,17 @@ local function startWave(player: Player, state)
 	local now = state.time
 	local e = Config.Enemy
 	local kinds = {}
-	if Config.isBossWave(state.wave) then
+	if Config.isBossWave(state.data.wave) then
 		kinds = { "SlimeKing" }
 	else
-		for i = 1, Config.enemyCount(state.wave) do
+		for i = 1, Config.enemyCount(state.data.wave) do
 			kinds[i] = if math.random() < e.batChance then "Bat" else "Slime"
 		end
 	end
 
 	local enemies, sent = {}, {}
 	for i, kind in kinds do
-		local hp = Config.enemyHp(state.wave, kind)
+		local hp = Config.enemyHp(state.data.wave, kind)
 		local spawnIn = (i - 1) * e.spacing
 		enemies[i] = {
 			id = i,
@@ -109,8 +102,8 @@ local function startWave(player: Player, state)
 	state.restUntil = nil
 	publishStats(player, state)
 	remote:FireClient(player, "WaveStart", {
-		wave = state.wave,
-		boss = Config.isBossWave(state.wave),
+		wave = state.data.wave,
+		boss = Config.isBossWave(state.data.wave),
 		enemies = sent,
 		team = teamSnapshot(state),
 	})
@@ -136,23 +129,23 @@ local function firstTarget(state)
 end
 
 local function addXp(player: Player, state, amount: number)
-	state.xp += amount
+	state.data.xp += amount
 	local leveled = false
-	while state.xp >= Config.xpToNext(state.level) do
-		state.xp -= Config.xpToNext(state.level)
-		state.level += 1
+	while state.data.xp >= Config.xpToNext(state.data.level) do
+		state.data.xp -= Config.xpToNext(state.data.level)
+		state.data.level += 1
 		leveled = true
 	end
 	if leveled then
 		for i, d in state.team do
-			local stats = Config.dragonStats(i, state.level)
+			local stats = Config.dragonStats(i, state.data.level)
 			if d.hp > 0 then
 				d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
 			end
 			d.maxHp = stats.maxHp
 			d.power = stats.power
 		end
-		remote:FireClient(player, "LevelUp", { level = state.level, team = teamSnapshot(state) })
+		remote:FireClient(player, "LevelUp", { level = state.data.level, team = teamSnapshot(state) })
 	end
 end
 
@@ -161,9 +154,9 @@ local function checkKill(player: Player, state, enemy)
 		return
 	end
 	enemy.dead = true
-	local gold = Config.enemyGold(state.wave, enemy.kind)
-	state.gold += gold
-	addXp(player, state, Config.enemyXp(state.wave, enemy.kind))
+	local gold = Config.enemyGold(state.data.wave, enemy.kind)
+	state.data.gold += gold
+	addXp(player, state, Config.enemyXp(state.data.wave, enemy.kind))
 	publishStats(player, state)
 	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold })
 end
@@ -301,7 +294,7 @@ local function step(player: Player, state)
 			if front and now + EPSILON >= enemy.nextAttack then
 				enemy.nextAttack = nextDue(enemy.nextAttack, Config.Enemy.attackInterval, now)
 				local d = state.team[front]
-				local damage = Config.enemyDamage(state.wave, enemy.kind)
+				local damage = Config.enemyDamage(state.data.wave, enemy.kind)
 				d.hp = math.max(0, d.hp - damage)
 				gainEnergy(d, Config.ENERGY_PER_HIT_TAKEN)
 				remote:FireClient(player, "DragonHit", {
@@ -321,18 +314,18 @@ local function step(player: Player, state)
 
 	if not front then
 		-- Whole squad fainted: drop back one wave, level up a bit, try again.
-		state.wave = math.max(1, state.wave - 1)
+		state.data.wave = math.max(1, state.data.wave - 1)
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
-		remote:FireClient(player, "TeamDown", { wave = state.wave })
+		remote:FireClient(player, "TeamDown", { wave = state.data.wave })
 	elseif not anyAlive then
-		local bonus = Config.waveBonusGold(state.wave)
-		state.gold += bonus
-		state.wave += 1
-		state.bestWave = math.max(state.bestWave, state.wave)
+		local bonus = Config.waveBonusGold(state.data.wave)
+		state.data.gold += bonus
+		state.data.wave += 1
+		state.data.bestWave = math.max(state.data.bestWave, state.data.wave)
 		state.restUntil = now + Config.WAVE_BREAK
 		publishStats(player, state)
-		remote:FireClient(player, "WaveCleared", { gold = bonus, nextWave = state.wave })
+		remote:FireClient(player, "WaveCleared", { gold = bonus, nextWave = state.data.wave })
 	end
 end
 
@@ -369,11 +362,7 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			end
 			local speed = data.settings.speed
 			local newState = {
-				level = data.level,
-				xp = data.xp,
-				gold = data.gold,
-				wave = data.wave,
-				bestWave = data.bestWave,
+				data = data, -- the live save: level, xp, gold, wave and bestWave are read and written here
 				time = 0,
 				speed = if table.find(Config.SPEEDS, speed) then speed else 1,
 				auto = data.settings.auto ~= false,
