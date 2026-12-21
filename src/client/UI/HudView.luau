@@ -1,0 +1,329 @@
+--!strict
+-- The always-on screen: level, wave, currencies, battle controls, menu tiles, squad cards,
+-- Summon button, skill banner and wave messages.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Context = require(script.Parent:WaitForChild("Context"))
+local Format = require(script.Parent:WaitForChild("Format"))
+local Types = require(script.Parent:WaitForChild("Types"))
+
+local C = Theme.Colors
+local HudView = {}
+local RIBBON_Y = 82
+
+export type Hud = {
+	refresh: (changed: { [string]: boolean }?) -> (),
+	setActiveMenu: (string?) -> (),
+	setFighter: (index: number, fighter: Types.Fighter) -> (),
+	showSkill: (skill: string, dragon: string, target: string, color: Color3, art: string?, element: string?) -> (),
+	showWave: (text: string, color: Color3?) -> (),
+	toast: (text: string, color: Color3?) -> (),
+}
+
+local MENU = {
+	{ id = "Dragons", label = "TEAM", icon = "dragon", color = C.red },
+	{ id = "Gear", label = "GEAR", icon = "helmet", color = C.blue },
+	{ id = "Eggs", label = "EGGS", icon = "egg_nest", color = C.orange },
+	{ id = "Pets", label = "PETS", icon = "pet", color = C.green },
+	{ id = "Worlds", label = "WORLD", icon = "map", color = C.teal },
+	{ id = "Shop", label = "SHOP", icon = "shop", color = C.pink },
+}
+
+local function all(): { [string]: boolean }
+	return setmetatable({}, {
+		__index = function()
+			return true
+		end,
+	}) :: any
+end
+
+function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLeft: number, topBottom: number): Hud
+	local kit, state = ctx.kit, ctx.store.state
+	local W, H = canvas.X, canvas.Y
+	local roomy = W >= 760
+
+	-- Top row: level, wave, currencies ---------------------------------------------
+	local rightW = 178
+	local levelW = 120
+	local waveW = math.min(190, W - topLeft - levelW - rightW - 16)
+	local levelPlate = kit:image(root, "plate", topLeft, 3, levelW, 36)
+	local levelText = kit:text(levelPlate, "", 8, 7, 104, 9, { color = C.gold })
+	local xpBar = kit:bar(levelPlate, 7, 18, levelW - 14, 12, C.xp, true)
+
+	local waveX = math.max(topLeft + levelW + 6, (W - waveW) / 2)
+	if waveX + waveW > W - rightW - 8 then
+		waveX = topLeft + levelW + 6
+	end
+	local wavePlate = kit:image(root, "plate", waveX, 3, waveW, 36)
+	local waveText = kit:text(wavePlate, "", 4, 5, waveW - 8, 17, { size = 2, align = "center", color = C.gold, outline = true })
+	local bestText = kit:text(wavePlate, "", 6, 23, waveW - 12, 8, { align = "center", color = C.muted })
+
+	local moneyPlate = kit:image(root, "plate", 0, 0, rightW, 36, nil, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 3) })
+	kit:image(moneyPlate, "coin", 6, 10, 16, 16)
+	local goldText = kit:text(moneyPlate, "", 24, 14, 46, 9, { color = C.gold })
+	kit:image(moneyPlate, "gem", 69, 10, 16, 16)
+	local gemText = kit:text(moneyPlate, "", 87, 14, 48, 9, { color = C.gem })
+	local plus = kit:button(moneyPlate, 0, 0, 36, 28, {
+		color = C.green,
+		onTap = function()
+			ctx.open("Shop", "Gems")
+		end,
+	}, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 4), Name = "BuyGems" })
+	kit:icon(plus.root, "plus", 14, 8)
+
+	-- Battle controls ----------------------------------------------------------------
+	local controlX = waveX + waveW / 2 - 95
+	local pause = kit:button(root, controlX, 41, 62, 34, {
+		text = "PAUSE",
+		onTap = function()
+			ctx.act("setPaused", not state.controls.paused)
+		end,
+	})
+	local speed = kit:button(root, controlX + 64, 41, 62, 34, {
+		text = "1X",
+		icon = "fast",
+		color = C.blue,
+		onTap = function()
+			ctx.act("setSpeed")
+		end,
+	})
+	local auto = kit:button(root, controlX + 128, 41, 62, 34, {
+		text = "AUTO",
+		color = C.green,
+		onTap = function()
+			ctx.act("setAuto", not state.controls.auto)
+		end,
+	})
+
+	-- Right side: squad power, players, world boss -------------------------------------
+	local side = kit:box(root, 0, 0, 130, 70, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
+	local powerPlate = kit:image(side, "card", 0, 0, 130, 20)
+	kit:image(powerPlate, "swords", 3, 2, 16, 16)
+	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
+	local socialPlate = kit:image(side, "card", 0, 22, 130, 20)
+	local onlineText = kit:text(socialPlate, "", 7, 6, 116, 9, { color = C.white })
+	local bossPlate = kit:tap(side, "button", 0, 44, 130, 26, C.red)
+	bossPlate.Selectable = false
+	kit:text(bossPlate, "WORLD BOSS", 0, 3, 130, 8, { align = "center", outline = true })
+	local bossText = kit:text(bossPlate, "", 0, 12, 130, 8, { align = "center", color = C.gold })
+
+	-- Menu tiles -----------------------------------------------------------------------
+	local tileTop = math.max(topBottom, 42)
+	local step = math.min(50, math.floor((H - tileTop - 4) / #MENU))
+	local tiles: { [string]: { root: ImageButton, dot: ImageLabel, mark: ImageLabel } } = {}
+	local function addTile(parent: Instance, id: string, label: string, icon: string, color: Color3, x: number, y: number)
+		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
+			ctx.toggle(id)
+		end, { Name = id })
+		kit:image(tile, icon, 8, 1, 28, 28)
+		kit:text(tile, label, 0, step - 13, 45, 9, { align = "center", outline = true })
+		local mark = kit:image(tile, "select", -1, -1, 46, step)
+		mark.Visible = false
+		local dot = kit:icon(tile, "dot", 37, -2)
+		tiles[id] = { root = tile, dot = dot, mark = mark }
+	end
+	for i, item in MENU do
+		addTile(root, item.id, item.label, item.icon, item.color, 3, tileTop + (i - 1) * step)
+	end
+
+	-- Bottom row: friends, squad cards, Summon -------------------------------------------
+	local summonW = 104
+	local cardW, cardH = 104, 56
+	local cardsW = 4 * (cardW + 3) - 3
+	local cardsX = math.min((W - cardsW) / 2, W - summonW - 8 - cardsW)
+	local friends = kit:image(root, "card", 0, 0, 62, 28, nil, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, 51, 1, -4) })
+	kit:text(friends, "FRIEND", 0, 5, 62, 8, { align = "center", color = C.muted })
+	local friendsText = kit:text(friends, "", 0, 15, 62, 8, { align = "center", color = C.good })
+	friends.Visible = cardsX >= 116
+
+	type Card = { root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string) -> () }
+	local cards: { Card } = {}
+	for i = 1, 4 do
+		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.purple, function()
+			ctx.act("ultimate", i)
+		end, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, cardsX + (i - 1) * (cardW + 3), 1, -4) })
+		local picture, draw = kit:dragon(card, 5, 16, 35, "bust")
+		local name = kit:text(card, "", 6, 6, cardW - 10, 9)
+		local level = kit:text(card, "", 44, 18, 54, 8, { color = C.gold })
+		local hp = kit:bar(card, 43, 28, 56, 11, C.hp, true)
+		local energy = kit:bar(card, 43, 41, 56, 8, C.energy)
+		local dim = kit:box(card, 4, 4, cardW - 8, cardH - 8, { BackgroundTransparency = 0.45, BackgroundColor3 = C.ink, Visible = false })
+		local ready = kit:image(card, "select", -2, -2, cardW + 4, cardH + 4)
+		ready.Visible = false
+		local readyText = kit:text(card, "ULTIMATE!", 0, -12, cardW, 9, { align = "center", color = C.gold, outline = true })
+		readyText.Visible = false
+		cards[i] = { root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
+	end
+
+	local summon = kit:button(root, 0, 0, summonW, cardH, {
+		color = C.amber,
+		onTap = function()
+			ctx.toggle("Summon")
+		end,
+	}, { AnchorPoint = Vector2.new(1, 1), Position = kit:at(1, -4, 1, -4), Name = "Summon" })
+	kit:image(summon.root, "orb", 36, 2, 32, 32)
+	kit:text(summon.root, "SUMMON", 0, 37, summonW, 10, { align = "center", outline = true })
+	local summonMark = kit:image(summon.root, "select", -1, -1, summonW + 2, cardH + 2)
+	summonMark.Visible = false
+	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
+
+	-- Messages -----------------------------------------------------------------------------
+	local ribbon = kit:image(root, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, RIBBON_Y), Visible = false, ZIndex = 5 })
+	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 56, 3, 40, "bust")
+	local skillText = kit:text(ribbon, "", 0, 8, 10, 18, { size = 2, align = "center", outline = true })
+	skillText.Size = UDim2.new(1, 0, 0, kit:px(18))
+	local skillInfo = kit:text(ribbon, "", 0, 29, 10, 9, { align = "center", outline = true })
+	skillInfo.Size = UDim2.new(1, 0, 0, kit:px(9))
+
+	local function message(y: number, size: number): TextLabel
+		return kit:text(root, "", 0, y, 10, size * 8 + 4, { size = size, align = "center", outline = true }, {
+			Size = UDim2.new(1, 0, 0, kit:px(size * 8 + 4)),
+			Visible = false,
+			ZIndex = 6,
+		})
+	end
+	local waveMessage = message(RIBBON_Y + 54, 2)
+	local toastText = message(RIBBON_Y + 80, 1)
+
+	-- Shows a label, then hides it unless a newer message took its place.
+	local tokens: { [Instance]: number } = {}
+	local function flash(target: GuiObject, seconds: number, onEnd: (() -> ())?)
+		local token = (tokens[target] or 0) + 1
+		tokens[target] = token
+		target.Visible = true
+		task.delay(seconds, function()
+			if tokens[target] == token and target.Parent then
+				if onEnd then
+					onEnd()
+				else
+					target.Visible = false
+				end
+			end
+		end)
+	end
+
+	local fighters: { Types.Fighter } = {}
+	local function drawFighter(i: number)
+		local card, f = cards[i], fighters[i]
+		if not card or not f then
+			return
+		end
+		local fraction = if f.maxHp > 0 then f.hp / f.maxHp else 0
+		card.hp.set(fraction, if fraction < 0.3 then C.hpLow else C.hp)
+		card.hp.label.Text = Format.short(f.hp)
+		card.energy.set(f.energy)
+		local alive = f.hp > 0
+		card.dim.Visible = not alive
+		card.ready.Visible = alive and f.energy >= 1
+		card.readyText.Visible = card.ready.Visible
+	end
+
+	local function refresh(changedOrNil: { [string]: boolean }?)
+		local changed = changedOrNil or all()
+		if changed.player then
+			local p = state.player
+			levelText.Text = "LEVEL " .. p.level
+			xpBar.set(p.xp / math.max(1, p.xpNeeded));
+			(xpBar.label :: TextLabel).Text = Format.short(p.xp) .. "/" .. Format.short(p.xpNeeded)
+			goldText.Text = Format.short(p.gold)
+			gemText.Text = Format.short(p.gems)
+			powerText.Text = Format.short(p.power)
+		end
+		if changed.wave then
+			local w = state.wave
+			waveText.Text = if w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
+			waveText.TextColor3 = if w.boss then C.bad else C.gold
+			bestText.Text = "WORLD " .. w.world .. "  BEST " .. w.best
+		end
+		if changed.controls then
+			local c = state.controls
+			pause.setText(if c.paused then "PLAY" else "PAUSE")
+			pause.setColor(if c.paused then C.orange else C.purple)
+			speed.setText(c.speed .. "X")
+			auto.setColor(if c.auto then C.green else C.grey)
+		end
+		if changed.social then
+			onlineText.Text = state.social.online .. " ONLINE"
+			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
+		end
+		if changed.badges then
+			for id, tile in tiles do
+				tile.dot.Visible = state.badges[id] == true
+			end
+		end
+		if changed.dragons or changed.team then
+			for i, card in cards do
+				local dragon = ctx.findDragon(state.team[i])
+				card.root.Visible = dragon ~= nil
+				if dragon then
+					card.name.Text = string.upper(dragon.name)
+					card.level.Text = "LV" .. dragon.level
+					card.draw(dragon.art, dragon.element)
+					kit:setSprite(card.root, "slot", Theme.Rarity[dragon.rarity])
+				end
+			end
+		end
+	end
+
+	ctx.onTick(function()
+		local boss = state.worldBoss
+		local left = if boss then boss.endsAt - ctx.now() else 0
+		bossPlate.Visible = left > 0
+		if left > 0 then
+			bossText.Text = Format.time(left) .. " LEFT"
+		end
+	end)
+
+	refresh()
+	return {
+		refresh = refresh,
+		setActiveMenu = function(id: string?)
+			for tileId, tile in tiles do
+				tile.mark.Visible = tileId == id
+			end
+			-- A window covers the middle of the screen, so hide what would peek out around it.
+			local free = id == nil
+			for _, item in { pause.root, speed.root, auto.root, side, friends } :: { GuiObject } do
+				item.Visible = free
+			end
+			friends.Visible = free and cardsX >= 116
+			local showCards = free or roomy and H >= 420
+			for i, card in cards do
+				card.root.Visible = showCards and state.team[i] ~= nil
+			end
+			summon.root.Visible = showCards
+		end,
+		setFighter = function(index: number, fighter: Types.Fighter)
+			fighters[index] = fighter
+			drawFighter(index)
+		end,
+		showSkill = function(skill, dragon, target, color, art, element)
+			kit:setSprite(ribbon, "ribbon", color)
+			skillText.Text = string.upper(skill)
+			skillInfo.Text = string.upper(dragon) .. " - " .. string.upper(target)
+			ribbonPicture.Visible = art ~= nil
+			if art then
+				drawRibbon(art, element or "")
+			end
+			ribbon.Position = kit:at(-1, 0, 0, RIBBON_Y)
+			TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, 0, 0, RIBBON_Y) }):Play()
+			flash(ribbon, 1.2, function()
+				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, RIBBON_Y) }):Play()
+			end)
+		end,
+		showWave = function(text, color)
+			waveMessage.Text = string.upper(text)
+			waveMessage.TextColor3 = color or C.gold
+			flash(waveMessage, 1.4)
+		end,
+		toast = function(text, color)
+			toastText.Text = string.upper(text)
+			toastText.TextColor3 = color or C.white
+			flash(toastText, 1.6)
+		end,
+	}
+end
+
+return HudView

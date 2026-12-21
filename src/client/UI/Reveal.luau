@@ -1,0 +1,151 @@
+--!strict
+-- Full-screen reveals: an egg cracking open, and the results of a summon.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local C = Theme.Colors
+local MIDDLE = Vector2.new(0.5, 0.5)
+local Reveal = {}
+
+export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean? }
+
+local function colorOf(rarity: string): Color3
+	if rarity == "Secret" then
+		return Color3.fromHSV(os.clock() * 0.4 % 1, 0.55, 1)
+	end
+	return Theme.Rarity[rarity] or C.white
+end
+
+-- Dark full-screen layer that swallows taps. Returns the layer and a function that arms closing.
+local function backdrop(kit: Kit.Kit, gui: ScreenGui): (TextButton, (onClose: (() -> ())?) -> ())
+	local layer = Kit.make("TextButton", {
+		Name = "Reveal",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 10,
+	}, gui)
+	return layer, function(onClose)
+		local hint = kit:text(layer, "TAP TO CONTINUE", 0, 0, 200, 10, { align = "center", color = C.muted }, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = kit:at(0.5, 0, 1, -12),
+		})
+		hint.Name = "Hint"
+		layer.Activated:Connect(function()
+			layer:Destroy()
+			if onClose then
+				onClose()
+			end
+		end)
+	end
+end
+
+local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string, scale: number): ImageLabel
+	local rays = kit:image(layer, "rays", 0, 0, 96 * scale, 96 * scale, colorOf(rarity), { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+	local spin: RBXScriptConnection
+	spin = RunService.RenderStepped:Connect(function(dt)
+		if not rays.Parent then
+			spin:Disconnect()
+			return
+		end
+		rays.Rotation = (rays.Rotation + dt * 24) % 360
+		if rarity == "Secret" then
+			rays.ImageColor3 = colorOf(rarity)
+		end
+	end)
+	-- RenderStepped stops firing for us once the layer is gone.
+	layer.Destroying:Once(function()
+		spin:Disconnect()
+	end)
+	return rays
+end
+
+function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?)
+	local layer, allowClose = backdrop(kit, gui)
+	local egg = kit:image(layer, eggIcon or "egg_" .. string.lower(prize.rarity), 0, 0, 96, 96, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
+
+	task.spawn(function()
+		-- Three wobbles, each harder than the last.
+		for i = 1, 3 do
+			task.wait(0.35)
+			for _, angle in { -1, 1, -1, 0 } do
+				if not layer.Parent then
+					return
+				end
+				egg.Rotation = angle * 5 * i
+				task.wait(0.05)
+			end
+		end
+		egg:Destroy()
+
+		sunburst(kit, layer, -10, prize.rarity, 3)
+		local picture, draw = kit:dragon(layer, 0, 0, 128, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14) })
+		draw(prize.art, prize.element)
+		kit:pop(picture, 0.5)
+		local function line(text: string, y: number, size: number, color: Color3)
+			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+		end
+		line(if prize.isNew then "NEW DRAGON!" else "IT HATCHED!", -104, 2, C.white)
+		line(string.upper(prize.name), 74, 3, C.white)
+		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
+
+		local white = kit:box(layer, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.white, BackgroundTransparency = 0, ZIndex = 5 })
+		TweenService:Create(white, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.5)
+		if layer.Parent then
+			allowClose()
+		end
+	end)
+end
+
+function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize })
+	if #prizes == 1 then
+		Reveal.hatch(kit, gui, prizes[1], "orb")
+		return
+	end
+	local layer, allowClose = backdrop(kit, gui)
+	local best = 1
+	for _, prize in prizes do
+		best = math.max(best, table.find(Theme.RarityOrder, prize.rarity) or 1)
+	end
+	sunburst(kit, layer, 0, Theme.RarityOrder[best], 3)
+	kit:text(layer, "SUMMON RESULTS", 0, 0, 400, 20, { size = 2, align = "center", color = C.gold, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -122) })
+
+	local cellW, cellH, gap, perRow = 100, 98, 5, 5
+	local rows = math.ceil(#prizes / perRow)
+	task.spawn(function()
+		for i, prize in prizes do
+			if not layer.Parent then
+				return
+			end
+			local row = (i - 1) // perRow
+			local inRow = math.min(perRow, #prizes - row * perRow)
+			local x = ((i - 1) % perRow - (inRow - 1) / 2) * (cellW + gap)
+			local y = (row - (rows - 1) / 2) * (cellH + gap) + 4
+			local color = colorOf(prize.rarity)
+			local cell = kit:image(layer, "slot", 0, 0, cellW, cellH, color, { AnchorPoint = MIDDLE, Position = kit:at(0.5, x, 0.5, y) })
+			local _, draw = kit:dragon(cell, 18, 6, 64)
+			draw(prize.art, prize.element)
+			kit:text(cell, string.upper(prize.name), 2, 72, cellW - 4, 9, { align = "center" })
+			kit:text(cell, string.upper(prize.rarity), 2, 83, cellW - 4, 9, { align = "center", color = color })
+			if prize.isNew then
+				kit:text(cell, "NEW", 6, 6, 30, 9, { color = C.gold, outline = true })
+			end
+			task.wait(0.09)
+		end
+		task.wait(0.2)
+		if layer.Parent then
+			allowClose()
+		end
+	end)
+end
+
+return Reveal

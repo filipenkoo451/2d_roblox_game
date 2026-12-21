@@ -1,0 +1,361 @@
+--!strict
+-- Building blocks for every screen: frames, text, buttons, bars, grids and dragon pictures.
+-- All positions and sizes are in art pixels; `k` screen pixels are drawn for each one. The UI
+-- multiplies by k itself instead of using UIScale so borders and text land on whole pixels.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
+local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
+local Atlas = require(script.Parent:WaitForChild("Atlas"))
+
+local Kit = {}
+Kit.__index = Kit
+
+local C = Theme.Colors
+
+type Props = { [string]: any }
+export type TextOptions = { size: number?, align: string?, color: Color3?, outline: boolean?, wrap: boolean?, top: boolean? }
+export type Button = {
+	root: ImageButton,
+	label: TextLabel,
+	setText: (string) -> (),
+	setColor: (Color3) -> (),
+	setEnabled: (boolean) -> (),
+}
+export type ButtonOptions = {
+	text: string?,
+	color: Color3?,
+	icon: string?,
+	iconSize: number?,
+	textSize: number?,
+	textColor: Color3?,
+	onTap: (() -> ())?,
+}
+export type Bar = { root: GuiObject, label: TextLabel?, set: (number, Color3?) -> () }
+export type Grid = { root: ScrollingFrame, set: ({ any }) -> () }
+export type Kit = typeof(setmetatable({} :: { k: number }, Kit))
+
+local ALIGN = {
+	left = Enum.TextXAlignment.Left,
+	center = Enum.TextXAlignment.Center,
+	right = Enum.TextXAlignment.Right,
+} :: { [string]: Enum.TextXAlignment }
+
+function Kit.new(k: number): Kit
+	return setmetatable({ k = k }, Kit)
+end
+
+local function make(className: string, props: Props, parent: Instance?): any
+	local inst = Instance.new(className) :: any
+	for key, value in props do
+		inst[key] = value
+	end
+	inst.Parent = parent
+	return inst
+end
+Kit.make = make
+
+function Kit.px(self: Kit, n: number): number
+	return math.round(n * self.k)
+end
+
+function Kit.size(self: Kit, w: number, h: number): UDim2
+	return UDim2.fromOffset(self:px(w), self:px(h))
+end
+
+-- Position from an anchor point of the parent (0 to 1) plus art pixels.
+function Kit.at(self: Kit, sx: number, x: number, sy: number, y: number): UDim2
+	return UDim2.new(sx, self:px(x), sy, self:px(y))
+end
+
+local function merge(base: Props, extra: Props?): Props
+	if extra then
+		for key, value in extra do
+			base[key] = value
+		end
+	end
+	return base
+end
+
+function Kit.box(self: Kit, parent: Instance, x: number, y: number, w: number, h: number, props: Props?): Frame
+	return make("Frame", merge({
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(w, h),
+	}, props), parent)
+end
+
+-- Points an ImageLabel or ImageButton at an atlas sprite.
+function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
+	local entry = Atlas[name]
+	assert(entry, "No UI sprite called " .. name)
+	local color = tint or C.white
+	if Theme.ATLAS_IMAGE == "" then
+		-- Not uploaded yet: frames become flat boxes, icons stay empty.
+		target.BackgroundTransparency = if entry.slice then 0 else 1
+		target.BackgroundColor3 = if tint then tint:Lerp(C.ink, 0.35) else Color3.fromRGB(44, 31, 84)
+		return
+	end
+	target.Image = Theme.ATLAS_IMAGE
+	target.ImageRectOffset = Vector2.new(entry.x, entry.y)
+	target.ImageRectSize = Vector2.new(entry.w, entry.h)
+	target.ImageColor3 = color
+	target.ResampleMode = Enum.ResamplerMode.Pixelated
+	if entry.slice then
+		target.ScaleType = Enum.ScaleType.Slice
+		target.SliceCenter = entry.slice
+		target.SliceScale = self.k
+	else
+		target.ScaleType = Enum.ScaleType.Stretch
+	end
+end
+
+function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: number, w: number, h: number, tint: Color3?, props: Props?): ImageLabel
+	local image = make("ImageLabel", merge({
+		Name = name,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(w, h),
+	}, props), nil)
+	self:setSprite(image, name, tint)
+	image.Parent = parent
+	return image
+end
+
+-- Draws an icon at its own size times `scale`.
+function Kit.icon(self: Kit, parent: Instance, name: string, x: number, y: number, scale: number?, tint: Color3?, props: Props?): ImageLabel
+	local entry = Atlas[name]
+	assert(entry, "No UI sprite called " .. name)
+	local s = scale or 1
+	return self:image(parent, name, x, y, entry.w * s, entry.h * s, tint, props)
+end
+
+function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: number, w: number, h: number, options: TextOptions?, props: Props?): TextLabel
+	local o: TextOptions = options or {}
+	local label = make("TextLabel", merge({
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(w, h),
+		Font = Theme.FONT,
+		Text = text,
+		TextSize = self:px(Theme.TEXT * (o.size or 1)),
+		TextColor3 = o.color or C.white,
+		TextXAlignment = ALIGN[o.align or "left"],
+		TextYAlignment = if o.top then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
+		TextWrapped = o.wrap == true,
+		LineHeight = if o.wrap then 1.35 else 1,
+	}, props), nil)
+	if o.outline then
+		make("UIStroke", {
+			Color = C.ink,
+			Thickness = math.max(1, self:px(o.size or 1)),
+			LineJoinMode = Enum.LineJoinMode.Miter,
+		}, label)
+	end
+	label.Parent = parent
+	return label
+end
+
+-- Any tappable sprite, with the shared press feedback.
+function Kit.tap(self: Kit, parent: Instance, name: string, x: number, y: number, w: number, h: number, tint: Color3?, onTap: (() -> ())?, props: Props?): ImageButton
+	local button = make("ImageButton", merge({
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(w, h),
+	}, props), nil)
+	self:setSprite(button, name, tint)
+	button.Parent = parent
+	if onTap then
+		button.Activated:Connect(onTap)
+	end
+	return button
+end
+
+function Kit.button(self: Kit, parent: Instance, x: number, y: number, w: number, h: number, options: ButtonOptions, props: Props?): Button
+	local color = options.color or C.purple
+	local enabled = true
+	local root: ImageButton
+	root = self:tap(parent, "button", x, y, w, h, color, function()
+		if enabled and options.onTap then
+			options.onTap()
+		end
+	end, props)
+
+	-- Contents sit above the button's thick lower lip and drop with it when pressed.
+	local face = self:box(root, 0, 0, w, h - 4)
+	local textX = 4
+	if options.icon then
+		local entry = Atlas[options.icon]
+		local size = options.iconSize or entry.h
+		self:image(face, options.icon, 5, math.floor((h - 4 - size) / 2 + 0.5), size * entry.w / entry.h, size)
+		textX = 5 + size * entry.w / entry.h + 2
+	end
+	local label = self:text(face, options.text or "", textX, 1, w - textX - 4, h - 5, {
+		size = options.textSize,
+		align = "center",
+		color = options.textColor,
+		outline = true,
+	})
+
+	local function press(down: boolean)
+		self:setSprite(root, if down then "button_down" else "button", if enabled then color else C.grey)
+		face.Position = self:at(0, 0, 0, if down then 3 else 0)
+	end
+	root.MouseButton1Down:Connect(function()
+		if enabled then
+			press(true)
+		end
+	end)
+	root.MouseButton1Up:Connect(function()
+		press(false)
+	end)
+	root.MouseLeave:Connect(function()
+		press(false)
+	end)
+
+	return {
+		root = root,
+		label = label,
+		setText = function(text: string)
+			label.Text = text
+		end,
+		setColor = function(newColor: Color3)
+			color = newColor
+			press(false)
+		end,
+		setEnabled = function(on: boolean)
+			enabled = on
+			label.TextColor3 = if on then options.textColor or C.white else C.muted
+			press(false)
+		end,
+	}
+end
+
+function Kit.bar(self: Kit, parent: Instance, x: number, y: number, w: number, h: number, color: Color3, withText: boolean?): Bar
+	local root = self:image(parent, "bar_back", x, y, w, h)
+	local inner = self:box(root, 1, 1, w - 2, h - 2)
+	local fill = self:image(inner, "bar_fill", 0, 0, w - 2, h - 2, color)
+	local label = if withText then self:text(root, "", 0, 0, w, h + 1, { align = "center", outline = true }) else nil
+	local current = color
+	return {
+		root = root,
+		label = label,
+		set = function(fraction: number, newColor: Color3?)
+			local f = math.clamp(fraction, 0, 1)
+			fill.Size = UDim2.new(f, 0, 1, 0)
+			fill.Visible = f > 0
+			if newColor and newColor ~= current then
+				current = newColor
+				self:setSprite(fill, "bar_fill", newColor)
+			end
+		end,
+	}
+end
+
+-- A scrolling grid that reuses its cells. `create` builds an empty cell and returns the function
+-- that fills it with an item.
+function Kit.grid(self: Kit, parent: Instance, x: number, y: number, w: number, h: number, cellW: number, cellH: number, create: (cell: Frame) -> (item: any) -> (), props: Props?): Grid
+	local gap = 3
+	local root = make("ScrollingFrame", merge({
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(w, h),
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = self:px(4),
+		ScrollBarImageColor3 = C.purple,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+	}, props), parent) :: ScrollingFrame
+	local sideways = root.ScrollingDirection == Enum.ScrollingDirection.X
+	local perLine = if sideways then 1 else math.max(1, math.floor((w - 5 + gap) / (cellW + gap)))
+	local cells: { { root: Frame, fill: (any) -> () } } = {}
+	return {
+		root = root,
+		set = function(items: { any })
+			for i, item in items do
+				local cell = cells[i]
+				if not cell then
+					local column = if sideways then i - 1 else (i - 1) % perLine
+					local row = if sideways then 0 else (i - 1) // perLine
+					local frame = self:box(root, column * (cellW + gap), row * (cellH + gap), cellW, cellH)
+					cell = { root = frame, fill = create(frame) }
+					cells[i] = cell
+				end
+				cell.root.Visible = true
+				cell.fill(item)
+			end
+			for i = #items + 1, #cells do
+				cells[i].root.Visible = false
+			end
+			local lines = math.ceil(#items / perLine)
+			root.CanvasSize = if sideways
+				then UDim2.fromOffset(self:px(#items * (cellW + gap) - gap), 0)
+				else UDim2.fromOffset(0, self:px(lines * (cellH + gap) - gap))
+		end,
+	}
+end
+
+-- A dragon picture that can be pointed at another dragon later. "full" fits the whole sprite in
+-- the square; "bust" zooms in on the head and chest.
+function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string) -> ())
+	local image = make("ImageLabel", merge({
+		Name = "Dragon",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = self:at(0, x, 0, y),
+		Size = self:size(size, size),
+		ResampleMode = Enum.ResamplerMode.Pixelated,
+	}, props), parent)
+	return image, function(art: string, element: string)
+		local sheet = (SpriteSheets :: any)[art]
+		if sheet then
+			local px = sheet.size
+			image.Image = sheet.image
+			image.ImageColor3 = C.white
+			image.ScaleType = Enum.ScaleType.Stretch
+			if mode == "bust" then
+				image.ImageRectOffset = Vector2.new(math.floor(px * 0.38), math.floor(px * 0.3))
+				image.ImageRectSize = Vector2.new(math.floor(px * 0.56), math.floor(px * 0.56))
+			else
+				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
+				local trim = if px <= 128 then math.floor(px / 7) else 0
+				image.ImageRectOffset = Vector2.new(trim // 2, trim)
+				image.ImageRectSize = Vector2.new(px - trim, px - trim)
+			end
+		else
+			self:setSprite(image, "dragon_shadow", Theme.Element[element] or C.muted)
+		end
+	end
+end
+
+-- Row of 5 stars. Returns the function that sets how many are lit.
+function Kit.stars(self: Kit, parent: Instance, x: number, y: number): (number) -> ()
+	local images: { ImageLabel } = {}
+	for i = 1, 5 do
+		images[i] = self:icon(parent, "star", x + (i - 1) * 9, y, 1, C.grey)
+	end
+	return function(count: number)
+		for i, image in images do
+			self:setSprite(image, "star", if i <= count then C.gold else Color3.fromRGB(70, 56, 112))
+		end
+	end
+end
+
+-- Quick grow-in for popups and new items.
+function Kit.pop(self: Kit, target: GuiObject, from: number?)
+	local size = target.Size
+	local f = from or 0.8
+	target.Size = UDim2.new(size.X.Scale * f, math.round(size.X.Offset * f), size.Y.Scale * f, math.round(size.Y.Offset * f))
+	TweenService:Create(target, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size }):Play()
+end
+
+return Kit
