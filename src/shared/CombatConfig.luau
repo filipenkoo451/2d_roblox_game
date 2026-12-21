@@ -139,7 +139,8 @@ function CombatConfig.dragonStats(index: number, level: number)
 	local d = CombatConfig.Team[index]
 	return {
 		maxHp = math.floor(d.baseHp * CombatConfig.HP_GROWTH ^ (level - 1)),
-		power = math.floor(d.basePower * CombatConfig.POWER_GROWTH ^ (level - 1)),
+		-- Kept as a decimal so every level counts; damage is rounded when dealt.
+		power = d.basePower * CombatConfig.POWER_GROWTH ^ (level - 1),
 	}
 end
 

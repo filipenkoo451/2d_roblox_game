@@ -18,9 +18,12 @@ remote.Name = "CombatEvent"
 remote.Parent = ReplicatedStorage
 
 local TICK = 0.1
-local REQUEST_COOLDOWN = 0.1
+local REQUEST_BURST = 1
+local REQUEST_RATE = 10 -- per second
+local MAX_STEPS_PER_LOOP = 20 -- catch-up cap after a long server hitch
 local states: { [Player]: any } = {}
-local lastRequest: { [Player]: number } = {}
+local lastRequest: { [Player]: { tokens: number, at: number } } = {}
+local owed: { [Player]: number } = {} -- game seconds not yet simulated
 local starting: { [Player]: boolean } = {}
 
 local PERSISTED = { "level", "xp", "gold", "wave", "bestWave" }
@@ -33,6 +36,9 @@ local function publishStats(player: Player, state)
 	player:SetAttribute("Gold", state.gold)
 	player:SetAttribute("Wave", state.wave)
 	player:SetAttribute("BestWave", state.bestWave)
+	if player:GetAttribute("Gems") == nil then
+		player:SetAttribute("Gems", 0) -- monetization owns gems and overwrites this
+	end
 	local data = DataService.getData(player)
 	if data then
 		for _, key in PERSISTED do
@@ -221,11 +227,23 @@ local function frontDragon(state): number?
 	return nil
 end
 
+local EPSILON = 1e-6
+
+-- Next time an attack is due. Adding to the old due time keeps the leftover, so
+-- attack rates come out exact; a fighter that sat idle (no target) restarts now.
+local function nextDue(due: number, interval: number, now: number): number
+	local nextTime = due + interval
+	if nextTime < now then
+		nextTime = now
+	end
+	return nextTime
+end
+
 local function step(player: Player, state)
 	if state.paused then
 		return
 	end
-	state.time += TICK * state.speed
+	state.time += TICK -- game speed is applied by the loop, which runs more steps
 	local now = state.time
 
 	if state.restUntil then
@@ -235,15 +253,27 @@ local function step(player: Player, state)
 		return
 	end
 
+	-- Ultimates the player tapped while nothing could be hit.
+	if state.pendingUltimates then
+		for i in state.pendingUltimates do
+			local d = state.team[i]
+			if not d or d.hp <= 0 or d.energy < Config.ENERGY_MAX then
+				state.pendingUltimates[i] = nil
+			elseif useUltimate(player, state, i) then
+				state.pendingUltimates[i] = nil
+			end
+		end
+	end
+
 	-- Dragons act.
 	for i, d in state.team do
-		if d.hp > 0 and now >= d.nextAttack then
+		if d.hp > 0 and now + EPSILON >= d.nextAttack then
 			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
-				d.nextAttack = now + Config.Team[i].attackInterval
+				d.nextAttack = nextDue(d.nextAttack, Config.Team[i].attackInterval, now)
 			else
 				local target = firstTarget(state)
 				if target then
-					d.nextAttack = now + Config.Team[i].attackInterval
+					d.nextAttack = nextDue(d.nextAttack, Config.Team[i].attackInterval, now)
 					local damage, crit = roll(d.power, 1)
 					target.hp = math.max(0, target.hp - damage)
 					gainEnergy(d, Config.ENERGY_PER_ATTACK)
@@ -268,8 +298,8 @@ local function step(player: Player, state)
 	for _, enemy in state.enemies do
 		if enemy.hp > 0 then
 			anyAlive = true
-			if front and now >= enemy.nextAttack then
-				enemy.nextAttack = now + Config.Enemy.attackInterval
+			if front and now + EPSILON >= enemy.nextAttack then
+				enemy.nextAttack = nextDue(enemy.nextAttack, Config.Enemy.attackInterval, now)
 				local d = state.team[front]
 				local damage = Config.enemyDamage(state.wave, enemy.kind)
 				d.hp = math.max(0, d.hp - damage)
@@ -307,11 +337,22 @@ local function step(player: Player, state)
 end
 
 remote.OnServerEvent:Connect(function(player: Player, kind, value)
-	local t = os.clock()
-	if lastRequest[player] and t - lastRequest[player] < REQUEST_COOLDOWN then
-		return
+	-- Request budget: REQUEST_RATE a second. Ultimates skip it so two quick taps
+	-- both count; they can't be spammed anyway, since each needs a full energy bar.
+	if kind ~= "Ultimate" then
+		local t = os.clock()
+		local bucket = lastRequest[player]
+		if not bucket then
+			bucket = { tokens = REQUEST_BURST, at = t }
+			lastRequest[player] = bucket
+		end
+		bucket.tokens = math.min(REQUEST_BURST, bucket.tokens + (t - bucket.at) * REQUEST_RATE)
+		bucket.at = t
+		if bucket.tokens < 1 then
+			return
+		end
+		bucket.tokens -= 1
 	end
-	lastRequest[player] = t
 
 	local state = states[player]
 	if kind == "Ready" then
@@ -365,8 +406,16 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			state.paused = value
 		end
 	elseif kind == "Ultimate" then
-		if typeof(value) == "number" and state.team[value] and not state.restUntil and not state.paused then
-			useUltimate(player, state, value)
+		if typeof(value) == "number" and state.team[value] and not state.paused then
+			-- Fire now if possible; otherwise remember the tap and fire as soon as
+			-- there is something to hit, so a quick second tap is never lost.
+			if state.restUntil or not useUltimate(player, state, value) then
+				local dragon = state.team[value]
+				if dragon.hp > 0 and dragon.energy >= Config.ENERGY_MAX then
+					state.pendingUltimates = state.pendingUltimates or {}
+					state.pendingUltimates[value] = true
+				end
+			end
 		end
 		return
 	else
@@ -384,13 +433,32 @@ Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 	lastRequest[player] = nil
 	starting[player] = nil
+	owed[player] = nil
 end)
 
+-- Fixed 0.1 s game steps. Real time that passed (times the game speed) is owed
+-- and paid in whole steps, so a lagging server or 2x speed keeps exact timing.
+-- Each player's step is isolated: one error never stops anyone else's fight.
 while true do
-	task.wait(TICK)
+	local dt = task.wait(TICK)
 	for player, state in states do
-		if player.Parent then
-			step(player, state)
+		if not player.Parent then
+			continue
 		end
+		local due = (owed[player] or 0) + math.min(dt, 2) * state.speed
+		local steps = 0
+		while due >= TICK - EPSILON and steps < MAX_STEPS_PER_LOOP do
+			due -= TICK
+			steps += 1
+			local ok, err = xpcall(step, debug.traceback, player, state)
+			if not ok then
+				warn("[CombatService] fight step failed for", player.Name, err)
+				break
+			end
+		end
+		if steps >= MAX_STEPS_PER_LOOP then
+			due = 0 -- too far behind: drop the rest instead of spiralling
+		end
+		owed[player] = math.max(0, due)
 	end
 end

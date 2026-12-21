@@ -11,7 +11,7 @@
 --   DataService.getData(player)     live save table, or nil until loaded
 --   DataService.waitForData(player) yields until loaded (nil if the player left)
 --   DataService.saveNow(player)     yields until written; true or false
---   DataService.loaded              BindableEvent-style signal: (player, data)
+--   DataService.onLoaded(fn)        calls fn(player, data) once each save loads
 -- Never keep a copy of the save table: always read it through getData.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -42,8 +42,11 @@ if not storeOk then
 end
 
 local sessions: { [Player]: { data: any, loadedAt: number } } = {}
-local loadedEvent = Instance.new("BindableEvent")
-DataService.loaded = loadedEvent.Event
+-- Plain signal (no Instance): DataService.onLoaded(function(player, data) ... end)
+local loadedListeners: { (Player, any) -> () } = {}
+function DataService.onLoaded(callback: (Player, any) -> ())
+	table.insert(loadedListeners, callback)
+end
 
 local function keyFor(player: Player): string
 	return "player_" .. player.UserId
@@ -163,7 +166,9 @@ local function onPlayerAdded(player: Player)
 	end
 	sessions[player] = { data = data, loadedAt = os.clock() }
 	player:SetAttribute("DataLoaded", true)
-	loadedEvent:Fire(player, data)
+	for _, callback in loadedListeners do
+		task.spawn(callback, player, data)
+	end
 end
 
 local function onPlayerRemoving(player: Player)
