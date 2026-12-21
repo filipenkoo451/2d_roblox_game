@@ -32,6 +32,8 @@ Config files are read by logic code. Areas 2, 3, 5 and 6 agree the table shape w
 
 There is one Studio on Filip's PC, and two chats need it: **Logic** (sync code, quick checks) and **Testing** (full playtests). No other area uses Studio; they hand Studio steps to Logic.
 
+**One window only (Filip's rule).** Use the Studio window that is already open and connected to Rojo. Never open a second one, not even for a quick test, and never close or replace the open place: Filip then has to connect Rojo again.
+
 1. **The lock.** Before using Studio, read `/mnt/project-files/production/studio-lock.md`. If it is empty or says `free`, write `in use: <area>, since <time>, for <task>`, then re-read it 10 seconds later to make sure your line is still there. When done, write `free`.
 2. **One session at a time, at most 30 minutes.** End every session by stopping any play test and leaving Studio in Edit mode.
 3. **Logic goes first.** Testing plays the newest `main` after a merge. If Logic needs Studio while Testing holds it, Logic waits for the current play test to finish.
