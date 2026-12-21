@@ -1,88 +1,47 @@
 --!strict
--- Combat numbers for the playable slice (world 1, a squad of 4 starter dragons).
--- The server simulates fights with these values; the client reads them for display.
--- The economy-balancer agent should tune the curves later.
+-- Combat and pacing numbers. The server simulates fights with these; the client
+-- reads them for display. Dragons come from Config/Dragons, enemies and bosses from
+-- Config/Enemies, Config/Bosses and Config/Waves (owned by their areas).
+-- Pacing follows docs/design/monetization/progression.md (BUG-006).
+
+local Shared = script.Parent
+local ConfigFolder = Shared:WaitForChild("Config")
+local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
+local Enemies = require(ConfigFolder:WaitForChild("Enemies"))
+local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
+local Waves = require(ConfigFolder:WaitForChild("Waves"))
 
 local CombatConfig = {}
 
 CombatConfig.WAVE_BREAK = 2.0 -- seconds between a cleared wave and the next one
 CombatConfig.KO_PAUSE = 2.5 -- seconds before retrying after the whole squad faints
-CombatConfig.BOSS_EVERY = 10 -- every 10th wave is a boss wave
 CombatConfig.SPEEDS = { 1, 2 } -- 3x unlocks at world 3 (design doc, section 11)
 CombatConfig.CRIT_CHANCE = 0.1
 CombatConfig.CRIT_MULTIPLIER = 2
+CombatConfig.SQUAD_SIZE = 4
+CombatConfig.SHIELD_SECONDS = 8
+CombatConfig.SPAWN_SPACING = 0.7 -- seconds between enemies entering
+CombatConfig.TARGETABLE_AFTER = 0.6 -- seconds after entering before dragons can hit it
 
 CombatConfig.ENERGY_MAX = 100
 CombatConfig.ENERGY_PER_ATTACK = 20
 CombatConfig.ENERGY_PER_HIT_TAKEN = 8
 
-CombatConfig.HP_GROWTH = 1.10 -- per player level
-CombatConfig.POWER_GROWTH = 1.12 -- per player level
-
--- Order is front to back: enemies always hit the front-most dragon still standing.
-CombatConfig.Team = {
-	{
-		name = "Terra",
-		element = "Earth",
-		role = "Tank",
-		color = Color3.fromRGB(205, 150, 70),
-		baseHp = 220,
-		basePower = 7,
-		attackInterval = 1.1,
-		ultimate = { name = "QUAKE SLAM", target = "AOE", multiplier = 3 },
-	},
-	{
-		name = "Ember",
-		element = "Fire",
-		role = "Damage",
-		color = Color3.fromRGB(255, 120, 40),
-		baseHp = 110,
-		basePower = 13,
-		attackInterval = 0.9,
-		ultimate = { name = "INFERNO BURST", target = "AOE", multiplier = 4 },
-	},
-	{
-		name = "Gale",
-		element = "Wind",
-		role = "Damage",
-		color = Color3.fromRGB(60, 200, 160),
-		baseHp = 100,
-		basePower = 7,
-		attackInterval = 0.5,
-		ultimate = { name = "CYCLONE STRIKE", target = "Single", multiplier = 10 },
-	},
-	{
-		name = "Tide",
-		element = "Water",
-		role = "Support",
-		color = Color3.fromRGB(70, 140, 255),
-		baseHp = 120,
-		basePower = 8,
-		attackInterval = 1.0,
-		ultimate = { name = "TIDAL BLESSING", target = "Heal", multiplier = 1.5, heal = 0.35 },
-	},
-}
-
--- Multipliers on the per-wave enemy curve.
-CombatConfig.Enemies = {
-	Slime = { hp = 1, damage = 1, reward = 1 },
-	Bat = { hp = 0.7, damage = 1.2, reward = 1 },
-	SlimeKing = { hp = 8, damage = 2.5, reward = 10 },
-}
+-- Per player level (the squad levels together for now; Gold levels come later).
+CombatConfig.HP_GROWTH = 1.12
+CombatConfig.POWER_GROWTH = 1.12
+CombatConfig.STAR_BONUS = 0.2 -- +20% base stats per star (design doc 4.4)
+CombatConfig.LEVEL_CAP_PER_WORLD = 50 -- cap = 50 x worlds opened, 400 at the end
 
 CombatConfig.Enemy = {
-	baseHp = 45,
-	hpGrowth = 1.12, -- per wave (design doc: about 12%)
-	baseDamage = 6,
-	damageGrowth = 1.08, -- per wave
-	walkTime = 2.5, -- seconds from the right edge to the fight line
-	spacing = 0.7, -- seconds between enemies entering
-	attackInterval = 1.5,
-	targetableAfter = 0.6, -- seconds after entering before dragons can hit it
-	batChance = 0.35,
+	baseHp = 90,
+	hpGrowth = 1.12, -- per wave
+	baseDamage = 12,
+	damageGrowth = 1.12, -- per wave
 	baseGold = 2,
 	goldGrowth = 1.08,
-	baseXp = 3,
+	baseXp = 10,
+	xpGrowth = 1.08,
 }
 
 -- Offline earnings (paid on the server when the save loads).
@@ -92,55 +51,158 @@ CombatConfig.Offline = {
 	efficiency = 0.25, -- share of the 1x-speed online rate (monetization progression doc)
 }
 
--- Gold per second the squad earns at a wave, roughly: one wave every ~12 s.
-function CombatConfig.offlineGoldPerSecond(bestWave: number): number
-	local wave = math.max(1, bestWave - 1) -- the last wave they reliably clear
-	local perWave = CombatConfig.enemyGold(wave, "Slime") * CombatConfig.enemyCount(wave)
-		+ CombatConfig.waveBonusGold(wave)
-	return perWave / 12 * CombatConfig.Offline.efficiency
+-- Pacing curve (copied from docs/design/monetization/progression-curve.luau).
+local Curve = {
+	WAVES_PER_WORLD = 50,
+	WORLD_HOURS = { 5, 5, 15, 45, 70, 70, 70, 105 },
+	IN_WORLD_GROWTH = 1.06,
+	OTHER_POWER_AT_END = 1,
+	KILLS_PER_HOUR = 1650,
+	HEAD_START = 0,
+}
+CombatConfig.Curve = Curve
+local TOTAL_WAVES = #Curve.WORLD_HOURS * Curve.WAVES_PER_WORLD
+
+local function wavesPerLevel(): number
+	local other = math.log(Curve.OTHER_POWER_AT_END) / (TOTAL_WAVES - 1)
+	return math.log(CombatConfig.POWER_GROWTH) / (math.log(CombatConfig.Enemy.hpGrowth) - other)
 end
 
-function CombatConfig.isBossWave(wave: number): boolean
-	return wave % CombatConfig.BOSS_EVERY == 0
+local function hoursForWave(wave: number): number
+	local world = math.min((math.max(wave, 1) - 1) // Curve.WAVES_PER_WORLD + 1, #Curve.WORLD_HOURS)
+	local step = math.max(wave, 1) - 1 - (world - 1) * Curve.WAVES_PER_WORLD
+	local growth = Curve.IN_WORLD_GROWTH
+	local sum = (growth ^ Curve.WAVES_PER_WORLD - 1) / (growth - 1)
+	return Curve.WORLD_HOURS[world] * growth ^ step / sum
 end
 
+-- Price of going from `level` to `level + 1`; `base` is a wave 1 mob's reward.
+function CombatConfig.levelCost(base: number, level: number): number
+	local perLevel = wavesPerLevel()
+	local wave = math.floor(level * perLevel + Curve.HEAD_START) + 1
+	local reward = base * CombatConfig.Enemy.xpGrowth ^ (wave - 1)
+	return math.ceil(reward * Curve.KILLS_PER_HOUR * hoursForWave(wave) * perLevel)
+end
+
+-- The wave number the curves use: waves keep counting across worlds.
+function CombatConfig.curveWave(world: number, wave: number): number
+	return (world - 1) * Waves.PER_WORLD + wave
+end
+
+-- Multipliers on the per-wave enemy curve, for every mob and boss id.
+-- (`Enemies` keeps its old name: tests and tools iterate it.)
+local multipliers: { [string]: { hp: number, damage: number, reward: number } } = {}
+for id in Enemies.Mobs do
+	local s = Enemies.statsOf(id)
+	multipliers[id] = { hp = s.hp, damage = s.damage, reward = s.reward }
+end
+for id in Bosses.List do
+	local s = Bosses.statsOf(id)
+	multipliers[id] = { hp = s.hp, damage = s.damage, reward = s.reward }
+end
+CombatConfig.Enemies = multipliers
+
+-- Timing and targeting of one enemy kind.
+function CombatConfig.enemyInfo(kind: string): any
+	local mob = Enemies.Mobs[kind]
+	if mob then
+		local s = Enemies.statsOf(kind)
+		return {
+			name = mob.name,
+			element = mob.element,
+			role = mob.role,
+			flying = mob.flying,
+			sprite = mob.sprite,
+			attackInterval = s.attackInterval,
+			walkTime = s.walkTime,
+			target = s.target,
+			effect = mob.effect,
+		}
+	end
+	local boss = Bosses.List[kind]
+	assert(boss, "unknown enemy " .. kind)
+	local s = Bosses.statsOf(kind)
+	return {
+		name = boss.name,
+		title = boss.title,
+		tier = boss.tier,
+		element = boss.element,
+		flying = false,
+		sprite = boss.sprite,
+		attackInterval = s.attackInterval,
+		walkTime = s.walkTime,
+		target = "Front",
+		skills = boss.skills,
+		enrageBelow = s.enrageBelow,
+		enrageSpeed = s.enrageSpeed,
+		timeLimit = s.timeLimit,
+	}
+end
+
+-- Mobs in a normal wave.
 function CombatConfig.enemyCount(wave: number): number
 	return math.min(3 + wave // 5, 6)
 end
 
+function CombatConfig.isBossWave(wave: number): boolean
+	return wave % Waves.ELITE_EVERY == 0
+end
+
 function CombatConfig.enemyHp(wave: number, kind: string): number
 	local e = CombatConfig.Enemy
-	return math.floor(e.baseHp * e.hpGrowth ^ (wave - 1) * CombatConfig.Enemies[kind].hp)
+	return math.floor(e.baseHp * e.hpGrowth ^ (wave - 1) * multipliers[kind].hp)
 end
 
 function CombatConfig.enemyDamage(wave: number, kind: string): number
 	local e = CombatConfig.Enemy
-	return math.floor(e.baseDamage * e.damageGrowth ^ (wave - 1) * CombatConfig.Enemies[kind].damage)
+	return math.floor(e.baseDamage * e.damageGrowth ^ (wave - 1) * multipliers[kind].damage)
 end
 
 function CombatConfig.enemyGold(wave: number, kind: string): number
 	local e = CombatConfig.Enemy
-	return math.floor(e.baseGold * e.goldGrowth ^ (wave - 1) * CombatConfig.Enemies[kind].reward)
+	return math.floor(e.baseGold * e.goldGrowth ^ (wave - 1) * multipliers[kind].reward)
 end
 
 function CombatConfig.enemyXp(wave: number, kind: string): number
-	return (CombatConfig.Enemy.baseXp + wave) * CombatConfig.Enemies[kind].reward
+	local e = CombatConfig.Enemy
+	return math.floor(e.baseXp * e.xpGrowth ^ (wave - 1) * multipliers[kind].reward)
 end
 
 function CombatConfig.waveBonusGold(wave: number): number
-	return CombatConfig.enemyGold(wave, "Slime") * 5
+	return CombatConfig.enemyGold(wave, "Dewblob") * 5
 end
 
 function CombatConfig.xpToNext(level: number): number
-	return math.floor(20 * 1.3 ^ (level - 1))
+	return CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
 end
 
-function CombatConfig.dragonStats(index: number, level: number)
-	local d = CombatConfig.Team[index]
+function CombatConfig.levelCap(worldsOpened: number): number
+	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
+end
+
+-- Gold per second a squad earns at a curve wave, roughly: one wave every ~12 s.
+function CombatConfig.offlineGoldPerSecond(wave: number): number
+	local w = math.max(1, wave - 1)
+	local perWave = CombatConfig.enemyGold(w, "Dewblob") * CombatConfig.enemyCount(w) + CombatConfig.waveBonusGold(w)
+	return perWave / 12 * CombatConfig.Offline.efficiency
+end
+
+-- The starters, for tools and tests that walk "the team".
+CombatConfig.Team = {} :: { { name: string, displayName: string, color: Color3 } }
+for _, id in Dragons.StarterIds do
+	local d = Dragons.List[id]
+	table.insert(CombatConfig.Team, { name = id, displayName = d.displayName, color = d.color })
+end
+
+-- A dragon's fighting stats. `dragon` is an id (or an index into Team, for old callers).
+function CombatConfig.dragonStats(dragon: string | number, level: number, stars: number?)
+	local id: string = if type(dragon) == "number" then CombatConfig.Team[dragon].name else dragon :: string
+	local baseHp, basePower = Dragons.baseStats(id)
+	local starBonus = 1 + CombatConfig.STAR_BONUS * (stars or 0)
 	return {
-		maxHp = math.floor(d.baseHp * CombatConfig.HP_GROWTH ^ (level - 1)),
+		maxHp = math.floor(baseHp * starBonus * CombatConfig.HP_GROWTH ^ (level - 1)),
 		-- Kept as a decimal so every level counts; damage is rounded when dealt.
-		power = d.basePower * CombatConfig.POWER_GROWTH ^ (level - 1),
+		power = basePower * starBonus * CombatConfig.POWER_GROWTH ^ (level - 1),
 	}
 end
 

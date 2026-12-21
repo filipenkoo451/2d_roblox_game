@@ -61,7 +61,7 @@ local function offlineGold(data, now: number): number
 		return 0
 	end
 	local seconds = math.min(away, cfg.capHours * 3600)
-	return math.floor(seconds * Config.offlineGoldPerSecond(data.wave))
+	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)))
 end
 
 local function loadOnce(player: Player): (boolean, any)
@@ -220,8 +220,16 @@ function DataService.saveNow(player: Player): boolean
 end
 
 -- Gives out a fresh unique id for dragons, eggs and gear stored in a save.
+local uidCounter = 0
 function DataService.newUid(): string
-	return HttpService:GenerateGUID(false)
+	local ok, guid = pcall(function()
+		return HttpService:GenerateGUID(false)
+	end)
+	if ok and type(guid) == "string" then
+		return guid
+	end
+	uidCounter += 1 -- (no HttpService, e.g. in the test harness)
+	return string.format("%x-%x-%x", os.time(), uidCounter, math.random(0, 0xFFFFFF))
 end
 
 -- Tests only: swap in a fake store with the same UpdateAsync(key, fn) shape.
