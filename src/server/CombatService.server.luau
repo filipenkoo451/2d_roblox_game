@@ -1,6 +1,7 @@
 --!strict
--- Server-authoritative wave combat. The server decides every hit, kill, reward and
--- level; the client only animates the events it receives.
+-- Server-authoritative squad combat. The server decides every hit, ultimate, kill,
+-- reward and level; the client only animates the events it receives and sends
+-- requests (speed, auto, pause, manual ultimate) that the server validates.
 -- Progress is not saved yet (saving comes with the data step in the build order).
 
 local Players = game:GetService("Players")
@@ -16,46 +17,106 @@ remote.Name = "CombatEvent"
 remote.Parent = ReplicatedStorage
 
 local TICK = 0.1
-local states = {}
+local REQUEST_COOLDOWN = 0.1
+local states: { [Player]: any } = {}
+local lastRequest: { [Player]: number } = {}
 
 local function publishStats(player: Player, state)
 	player:SetAttribute("Level", state.level)
 	player:SetAttribute("XP", state.xp)
 	player:SetAttribute("XPNeeded", Config.xpToNext(state.level))
 	player:SetAttribute("Gold", state.gold)
+	player:SetAttribute("Gems", state.gems)
 	player:SetAttribute("Wave", state.wave)
 	player:SetAttribute("BestWave", state.bestWave)
 end
 
-local function startWave(player: Player, state, now: number)
-	local enemies, sent = {}, {}
-	local hp = Config.enemyHp(state.wave)
+local function teamSnapshot(state)
+	local snapshot = {}
+	for i, d in state.team do
+		snapshot[i] = { hp = d.hp, maxHp = d.maxHp, energy = d.energy }
+	end
+	return snapshot
+end
+
+local function sendControls(player: Player, state)
+	remote:FireClient(player, "Controls", { speed = state.speed, auto = state.auto, paused = state.paused })
+end
+
+-- Fresh HP each wave; energy carries over so ultimates build across waves.
+local function buildTeam(state)
+	local team = {}
+	for i = 1, #Config.Team do
+		local stats = Config.dragonStats(i, state.level)
+		local old = state.team and state.team[i]
+		team[i] = {
+			hp = stats.maxHp,
+			maxHp = stats.maxHp,
+			power = stats.power,
+			energy = if old then old.energy else 0,
+			nextAttack = state.time + 0.3 + i * 0.15,
+		}
+	end
+	state.team = team
+end
+
+local function startWave(player: Player, state)
+	local now = state.time
 	local e = Config.Enemy
-	for i = 1, Config.enemyCount(state.wave) do
+	local kinds = {}
+	if Config.isBossWave(state.wave) then
+		kinds = { "SlimeKing" }
+	else
+		for i = 1, Config.enemyCount(state.wave) do
+			kinds[i] = if math.random() < e.batChance then "Bat" else "Slime"
+		end
+	end
+
+	local enemies, sent = {}, {}
+	for i, kind in kinds do
+		local hp = Config.enemyHp(state.wave, kind)
 		local spawnIn = (i - 1) * e.spacing
 		enemies[i] = {
 			id = i,
+			kind = kind,
 			hp = hp,
 			maxHp = hp,
 			targetableAt = now + spawnIn + e.targetableAfter,
 			nextAttack = now + spawnIn + e.walkTime,
 		}
-		sent[i] = { id = i, maxHp = hp, spawnIn = spawnIn, walkTime = e.walkTime }
+		-- The client animates in real seconds, so scale by the game speed.
+		sent[i] = { id = i, kind = kind, maxHp = hp, spawnIn = spawnIn / state.speed, walkTime = e.walkTime / state.speed }
 	end
 
 	state.enemies = enemies
-	state.dragon = Config.dragonStats(state.level)
-	state.dragonHp = state.dragon.maxHp
-	state.nextDragonAttack = now + 0.5
+	buildTeam(state)
 	state.restUntil = nil
-
 	publishStats(player, state)
 	remote:FireClient(player, "WaveStart", {
 		wave = state.wave,
+		boss = Config.isBossWave(state.wave),
 		enemies = sent,
-		dragonHp = state.dragonHp,
-		dragonMaxHp = state.dragon.maxHp,
+		team = teamSnapshot(state),
 	})
+end
+
+local function roll(power: number, multiplier: number): (number, boolean)
+	local crit = math.random() < Config.CRIT_CHANCE
+	local damage = power * multiplier * (0.9 + math.random() * 0.2) * (if crit then Config.CRIT_MULTIPLIER else 1)
+	return math.max(1, math.floor(damage)), crit
+end
+
+local function gainEnergy(dragon, amount: number)
+	dragon.energy = math.min(Config.ENERGY_MAX, dragon.energy + amount)
+end
+
+local function firstTarget(state)
+	for _, enemy in state.enemies do
+		if enemy.hp > 0 and state.time >= enemy.targetableAt then
+			return enemy
+		end
+	end
+	return nil
 end
 
 local function addXp(player: Player, state, amount: number)
@@ -67,87 +128,163 @@ local function addXp(player: Player, state, amount: number)
 		leveled = true
 	end
 	if leveled then
-		local oldMax = state.dragon.maxHp
-		state.dragon = Config.dragonStats(state.level)
-		state.dragonHp = math.min(state.dragon.maxHp, state.dragonHp + state.dragon.maxHp - oldMax)
-		remote:FireClient(player, "LevelUp", {
-			level = state.level,
-			dragonHp = state.dragonHp,
-			dragonMaxHp = state.dragon.maxHp,
-		})
+		for i, d in state.team do
+			local stats = Config.dragonStats(i, state.level)
+			if d.hp > 0 then
+				d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
+			end
+			d.maxHp = stats.maxHp
+			d.power = stats.power
+		end
+		remote:FireClient(player, "LevelUp", { level = state.level, team = teamSnapshot(state) })
 	end
 end
 
-local function dragonAttack(player: Player, state, now: number)
-	local target
-	for _, enemy in state.enemies do
-		if enemy.hp > 0 and now >= enemy.targetableAt then
-			target = enemy
-			break
-		end
-	end
-	if not target then
+local function checkKill(player: Player, state, enemy)
+	if enemy.hp > 0 or enemy.dead then
 		return
 	end
-	state.nextDragonAttack = now + Config.Dragon.attackInterval
-
-	local d = Config.Dragon
-	local crit = math.random() < d.critChance
-	local damage = state.dragon.power * (0.9 + math.random() * 0.2) * (if crit then d.critMultiplier else 1)
-	damage = math.max(1, math.floor(damage))
-	target.hp = math.max(0, target.hp - damage)
-	remote:FireClient(player, "Hit", {
-		id = target.id,
-		damage = damage,
-		crit = crit,
-		hp = target.hp,
-		maxHp = target.maxHp,
-	})
-
-	if target.hp == 0 then
-		local gold = Config.enemyGold(state.wave)
-		state.gold += gold
-		addXp(player, state, Config.enemyXp(state.wave))
-		publishStats(player, state)
-		remote:FireClient(player, "EnemyDied", { id = target.id, gold = gold })
-	end
+	enemy.dead = true
+	local gold = Config.enemyGold(state.wave, enemy.kind)
+	state.gold += gold
+	addXp(player, state, Config.enemyXp(state.wave, enemy.kind))
+	publishStats(player, state)
+	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold })
 end
 
-local function step(player: Player, state, now: number)
+local function useUltimate(player: Player, state, index: number): boolean
+	local dragon = state.team[index]
+	if not dragon or dragon.hp <= 0 or dragon.energy < Config.ENERGY_MAX then
+		return false
+	end
+	local ultimate = Config.Team[index].ultimate
+
+	local targets = {}
+	if ultimate.target == "Single" then
+		local target = firstTarget(state)
+		if target then
+			targets = { target }
+		end
+	else
+		for _, enemy in state.enemies do
+			if enemy.hp > 0 and state.time >= enemy.targetableAt then
+				table.insert(targets, enemy)
+			end
+		end
+	end
+	if #targets == 0 and not ultimate.heal then
+		return false -- nothing to hit yet; keep the energy
+	end
+
+	dragon.energy = 0
+	local heals
+	if ultimate.heal then
+		heals = {}
+		for i, member in state.team do
+			if member.hp > 0 then
+				member.hp = math.min(member.maxHp, member.hp + math.floor(member.maxHp * ultimate.heal))
+			end
+			heals[i] = member.hp
+		end
+	end
+
+	local hits = {}
+	for _, enemy in targets do
+		local damage, crit = roll(dragon.power, ultimate.multiplier)
+		enemy.hp = math.max(0, enemy.hp - damage)
+		table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp })
+	end
+
+	remote:FireClient(player, "Ultimate", { dragon = index, hits = hits, heals = heals })
+	for _, enemy in targets do
+		checkKill(player, state, enemy)
+	end
+	return true
+end
+
+local function frontDragon(state): number?
+	for i, d in state.team do
+		if d.hp > 0 then
+			return i
+		end
+	end
+	return nil
+end
+
+local function step(player: Player, state)
+	if state.paused then
+		return
+	end
+	state.time += TICK * state.speed
+	local now = state.time
+
 	if state.restUntil then
 		if now >= state.restUntil then
-			startWave(player, state, now)
+			startWave(player, state)
 		end
 		return
 	end
 
-	if now >= state.nextDragonAttack then
-		dragonAttack(player, state, now)
-	end
-
-	local anyAlive = false
-	for _, enemy in state.enemies do
-		if enemy.hp > 0 then
-			anyAlive = true
-			if now >= enemy.nextAttack then
-				enemy.nextAttack = now + Config.Enemy.attackInterval
-				local damage = Config.enemyDamage(state.wave)
-				state.dragonHp = math.max(0, state.dragonHp - damage)
-				remote:FireClient(player, "DragonHit", {
-					damage = damage,
-					hp = state.dragonHp,
-					maxHp = state.dragon.maxHp,
-				})
+	-- Dragons act.
+	for i, d in state.team do
+		if d.hp > 0 and now >= d.nextAttack then
+			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
+				d.nextAttack = now + Config.Team[i].attackInterval
+			else
+				local target = firstTarget(state)
+				if target then
+					d.nextAttack = now + Config.Team[i].attackInterval
+					local damage, crit = roll(d.power, 1)
+					target.hp = math.max(0, target.hp - damage)
+					gainEnergy(d, Config.ENERGY_PER_ATTACK)
+					remote:FireClient(player, "Hit", {
+						dragon = i,
+						id = target.id,
+						damage = damage,
+						crit = crit,
+						hp = target.hp,
+						maxHp = target.maxHp,
+						energy = d.energy,
+					})
+					checkKill(player, state, target)
+				end
 			end
 		end
 	end
 
-	if state.dragonHp == 0 then
-		-- Fainted: drop back one wave, get some XP in, and try again.
+	-- Enemies act: each one hits the front-most dragon still standing.
+	local front = frontDragon(state)
+	local anyAlive = false
+	for _, enemy in state.enemies do
+		if enemy.hp > 0 then
+			anyAlive = true
+			if front and now >= enemy.nextAttack then
+				enemy.nextAttack = now + Config.Enemy.attackInterval
+				local d = state.team[front]
+				local damage = Config.enemyDamage(state.wave, enemy.kind)
+				d.hp = math.max(0, d.hp - damage)
+				gainEnergy(d, Config.ENERGY_PER_HIT_TAKEN)
+				remote:FireClient(player, "DragonHit", {
+					dragon = front,
+					id = enemy.id,
+					damage = damage,
+					hp = d.hp,
+					maxHp = d.maxHp,
+					energy = d.energy,
+				})
+				if d.hp == 0 then
+					front = frontDragon(state)
+				end
+			end
+		end
+	end
+
+	if not front then
+		-- Whole squad fainted: drop back one wave, level up a bit, try again.
 		state.wave = math.max(1, state.wave - 1)
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
-		remote:FireClient(player, "DragonDown", { wave = state.wave })
+		remote:FireClient(player, "TeamDown", { wave = state.wave })
 	elseif not anyAlive then
 		local bonus = Config.waveBonusGold(state.wave)
 		state.gold += bonus
@@ -159,26 +296,62 @@ local function step(player: Player, state, now: number)
 	end
 end
 
--- The client says "Ready" once its UI is listening, so no early events are lost.
-remote.OnServerEvent:Connect(function(player: Player, kind)
-	if kind ~= "Ready" or states[player] then
+remote.OnServerEvent:Connect(function(player: Player, kind, value)
+	local t = os.clock()
+	if lastRequest[player] and t - lastRequest[player] < REQUEST_COOLDOWN then
 		return
 	end
-	local state = { level = 1, xp = 0, gold = 0, wave = 1, bestWave = 1 }
-	states[player] = state
-	startWave(player, state, os.clock())
+	lastRequest[player] = t
+
+	local state = states[player]
+	if kind == "Ready" then
+		-- The client says "Ready" once its UI is listening, so no early events are lost.
+		if state then
+			return
+		end
+		state = { level = 1, xp = 0, gold = 0, gems = 0, wave = 1, bestWave = 1, time = 0, speed = 1, auto = true, paused = false }
+		states[player] = state
+		startWave(player, state)
+		sendControls(player, state)
+		return
+	end
+	if not state then
+		return
+	end
+
+	if kind == "SetSpeed" then
+		if typeof(value) == "number" and table.find(Config.SPEEDS, value) then
+			state.speed = value
+		end
+	elseif kind == "SetAuto" then
+		if typeof(value) == "boolean" then
+			state.auto = value
+		end
+	elseif kind == "SetPaused" then
+		if typeof(value) == "boolean" then
+			state.paused = value
+		end
+	elseif kind == "Ultimate" then
+		if typeof(value) == "number" and state.team[value] and not state.restUntil and not state.paused then
+			useUltimate(player, state, value)
+		end
+		return
+	else
+		return
+	end
+	sendControls(player, state)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
+	lastRequest[player] = nil
 end)
 
 while true do
 	task.wait(TICK)
-	local now = os.clock()
 	for player, state in states do
 		if player.Parent then
-			step(player, state, now)
+			step(player, state)
 		end
 	end
 end
