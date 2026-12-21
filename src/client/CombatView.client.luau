@@ -402,6 +402,12 @@ function handlers.LevelUp(data)
 	popText("LEVEL UP!", ENERGY, UDim2.fromScale(0.3, GROUND_Y - 0.22), 1.6)
 end
 
+function handlers.OfflineEarnings(data)
+	local hours = math.floor(data.seconds / 3600)
+	local minutes = math.floor((data.seconds % 3600) / 60)
+	Hud.showToast(string.format("Welcome back! Away %dh %dm: +%s Gold", hours, minutes, shortNumber(data.gold)))
+end
+
 function handlers.Controls(data)
 	setControls(data)
 end

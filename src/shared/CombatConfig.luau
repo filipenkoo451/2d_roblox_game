@@ -85,6 +85,21 @@ CombatConfig.Enemy = {
 	baseXp = 3,
 }
 
+-- Offline earnings (paid on the server when the save loads).
+CombatConfig.Offline = {
+	capHours = 8,
+	minSeconds = 120, -- shorter absences (server hops) earn nothing
+	efficiency = 0.5, -- share of the gold an online player would earn
+}
+
+-- Gold per second the squad earns at a wave, roughly: one wave every ~12 s.
+function CombatConfig.offlineGoldPerSecond(bestWave: number): number
+	local wave = math.max(1, bestWave - 1) -- the last wave they reliably clear
+	local perWave = CombatConfig.enemyGold(wave, "Slime") * CombatConfig.enemyCount(wave)
+		+ CombatConfig.waveBonusGold(wave)
+	return perWave / 12 * CombatConfig.Offline.efficiency
+end
+
 function CombatConfig.isBossWave(wave: number): boolean
 	return wave % CombatConfig.BOSS_EVERY == 0
 end

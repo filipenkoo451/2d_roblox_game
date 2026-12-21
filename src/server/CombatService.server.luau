@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
+local DataService = require(script.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
 Players.CharacterAutoLoads = false
@@ -20,15 +21,24 @@ local TICK = 0.1
 local REQUEST_COOLDOWN = 0.1
 local states: { [Player]: any } = {}
 local lastRequest: { [Player]: number } = {}
+local starting: { [Player]: boolean } = {}
 
+local PERSISTED = { "level", "xp", "gold", "wave", "bestWave" }
+
+-- Shows progress to the client (attributes) and copies it into the save.
 local function publishStats(player: Player, state)
 	player:SetAttribute("Level", state.level)
 	player:SetAttribute("XP", state.xp)
 	player:SetAttribute("XPNeeded", Config.xpToNext(state.level))
 	player:SetAttribute("Gold", state.gold)
-	player:SetAttribute("Gems", state.gems)
 	player:SetAttribute("Wave", state.wave)
 	player:SetAttribute("BestWave", state.bestWave)
+	local data = DataService.getData(player)
+	if data then
+		for _, key in PERSISTED do
+			data[key] = state[key]
+		end
+	end
 end
 
 local function teamSnapshot(state)
@@ -306,13 +316,36 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 	local state = states[player]
 	if kind == "Ready" then
 		-- The client says "Ready" once its UI is listening, so no early events are lost.
-		if state then
+		if state or starting[player] then
 			return
 		end
-		state = { level = 1, xp = 0, gold = 0, gems = 0, wave = 1, bestWave = 1, time = 0, speed = 1, auto = true, paused = false }
-		states[player] = state
-		startWave(player, state)
-		sendControls(player, state)
+		starting[player] = true
+		task.spawn(function()
+			local data = DataService.waitForData(player)
+			starting[player] = nil
+			if not data or states[player] then
+				return
+			end
+			local speed = data.settings.speed
+			local newState = {
+				level = data.level,
+				xp = data.xp,
+				gold = data.gold,
+				wave = data.wave,
+				bestWave = data.bestWave,
+				time = 0,
+				speed = if table.find(Config.SPEEDS, speed) then speed else 1,
+				auto = data.settings.auto ~= false,
+				paused = false,
+			}
+			states[player] = newState
+			startWave(player, newState)
+			sendControls(player, newState)
+			local offline = data.pendingOffline
+			if offline and offline.gold > 0 then
+				remote:FireClient(player, "OfflineEarnings", offline)
+			end
+		end)
 		return
 	end
 	if not state then
@@ -339,12 +372,18 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 	else
 		return
 	end
+	local data = DataService.getData(player)
+	if data then
+		data.settings.speed = state.speed
+		data.settings.auto = state.auto
+	end
 	sendControls(player, state)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 	lastRequest[player] = nil
+	starting[player] = nil
 end)
 
 while true do
