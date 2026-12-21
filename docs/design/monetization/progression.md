@@ -1,0 +1,71 @@
+# Pacing: waves, Gold, XP and levels
+
+Fixes BUG-006 (world 1 flies by, then wave 50 takes 12 hours) and the same problem in every later world. For Logic to copy. The functions are in `progression-curve.luau`.
+
+## What is wrong
+
+- Enemy HP grows 12% per wave for 400 waves. A level gives 12% power, so a player needs about one level per wave.
+- XP per kill grows by 1 per wave, but each level costs 30% more. Playing 10 times longer adds only about 9 levels.
+- A level cap of 100 can't work either. Even with 100x from rarity, stars, gear and pets, the wall is around wave 140, in world 3.
+- Tuning the two curves by hand won't hold. In a simple model, changing the level cost growth by 0.01 moved the endgame from day 77 to day 10 or day 1,033.
+
+## The fix
+
+Set how long each world should take, and work out the level cost from that. `WORLD_HOURS` is the one knob for pacing:
+
+| World | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Hours at 1x | 5 | 5 | 15 | 45 | 70 | 70 | 70 | 105 |
+
+An hour at 2x counts as 2 hours. An hour offline counts as 0.25.
+
+| Number | Now | Use |
+|---|---|---|
+| Enemy base HP / base damage | 45 / 6 | **90 / 12** |
+| Enemy HP per wave | x1.12 | x1.12 |
+| Enemy damage per wave | x1.08 | **x1.12** |
+| Dragon HP per level | x1.10 | **x1.12** |
+| Dragon Power per level | x1.12 | x1.12 |
+| Gold per kill, per wave | x1.08 | x1.08 |
+| XP per kill | 3 + wave | **10 x 1.08^(wave - 1)** |
+| Cost of the next level | 20 x 1.3^(level - 1) | **`Curve.levelCost(10, level)`** |
+| Level cap | 100 (design doc) | **50 per world opened, 400 at the end** |
+| Offline earnings | full rate | **25% of the 1x rate, up to 8 h** |
+
+## Does it hit the timeline?
+
+I put these numbers into a copy of the game and ran the real fight code with `tests/sim/progression`, one idle player at 1x:
+
+| World boss beaten | Target | Simulated |
+|---|---|---|
+| World 1 | 5 h | 4.5 h |
+| World 2 | 10 h | 10.5 h |
+| World 3 | 25 h | 23.9 h |
+| World 4 | 70 h | 64.1 h |
+| World 5 | 140 h | 143.2 h |
+| World 6 | 210 h | 223.7 h |
+| World 7 | 280 h | 304.2 h |
+
+Within about 10% everywhere. That run reached wave 400 within its 400 hours (target 385), but had not beaten the last boss. In world 1, the first four elite bosses fall after about 10, 37, 74 and 145 minutes. At 2x the times are roughly half.
+
+Day each world is cleared, if the targets hold:
+
+| Player | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Design doc |
+|---|---|---|---|---|---|---|---|---|---|
+| Casual | 2 | 3 | 8 | 23 | 47 | 70 | 93 | 128 | 4 to 5 months |
+| Regular | 1 | 2 | 5 | 14 | 28 | 42 | 56 | 77 | 10 to 12 weeks |
+| Hardcore | 1 | 1 | 3 | 7 | 14 | 21 | 28 | 39 | 5 to 6 weeks |
+
+This assumes 2x speed and one 8-hour offline payout a day. The 25% offline rate matters: at 100%, a casual player would finish only 1.2x later than a regular one, instead of 1.7x.
+
+## What isn't tested yet
+
+- **Gear, rarity, stars and pets.** They aren't in the fight code. When they arrive, set `OTHER_POWER_AT_END` to their combined power at wave 400 (about 100), and the level cost adjusts. Then run the simulator again.
+- **Gold levels.** The run used XP for levels, as the game does now. When dragons level with Gold, use the same function with the Gold reward as `base`. If each of the 4 dragons is levelled on its own, split the cost between them.
+- **The new mobs.** The run used the old slimes and bats. The world 1 roster has tougher brutes and a world boss with 15x HP, so world 1 will run slower. Adjust `KILLS_PER_HOUR` after a new run: lower means faster.
+
+## Also worth changing
+
+- **Fainting.** A stuck player faints about 100 times an hour, because the squad drops one wave and walks straight back. After a loss, farm the best cleared wave and retry after the next level-up.
+- **Big numbers.** Gold reaches about 2 x 10^18 by world 8. Lua keeps about 16 digits, so that is fine to store, but the HUD needs K, M, B, T and further suffixes (BUG-009).
+- **BUG-001.** Early levels give no power because of rounding. Keep decimals and round only the damage.
