@@ -14,7 +14,9 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | BUG-003 | S2 | Logic | A lagging server slows the whole game and what players earn | yes |
 | BUG-004 | S2 | Logic | Tapping two ultimates quickly only fires the first | yes |
 | BUG-001 | S2 | Logic | Some level-ups give a dragon no power | yes |
-| BUG-007 | S2 | GUI | Buttons and text are too small on a phone | no, worked out from the layout |
+| BUG-007 | S2 | GUI | Buttons and text are too small on a phone | no, seen in Studio |
+| BUG-011 to 016 | S1/S2 | Logic | Six save bugs in PR 14, not in main yet (below) | yes |
+| BUG-017 | S3 | Logic | Ember is about 1.6x the size of the other dragons on a phone | no, seen in Studio |
 | BUG-008 | S3 | Logic | Pausing or changing speed mid-wave puts the picture out of step with the fight | no, found by reading |
 | BUG-009 | S3 | GUI | Big numbers read badly: 999,999 shows as "1000.0K", a billion as "1000.0M" | no, found by reading |
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
@@ -64,13 +66,27 @@ From `lune run tests/sim/progression 24 1`, one idle player at 1x, no taps:
 - **Suggested direction:** let XP per kill grow by a percentage per wave, like health does, and make the first 10 waves harder.
 
 ### BUG-007: too small on a phone
-At 667 x 375, the size `CLAUDE.md` says must work, the layout gives:
-- Pause, speed and Auto are about 19 px high, and the left menu buttons about 30 px. Fingers need about 44 px.
-- HP numbers on the cards, the role names and "Best" are about 9 px high. Below about 12 px is hard to read.
-- The HUD ignores Roblox's own top bar and phone notches (`IgnoreGuiInset = true`), so the menu and chat buttons may cover the level text. To be confirmed in Studio.
+Measured in Studio on 2026-12-21, with the HUD laid out in a 667 x 375 box:
+- Pause, speed and Auto are 48 x 18 px, and the left menu buttons 46 x 30 px. Fingers need about 44 px.
+- HP numbers on the cards, the role names and "Best" are 9 px high, and the left menu labels 10 px. Below about 12 px is hard to read.
+- The HUD ignores Roblox's own top bar and phone notches (`IgnoreGuiInset = true`), so the menu and chat buttons may cover the level text. Still to be checked on a real phone or the device emulator.
+- The skill banner slides over the "Team power" panel at every screen size.
 
 ### BUG-008: pause and speed don't reach the animations
 - The client gets enemy walk times once, when the wave starts. If the player pauses or changes speed while enemies walk in, they keep walking at the old speed. The background also keeps scrolling if you pause between waves.
+
+### BUG-011 to 016: save bugs in PR 14
+Found by `tests/specs/saving.luau`, which plays two fake servers against one fake cloud. Each has a failing test there.
+
+- **BUG-011 (S1): leaving while the save loads locks the player out for 30 minutes.** `onPlayerAdded` returns as soon as `player.Parent` is nil, after `loadOnce` already took the lock, and the later release path does nothing because `sessions[player]` isn't set. Release the lock whenever a load finishes for a player who has left.
+- **BUG-012 (S1): one failed save on leaving loses progress.** `onPlayerRemoving` tries once. A 3-second DataStore outage cost 181 of 420 gold and left the lock in place. Retry with growing waits, also on shutdown.
+- **BUG-013 (S2): a crashed server locks its players out for 30 minutes.** Locks are refreshed every 60 s, so 5 minutes without a refresh is enough to call one dead.
+- **BUG-014 (S1): on a live server where `GetDataStore` fails, `saveNow` returns true without saving.** A Robux purchase would count as delivered and then be lost, and players would see a fresh level 1 account. Pretend only in Studio. On a live server, return false and don't let the player in with an empty save.
+- **BUG-015 (S1): combat overwrites gold that other systems add or spend.** `CombatService` keeps its own `state.gold` and copies it over `data.gold` on every kill. Purchases that grant gold would vanish, and spent gold would come back. Read and write `DataService.getData(player)` directly, as its own header says.
+- **BUG-016 (S2): being away pays more than playing.** At the wave an idle player reaches after 3 hours, an hour offline pays 122,099 gold and an hour online 75,170. The formula assumes the best wave is cleared every 12 s, but at the wall the squad mostly faints. Base it on gold really earned per minute online, or use a wave well below the best one.
+
+### BUG-017: Ember is too big on a phone
+- **Where:** `fitImageSprites` in `CombatView`. Real sprites use whole-number scales, and at 375 px high the smallest is 1x, or 128 px. The placeholders scale freely to 60 px. It fixes itself once all four dragons are real sprites, but check that four of them still fit the screen.
 
 ### BUG-010: type checker errors
 - `Waves.luau` lines 72 to 89 (Enemies), `CombatService` (Logic), `Background.luau` lines 149 to 174 (Maps), `Hud.luau` lines 161 to 167 (GUI). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
@@ -78,6 +94,10 @@ At 667 x 375, the size `CLAUDE.md` says must work, the layout gives:
 ## Cheating check of the combat code (2026-12-21)
 
 No holes found. The server decides every hit, kill and reward, and the client can only ask for speed, auto, pause, an ultimate or the first start. Speeds that aren't offered, ultimates without energy, a second "Ready" and junk values are all refused, and each has a test. Check again when saving, drops and purchases land, because that's where cheating pays.
+
+## Playtests
+
+- **2026-12-21, Studio, the logic chat's working copy (PR 14 on top of main):** waves 1 to 14 at 1x and 2x. Speed, Auto, Pause, an ultimate tap and a menu button all worked. 60 fps on Filip's PC, no growth in UI objects over 10 seconds, and no errors in the output. Saving itself can't be tested in Studio until the place is published.
 
 ## Fixed
 
