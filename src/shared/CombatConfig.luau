@@ -188,10 +188,19 @@ function CombatConfig.offlineGoldPerSecond(wave: number): number
 end
 
 -- The starters, for tools and tests that walk "the team".
-CombatConfig.Team = {} :: { { name: string, displayName: string, color: Color3 } }
+-- (Old HUD code reads name, role, color and ultimate from here; the real squad
+-- comes from the save, see the WaveStart event's `team`.)
+CombatConfig.Team = {} :: { any }
 for _, id in Dragons.StarterIds do
 	local d = Dragons.List[id]
-	table.insert(CombatConfig.Team, { name = id, displayName = d.displayName, color = d.color })
+	table.insert(CombatConfig.Team, {
+		name = id,
+		displayName = d.displayName,
+		element = d.element,
+		role = d.role,
+		color = d.color,
+		ultimate = d.ultimate,
+	})
 end
 
 -- A dragon's fighting stats. `dragon` is an id (or an index into Team, for old callers).

@@ -1,6 +1,6 @@
 --!strict
--- Draws the 2D battle (background, dragons, enemies, effects) and plays the events
--- the server sends. The HUD lives in UI/Hud. Nothing here changes game state.
+-- Draws the 2D battle (background, the player's squad, enemies, effects) and plays
+-- the events the server sends. The HUD lives in UI/Hud. Nothing here changes game state.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,23 +8,28 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("CombatConfig"))
 local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
+local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
+local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local UI = script.Parent:WaitForChild("UI")
 local UiKit = require(UI:WaitForChild("UiKit"))
-local Hud = require(UI:WaitForChild("Hud"))
+local Hud = require(UI:WaitForChild("Hud")) :: any
 local remote = ReplicatedStorage:WaitForChild("CombatEvent") :: RemoteEvent
+local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
 
 local make, corner, label, shortNumber = UiKit.make, UiKit.corner, UiKit.label, UiKit.shortNumber
 local WHITE, GOLD, RED, GREEN, ENERGY = UiKit.WHITE, UiKit.GOLD, UiKit.RED, UiKit.GREEN, UiKit.ENERGY
+local SHIELD_BLUE = Color3.fromRGB(140, 200, 255)
+local STRONG = Color3.fromRGB(255, 150, 60)
+local WEAK = Color3.fromRGB(170, 170, 190)
 
 local GROUND_Y = 0.70
 local DRAGON_SIZE = 0.16
 local FRONT_X = 0.53 -- where the first enemy stops
 local ENEMY_GAP = 0.065
 
--- Front to back, matching Config.Team order.
+-- Squad slots, front to back.
 local TEAM_SPOTS = {
 	{ x = 0.41, y = GROUND_Y + 0.05 },
 	{ x = 0.33, y = GROUND_Y - 0.01 },
@@ -32,11 +37,15 @@ local TEAM_SPOTS = {
 	{ x = 0.18, y = GROUND_Y },
 }
 
-local ENEMY_LOOK = {
-	Slime = { sprite = "Slime", palette = nil, size = 0.09, lift = 0, stop = 0 },
-	Bat = { sprite = "Bat", palette = nil, size = 0.07, lift = 0.17, stop = 0 },
-	SlimeKing = { sprite = "Slime", palette = "SlimeKing", size = 0.26, lift = 0, stop = 0.1 },
+-- Placeholder looks until each enemy's art is uploaded (SpriteSheets[sprite]).
+local ROLE_LOOK = {
+	Grunt = { sprite = "Slime", palette = nil, size = 0.09 },
+	Swift = { sprite = "Bat", palette = nil, size = 0.07 },
+	Brute = { sprite = "Slime", palette = "SlimeKing", size = 0.12 },
+	Caster = { sprite = "Bat", palette = nil, size = 0.08 },
 }
+local TIER_SIZE = { Tutorial = 0.2, Elite = 0.2, World = 0.28, Secret = 0.28 }
+local FLY_LIFT = 0.17
 
 -- World: background + battle stage, shaken as one on ultimates -----------------
 
@@ -60,19 +69,26 @@ local flash = make("Frame", {
 }, gui)
 
 -- Real sprites are drawn at a whole-number scale so every art pixel stays square.
--- 0.21 of the screen height: the 128 px frame has ~99 px of dragon in it.
+-- A 128 px frame is 0.21 of the screen height (its dragon fills ~99 px of it).
 local IMAGE_HEIGHT = 0.21
-local imageSprites: { GuiObject } = {}
-local function fitImageSprites()
+local imageSprites: { [GuiObject]: number } = {} -- sprite -> height factor
+local function fitImage(sprite: GuiObject, factor: number)
 	local screenH = gui.AbsoluteSize.Y
-	for _, sprite in imageSprites do
-		local px = sprite:GetAttribute("PixelSize") :: number
-		local wide = sprite:GetAttribute("WidthFactor") :: number
-		local k = math.max(1, math.floor(screenH * IMAGE_HEIGHT / px + 0.5))
-		sprite.Size = UDim2.fromOffset(px * k * wide, px * k)
-	end
+	local px = sprite:GetAttribute("PixelSize") :: number
+	local wide = sprite:GetAttribute("WidthFactor") :: number
+	-- One scale for every 128 px frame, so a 192 px dragon stands 1.5x taller.
+	local k = math.max(1, math.floor(screenH * IMAGE_HEIGHT * factor / 128 + 0.5))
+	sprite.Size = UDim2.fromOffset(px * k * wide, px * k)
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitImageSprites)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	for sprite, factor in imageSprites do
+		if sprite.Parent then
+			fitImage(sprite, factor)
+		else
+			imageSprites[sprite] = nil
+		end
+	end
+end)
 
 -- Code-driven animation for real sprites: breathing, attack lunge, hit flash.
 local function breathe(sprite: CanvasGroup, period: number)
@@ -86,28 +102,27 @@ local function breathe(sprite: CanvasGroup, period: number)
 	}):Play()
 end
 
-local function lunge(sprite: CanvasGroup, strength: number)
-	local body = sprite:FindFirstChild("Body") :: ImageLabel?
+local function lunge(sprite: CanvasGroup?, strength: number)
+	local body = sprite and sprite:FindFirstChild("Body") :: ImageLabel?
 	if not body then
 		return
 	end
 	-- Squash back, then stretch forward, then settle.
-	local rest = UDim2.fromScale(0.5, 1)
 	local out = TweenService:Create(body, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Position = UDim2.fromScale(0.5 + 0.12 * strength, 1),
 		Rotation = -6 * strength,
 	})
 	out.Completed:Connect(function()
 		TweenService:Create(body, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = rest,
+			Position = UDim2.fromScale(0.5, 1),
 			Rotation = 0,
 		}):Play()
 	end)
 	out:Play()
 end
 
-local function hitFlash(sprite: CanvasGroup)
-	local body = sprite:FindFirstChild("Body") :: ImageLabel?
+local function hitFlash(sprite: CanvasGroup?): boolean
+	local body = sprite and sprite:FindFirstChild("Body") :: ImageLabel?
 	if not body then
 		return false
 	end
@@ -123,41 +138,78 @@ local function hitFlash(sprite: CanvasGroup)
 	return true
 end
 
-local dragons: { CanvasGroup } = {}
-for i, def in Config.Team do
-	local spot = TEAM_SPOTS[i]
-	local image = PixelSprites.buildImage(def.name, 1.6)
-	local sprite = image or PixelSprites.build("Dragon", def.name)
-	sprite.AnchorPoint = Vector2.new(0.5, 1)
-	sprite.Position = UDim2.fromScale(spot.x, spot.y)
-	sprite.Size = UDim2.fromScale(1, DRAGON_SIZE)
-	sprite.ZIndex = 10 - i -- front dragons draw on top
-	sprite.Parent = stage
-	dragons[i] = sprite
-	if image then
-		table.insert(imageSprites, image)
-		breathe(image, 1.1)
-	end
-	TweenService:Create(
-		sprite,
-		TweenInfo.new(0.8 + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = UDim2.fromScale(spot.x, spot.y - 0.012) }
-	):Play()
-end
-fitImageSprites()
+-- The squad on screen: rebuilt whenever the server's squad changes.
+type Member = { uid: string, id: string, sprite: CanvasGroup, color: Color3 }
+local squad: { Member } = {}
 
+local function squadKey(team): string
+	local parts = {}
+	for _, d in team do
+		table.insert(parts, d.uid .. ":" .. d.id)
+	end
+	return table.concat(parts, "|")
+end
+local currentKey = ""
+
+local function rebuildSquad(team)
+	local key = squadKey(team)
+	if key == currentKey then
+		return
+	end
+	currentKey = key
+	for _, member in squad do
+		member.sprite:Destroy()
+	end
+	table.clear(squad)
+	for i, d in team do
+		local spot = TEAM_SPOTS[i]
+		if not spot then
+			break
+		end
+		local def = Dragons.List[d.id]
+		local image = PixelSprites.buildImage(d.id, 1.6)
+		local sprite = image or PixelSprites.build("Dragon", d.id)
+		sprite.AnchorPoint = Vector2.new(0.5, 1)
+		sprite.Position = UDim2.fromScale(spot.x, spot.y)
+		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE)
+		sprite.ZIndex = 10 - i -- front dragons draw on top
+		sprite.Parent = stage
+		if image then
+			imageSprites[image] = 1
+			fitImage(image, 1)
+			breathe(image, 1.1)
+		end
+		TweenService:Create(
+			sprite,
+			TweenInfo.new(0.8 + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromScale(spot.x, spot.y - 0.012) }
+		):Play()
+		squad[i] = { uid = d.uid, id = d.id, sprite = sprite, color = if def then def.color else WHITE }
+	end
+end
 
 -- HUD hooks: the HUD owns the cards; the battle view fades fainted dragons.
 Hud.init(function(kind, value)
 	remote:FireServer(kind, value)
 end)
 local function updateCard(i: number, hp: number?, maxHp: number?, energy: number?)
-	Hud.updateCard(i, hp, maxHp, energy)
-	if hp then
-		dragons[i].GroupTransparency = if hp <= 0 then 0.7 else 0
+	pcall(Hud.updateCard, i, hp, maxHp, energy) -- the HUD may show fewer cards than slots
+	local member = squad[i]
+	if hp and member then
+		member.sprite.GroupTransparency = if hp <= 0 then 0.7 else 0
 	end
 end
-local setControls, showWaveText, showSkillBanner = Hud.setControls, Hud.showWaveText, Hud.showSkillBanner
+
+-- Skill banner: the HUD's newer `showSkill` takes the details; older HUDs take a slot.
+local function showSkillBanner(info: { name: string, by: string, target: string, color: Color3, slot: number? })
+	if Hud.showSkill then
+		Hud.showSkill(info)
+	elseif info.slot then
+		pcall(Hud.showSkillBanner, info.slot)
+	else
+		Hud.showWaveText(info.name, info.color)
+	end
+end
 
 -- Effects --------------------------------------------------------------------
 
@@ -205,23 +257,35 @@ local function popText(text: string, color: Color3, position: UDim2, scale: numb
 	end)
 end
 
-local function wobble(frame: GuiObject, angle: number)
+local function wobble(frame: GuiObject?, angle: number)
+	if not frame then
+		return
+	end
 	frame.Rotation = angle
 	TweenService:Create(frame, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
 end
 
-local function tint(sprite: CanvasGroup, color: Color3)
+local function tint(sprite: CanvasGroup?, color: Color3)
+	if not sprite then
+		return
+	end
 	sprite.GroupColor3 = color
 	TweenService:Create(sprite, TweenInfo.new(0.2), { GroupColor3 = WHITE }):Play()
 end
 
+local function dragonTop(slot: number): UDim2
+	local spot = TEAM_SPOTS[slot] or TEAM_SPOTS[1]
+	return UDim2.fromScale(spot.x, spot.y - DRAGON_SIZE)
+end
+
 local function projectile(fromIndex: number, target: GuiObject, onHit: () -> ())
-	local spot = TEAM_SPOTS[fromIndex]
+	local spot = TEAM_SPOTS[fromIndex] or TEAM_SPOTS[1]
+	local member = squad[fromIndex]
 	local ball = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(spot.x + 0.05, spot.y - DRAGON_SIZE * 0.6),
 		Size = UDim2.fromScale(1, 0.025),
-		BackgroundColor3 = Config.Team[fromIndex].color,
+		BackgroundColor3 = if member then member.color else WHITE,
 		BorderSizePixel = 0,
 		ZIndex = 14,
 	}, stage)
@@ -238,6 +302,18 @@ local function projectile(fromIndex: number, target: GuiObject, onHit: () -> ())
 	tween:Play()
 end
 
+-- Damage number colour by the element wheel: strong orange, weak grey.
+local function damageColor(element: number?, crit: boolean?): Color3
+	if crit then
+		return GOLD
+	elseif element and element > 1 then
+		return STRONG
+	elseif element and element < 1 then
+		return WEAK
+	end
+	return WHITE
+end
+
 -- Enemies --------------------------------------------------------------------
 
 type EnemyView = { frame: CanvasGroup, bar: Frame, size: number }
@@ -251,12 +327,23 @@ local function clearEnemies()
 end
 
 local function spawnEnemy(info)
-	local look = ENEMY_LOOK[info.kind] or ENEMY_LOOK.Slime
-	local y = GROUND_Y + 0.03 - look.lift
-	local frame = PixelSprites.build(look.sprite, look.palette)
+	local isBoss = info.tier ~= nil
+	local size = if isBoss then TIER_SIZE[info.tier] or 0.2 else (ROLE_LOOK[info.role] or ROLE_LOOK.Grunt).size
+	local y = GROUND_Y + 0.03 - (if info.flying then FLY_LIFT else 0)
+
+	local frame: CanvasGroup
+	local sheet = info.sprite and SpriteSheets[info.sprite]
+	if sheet then
+		frame = PixelSprites.buildImage(info.sprite) :: CanvasGroup
+		imageSprites[frame] = size / DRAGON_SIZE * 0.75
+		fitImage(frame, size / DRAGON_SIZE * 0.75)
+	else
+		local look = if isBoss then { sprite = "Slime", palette = "SlimeKing" } else ROLE_LOOK[info.role] or ROLE_LOOK.Grunt
+		frame = PixelSprites.build(look.sprite, look.palette)
+		frame.Size = UDim2.fromScale(1, size)
+	end
 	frame.AnchorPoint = Vector2.new(0.5, 1)
 	frame.Position = UDim2.fromScale(1.15, y)
-	frame.Size = UDim2.fromScale(1, look.size)
 	frame.ZIndex = 5
 	frame.Parent = stage
 
@@ -271,9 +358,9 @@ local function spawnEnemy(info)
 	}, frame)
 	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
-	enemyViews[info.id] = { frame = frame, bar = hpBar, size = look.size }
+	enemyViews[info.id] = { frame = frame, bar = hpBar, size = size }
 
-	local stopX = FRONT_X + look.stop + (info.id - 1) * ENEMY_GAP
+	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
 	task.delay(info.spawnIn, function()
 		if frame.Parent then
 			TweenService:Create(frame, TweenInfo.new(info.walkTime, Enum.EasingStyle.Linear), {
@@ -294,6 +381,7 @@ local handlers: { [string]: (any) -> () } = {}
 function handlers.WaveStart(data)
 	clearEnemies()
 	Background.setMarching(false)
+	rebuildSquad(data.team)
 	for i, d in data.team do
 		updateCard(i, d.hp, d.maxHp, d.energy)
 	end
@@ -301,16 +389,19 @@ function handlers.WaveStart(data)
 		spawnEnemy(info)
 	end
 	if data.boss then
-		showWaveText("BOSS WAVE " .. tostring(data.wave) .. "!", RED)
+		local boss = data.enemies[1]
+		local title = if boss and boss.name then string.upper(boss.name) else "BOSS"
+		Hud.showWaveText(title .. "!", RED)
 		shake(6, 0.4)
 	else
-		showWaveText("WAVE " .. tostring(data.wave), WHITE)
+		Hud.showWaveText("WAVE " .. tostring(data.wave), WHITE)
 	end
 end
 
 function handlers.Hit(data)
 	updateCard(data.dragon, nil, nil, data.energy)
-	lunge(dragons[data.dragon], 1)
+	local member = squad[data.dragon]
+	lunge(member and member.sprite, 1)
 	local view = enemyViews[data.id]
 	if not view then
 		return
@@ -321,34 +412,48 @@ function handlers.Hit(data)
 		end
 		view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
 		local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
-		popText(text, if data.crit then GOLD else WHITE, enemyTop(view), if data.crit then 1.4 else 1)
+		popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
 		wobble(view.frame, 12)
 		tint(view.frame, Color3.fromRGB(255, 150, 150))
 	end)
 end
 
 function handlers.Ultimate(data)
-	local def = Config.Team[data.dragon]
+	local member = squad[data.dragon]
+	local def = member and Dragons.List[member.id]
+	local color = if member then member.color else WHITE
 	updateCard(data.dragon, nil, nil, 0)
-	showSkillBanner(data.dragon)
-	screenFlash(def.color)
-	shake(if def.ultimate.target == "Single" then 8 else 14, 0.5)
-	lunge(dragons[data.dragon], 1.5)
+	showSkillBanner({
+		name = data.name,
+		by = if def then def.displayName else "",
+		target = data.target,
+		color = color,
+		slot = data.dragon,
+	})
+	screenFlash(color)
+	shake(if data.target == "Single" then 8 else 14, 0.5)
+	lunge(member and member.sprite, 1.5)
 	for _, hit in data.hits do
 		local view = enemyViews[hit.id]
 		if view then
 			view.bar.Size = UDim2.fromScale(hit.hp / hit.maxHp, 1)
-			popText(shortNumber(hit.damage) .. "!", def.color, enemyTop(view), 2)
+			popText(shortNumber(hit.damage) .. "!", color, enemyTop(view), 2)
 			wobble(view.frame, 20)
-			tint(view.frame, def.color)
+			tint(view.frame, color)
 		end
 	end
 	if data.heals then
 		for i, hp in data.heals do
-			local spot = TEAM_SPOTS[i]
 			updateCard(i, hp, nil, nil)
 			if hp > 0 then
-				popText("HEAL", GREEN, UDim2.fromScale(spot.x, spot.y - DRAGON_SIZE - 0.02), 1.2)
+				popText("HEAL", GREEN, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
+			end
+		end
+	end
+	if data.shields then
+		for i, shield in data.shields do
+			if shield > 0 then
+				popText("SHIELD", SHIELD_BLUE, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
 			end
 		end
 	end
@@ -362,8 +467,13 @@ function handlers.EnemyDied(data)
 	enemyViews[data.id] = nil
 	task.delay(0.2, function() -- let the shot land first
 		popText("+" .. shortNumber(data.gold), GOLD, enemyTop(view) - UDim2.fromScale(0, 0.04))
+		for _, drop in data.drops or {} do
+			if drop.kind == "egg" then
+				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
+			end
+		end
 		TweenService:Create(view.frame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-			Size = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(view.frame.AbsoluteSize.X, 0),
 			GroupTransparency = 1,
 		}):Play()
 		task.delay(0.3, function()
@@ -372,27 +482,49 @@ function handlers.EnemyDied(data)
 	end)
 end
 
-function handlers.DragonHit(data)
-	updateCard(data.dragon, data.hp, data.maxHp, data.energy)
-	local spot = TEAM_SPOTS[data.dragon]
-	popText("-" .. shortNumber(data.damage), RED, UDim2.fromScale(spot.x, spot.y - DRAGON_SIZE))
-	if not hitFlash(dragons[data.dragon]) then
-		wobble(dragons[data.dragon], -8)
-		tint(dragons[data.dragon], Color3.fromRGB(255, 120, 120))
+local function dragonHurt(hit, attackerId: number?)
+	updateCard(hit.dragon, hit.hp, hit.maxHp, hit.energy)
+	local member = squad[hit.dragon]
+	local blocked = hit.blocked or 0
+	if blocked > 0 then
+		popText("BLOCK " .. shortNumber(blocked), SHIELD_BLUE, dragonTop(hit.dragon) - UDim2.fromScale(0, 0.04))
 	end
-	local view = enemyViews[data.id]
+	if hit.damage - blocked > 0 then
+		popText("-" .. shortNumber(hit.damage - blocked), RED, dragonTop(hit.dragon))
+	end
+	if not hitFlash(member and member.sprite) and member then
+		wobble(member.sprite, -8)
+		tint(member.sprite, Color3.fromRGB(255, 120, 120))
+	end
+	local view = attackerId and enemyViews[attackerId]
 	if view then
 		wobble(view.frame, -10) -- the attacker lunges
 	end
 end
 
+function handlers.DragonHit(data)
+	dragonHurt(data, data.id)
+end
+
+function handlers.BossSkill(data)
+	showSkillBanner({ name = string.upper(data.name), by = "BOSS", target = data.target, color = RED })
+	shake(10, 0.35)
+	for _, hit in data.hits do
+		dragonHurt(hit, data.id)
+	end
+end
+
 function handlers.WaveCleared(data)
-	showWaveText("WAVE CLEARED!  +" .. shortNumber(data.gold) .. " Gold", GOLD)
+	if data.worldCleared then
+		Hud.showWaveText("WORLD CLEARED! On to world " .. tostring(data.world), GOLD)
+	else
+		Hud.showWaveText("WAVE CLEARED!  +" .. shortNumber(data.gold) .. " Gold", GOLD)
+	end
 	Background.setMarching(true)
 end
 
 function handlers.TeamDown(data)
-	showWaveText("Squad fainted! Back to wave " .. tostring(data.wave), RED)
+	Hud.showWaveText("Squad fainted! Back to wave " .. tostring(data.wave), RED)
 end
 
 function handlers.LevelUp(data)
@@ -409,7 +541,7 @@ function handlers.OfflineEarnings(data)
 end
 
 function handlers.Controls(data)
-	setControls(data)
+	Hud.setControls(data)
 end
 
 remote.OnClientEvent:Connect(function(kind: string, data)
@@ -419,5 +551,18 @@ remote.OnClientEvent:Connect(function(kind: string, data)
 	end
 end)
 
-remote:FireServer("Ready")
+-- Collection news (the GUI's screens read the full state themselves).
+collectionEvent.OnClientEvent:Connect(function(kind: string, data)
+	if kind == "EggDropped" then
+		Hud.showToast(string.upper(data.rarity) .. " egg found!")
+	elseif kind == "EggHatched" then
+		local def = Dragons.List[data.dragonId]
+		local name = if def then def.displayName else data.dragonId
+		local text = if data.outcome == "new" then name .. " hatched!"
+			elseif data.outcome == "star" then name .. " gained a star!"
+			else name .. " became Dragon Essence"
+		Hud.showToast(text)
+	end
+end)
 
+remote:FireServer("Ready")
