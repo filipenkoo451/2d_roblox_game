@@ -117,6 +117,7 @@ function LiveState.initial(player: Player): Types.State
 		petMerge = 5,
 		worlds = { { id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = best } },
 		shop = {},
+		needsStarter = false,
 		badges = {},
 	}
 end

@@ -124,6 +124,7 @@ export type State = {
 	petMerge: number, -- how many of one pet make a golden one
 	worlds: { World },
 	shop: { Product },
+	needsStarter: boolean, -- true until the player has picked their first dragon
 	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon
 }
 
@@ -133,6 +134,7 @@ export type Actions = {
 	setSpeed: (() -> ())?, -- next speed
 	setAuto: ((boolean) -> ())?,
 	ultimate: ((index: number) -> ())?,
+	pickStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
 	toggleTeam: ((uid: string) -> ())?,
 	equipGear: ((dragon: string, gear: string) -> ())?,

@@ -141,6 +141,18 @@ for _, device in DEVICES do
 		world.advance(0.3)
 		save(world, device, string.lower(screen))
 	end
+	store:patch({ needsStarter = true })
+	save(world, device, "starter")
+	tap(world, "SPROUTWING")
+	save(world, device, "starter_picked")
+	if device == DEVICES[1] then
+		tap(world, "START WITH SPROUTWING")
+		assert(not world.gui.GameUi:FindFirstChild("StarterPick"), "picking a starter didn't close the screen")
+		world.gui.GameUi.Reveal:Destroy()
+		world.advance(5)
+	else
+		store:patch({ needsStarter = false })
+	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
 	app.open("Shop", "Gems")

@@ -22,6 +22,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | Part of the state | Requests | Area |
 |---|---|---|
 | `dragons`, `team`, `teamSize` | `levelDragon`, `toggleTeam` | Logic, from `Config/Dragons` |
+| `needsStarter` (true shows the full-screen "pick your dragon") | `pickStarter`: answer with `needsStarter = false`, then `showHatch` | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear` | Logic |
 | `eggs`, `nests` | `placeEgg`, `hatchNest` | Logic. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
 | `pets`, `petSlots`, `petEgg`, `petMerge` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |

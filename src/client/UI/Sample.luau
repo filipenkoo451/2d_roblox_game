@@ -163,6 +163,7 @@ function Sample.state(now: number): Types.State
 			{ key = "Speed3x", section = "Passes", name = "3x Speed Early", text = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.", icon = "storm", price = 99 },
 			{ key = "AutoHatch", section = "Passes", name = "Auto-Hatch", text = "Eggs from your bag go into free nests on their own.", icon = "egg_nest", price = 199 },
 		},
+		needsStarter = false,
 		badges = { Eggs = true, Shop = true },
 	}
 end
@@ -201,6 +202,10 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 		end,
 		setAuto = function(on)
 			store:patch({ controls = { paused = state.controls.paused, speed = state.controls.speed, auto = on } })
+		end,
+		pickStarter = function(id)
+			store:patch({ needsStarter = false })
+			getApp().showHatch({ name = id, art = id, rarity = "Rare", element = "Fire", isNew = true })
 		end,
 		levelDragon = function(uid)
 			local d, i = find(state.dragons, uid)

@@ -14,6 +14,7 @@ local Context = require(UI:WaitForChild("Context"))
 local HudView = require(UI:WaitForChild("HudView"))
 local Kit = require(UI:WaitForChild("Kit"))
 local Reveal = require(UI:WaitForChild("Reveal"))
+local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -72,6 +73,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local hud: HudView.Hud
 	local layer: Frame
 	local window: { name: string, arg: any?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
+
+	local starter: Frame? = nil
 
 	local open: (name: string, arg: any?) -> ()
 	local close: () -> ()
@@ -219,6 +222,19 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
+	-- Shows or removes the starter choice to match the state.
+	local function updateStarter()
+		local needed = store.state.needsStarter
+		if starter and not needed then
+			starter:Destroy()
+			starter = nil
+			stopTickers("starter")
+		elseif needed and not starter then
+			close()
+			starter = StarterPick.build(context("starter"), gui)
+		end
+	end
+
 	local function rebuild()
 		local size = gui.AbsoluteSize
 		if size.X < 1 or size.Y < 1 then
@@ -242,6 +258,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if reopen then
 			open(reopen.name, reopen.arg)
 		end
+		if starter then
+			starter:Destroy()
+			starter = nil
+			stopTickers("starter")
+		end
+		updateStarter()
 	end
 	rebuild()
 
@@ -268,6 +290,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 	local stopListening = store:onChange(function(changed)
 		hud.refresh(changed)
+		if changed.needsStarter then
+			updateStarter()
+		end
 		if window then
 			window.refresh(changed)
 			hud.setActiveMenu(window.name)
