@@ -154,6 +154,7 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		now = 0,
 		events = {} :: { Event }, -- everything the server sent to clients
 		errors = {} :: { string }, -- every server error, as Studio's output would show
+		shop = { prompts = {} :: { any }, ownedPasses = {} :: { [number]: boolean }, restricted = false },
 	}
 	local listeners: { (Event) -> () } = {}
 	local sleeping: { { thread: thread, wakeAt: number, since: number } } = {}
@@ -325,7 +326,32 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		return store
 	end
 
+	-- Purchases and regional rules. Tests change `world.shop` to act as Roblox.
+	local marketplace = game:GetService("MarketplaceService")
+	function marketplace.PromptProductPurchase(_, player, id: number)
+		table.insert(world.shop.prompts, { player = player, id = id })
+	end
+	function marketplace.PromptGamePassPurchase(_, player, id: number)
+		table.insert(world.shop.prompts, { player = player, id = id })
+	end
+	function marketplace.GetPassOwnershipAsync(_, _player, id: number)
+		local owned = world.shop.ownedPasses[id] == true
+		return { Owned = owned, Active = owned }
+	end
+	game:GetService("PolicyService").GetPolicyInfoForPlayerAsync = function()
+		return { ArePaidRandomItemsRestricted = world.shop.restricted }
+	end
+	game:GetService("AnalyticsService").LogEconomyEvent = function() end
+
 	local players = game:GetService("Players")
+	function players.GetPlayerByUserId(_, userId: number)
+		for _, child in players._children do
+			if child.UserId == userId then
+				return child
+			end
+		end
+		return nil
+	end
 	function players.GetPlayers()
 		local list = {}
 		for _, child in players._children do
@@ -546,6 +572,34 @@ function FakeRoblox.start(seed: number?, options: Options?)
 	function world.send(player, remoteName: string, ...)
 		local remote = game:GetService("ReplicatedStorage"):WaitForChild(remoteName)
 		fire(remote.OnServerEvent, player, ...)
+	end
+
+	-- Calls a RemoteFunction as a client. Returns the reply once the server has answered.
+	function world.invoke(player, remoteName: string, ...): any
+		local remote = game:GetService("ReplicatedStorage"):WaitForChild(remoteName)
+		local reply
+		local arguments = table.pack(...)
+		resume(coroutine.create(function()
+			reply = table.pack(remote.OnServerInvoke(player, table.unpack(arguments, 1, arguments.n)))
+		end))
+		world.advanceUntil(function()
+			return reply ~= nil
+		end, 10)
+		return reply and reply[1]
+	end
+
+	-- Roblox delivers a receipt. The answer appears in the returned table when the server gives it.
+	function world.receipt(player, productId: number, purchaseId: string): { decision: string? }
+		local result = {} :: { decision: string? }
+		resume(coroutine.create(function()
+			local decision = marketplace.ProcessReceipt({
+				PlayerId = player.UserId,
+				ProductId = productId,
+				PurchaseId = purchaseId,
+			})
+			result.decision = decision.Name
+		end))
+		return result
 	end
 
 	function world.onEvent(listener: (Event) -> ())
