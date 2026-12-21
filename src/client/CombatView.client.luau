@@ -115,22 +115,92 @@ local flash = make("Frame", {
 	ZIndex = 8,
 }, gui)
 
+-- Real sprites are drawn at a whole-number scale so every art pixel stays square.
+-- 0.21 of the screen height: the 128 px frame has ~99 px of dragon in it.
+local IMAGE_HEIGHT = 0.21
+local imageSprites: { GuiObject } = {}
+local function fitImageSprites()
+	local screenH = gui.AbsoluteSize.Y
+	for _, sprite in imageSprites do
+		local px = sprite:GetAttribute("PixelSize") :: number
+		local wide = sprite:GetAttribute("WidthFactor") :: number
+		local k = math.max(1, math.floor(screenH * IMAGE_HEIGHT / px + 0.5))
+		sprite.Size = UDim2.fromOffset(px * k * wide, px * k)
+	end
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitImageSprites)
+
+-- Code-driven animation for real sprites: breathing, attack lunge, hit flash.
+local function breathe(sprite: CanvasGroup, period: number)
+	local body = sprite:FindFirstChild("Body") :: ImageLabel?
+	if not body then
+		return
+	end
+	local rest = body.Size
+	TweenService:Create(body, TweenInfo.new(period, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Size = UDim2.new(rest.X.Scale * 1.03, 0, rest.Y.Scale * 0.96, 0),
+	}):Play()
+end
+
+local function lunge(sprite: CanvasGroup, strength: number)
+	local body = sprite:FindFirstChild("Body") :: ImageLabel?
+	if not body then
+		return
+	end
+	-- Squash back, then stretch forward, then settle.
+	local rest = UDim2.fromScale(0.5, 1)
+	local out = TweenService:Create(body, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5 + 0.12 * strength, 1),
+		Rotation = -6 * strength,
+	})
+	out.Completed:Connect(function()
+		TweenService:Create(body, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = rest,
+			Rotation = 0,
+		}):Play()
+	end)
+	out:Play()
+end
+
+local function hitFlash(sprite: CanvasGroup)
+	local body = sprite:FindFirstChild("Body") :: ImageLabel?
+	if not body then
+		return false
+	end
+	local flashImage = body:FindFirstChild("Flash") :: ImageLabel?
+	if flashImage then
+		flashImage.ImageTransparency = 0
+		TweenService:Create(flashImage, TweenInfo.new(0.18), { ImageTransparency = 1 }):Play()
+	end
+	body.Position = UDim2.fromScale(0.44, 1) -- knockback
+	TweenService:Create(body, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5, 1),
+	}):Play()
+	return true
+end
+
 local dragons: { CanvasGroup } = {}
 for i, def in Config.Team do
 	local spot = TEAM_SPOTS[i]
-	local sprite = PixelSprites.build("Dragon", def.name)
+	local image = PixelSprites.buildImage(def.name, 1.6)
+	local sprite = image or PixelSprites.build("Dragon", def.name)
 	sprite.AnchorPoint = Vector2.new(0.5, 1)
 	sprite.Position = UDim2.fromScale(spot.x, spot.y)
 	sprite.Size = UDim2.fromScale(1, DRAGON_SIZE)
 	sprite.ZIndex = 10 - i -- front dragons draw on top
 	sprite.Parent = stage
 	dragons[i] = sprite
+	if image then
+		table.insert(imageSprites, image)
+		breathe(image, 1.1)
+	end
 	TweenService:Create(
 		sprite,
 		TweenInfo.new(0.8 + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Position = UDim2.fromScale(spot.x, spot.y - 0.012) }
 	):Play()
 end
+fitImageSprites()
 
 -- HUD: top bar ---------------------------------------------------------------
 
@@ -389,7 +459,7 @@ for i, def in Config.Team do
 	corner(card, 10)
 	local stroke = make("UIStroke", { Color = def.color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 
-	local portrait = PixelSprites.build("Dragon", def.name)
+	local portrait = PixelSprites.buildImage(def.name) or PixelSprites.build("Dragon", def.name)
 	portrait.Position = UDim2.fromScale(0.04, 0.08)
 	portrait.Size = UDim2.fromScale(1, 0.48)
 	portrait.Parent = card
@@ -683,6 +753,7 @@ end
 
 function handlers.Hit(data)
 	updateCard(data.dragon, nil, nil, data.energy)
+	lunge(dragons[data.dragon], 1)
 	local view = enemyViews[data.id]
 	if not view then
 		return
@@ -705,7 +776,7 @@ function handlers.Ultimate(data)
 	showSkillBanner(data.dragon)
 	screenFlash(def.color)
 	shake(if def.ultimate.target == "Single" then 8 else 14, 0.5)
-	wobble(dragons[data.dragon], -15)
+	lunge(dragons[data.dragon], 1.5)
 	for _, hit in data.hits do
 		local view = enemyViews[hit.id]
 		if view then
@@ -748,8 +819,10 @@ function handlers.DragonHit(data)
 	updateCard(data.dragon, data.hp, data.maxHp, data.energy)
 	local spot = TEAM_SPOTS[data.dragon]
 	popText("-" .. shortNumber(data.damage), RED, UDim2.fromScale(spot.x, spot.y - DRAGON_SIZE))
-	wobble(dragons[data.dragon], -8)
-	tint(dragons[data.dragon], Color3.fromRGB(255, 120, 120))
+	if not hitFlash(dragons[data.dragon]) then
+		wobble(dragons[data.dragon], -8)
+		tint(dragons[data.dragon], Color3.fromRGB(255, 120, 120))
+	end
 	local view = enemyViews[data.id]
 	if view then
 		wobble(view.frame, -10) -- the attacker lunges
