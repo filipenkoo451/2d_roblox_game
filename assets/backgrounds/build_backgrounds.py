@@ -32,6 +32,8 @@ WORLDS = {
     4: {"ground": 193, "key": "magenta"},
     5: {"ground": 184, "key": "magenta"},
     6: {"ground": 200, "key": "magenta"},
+    7: {"ground": 196, "key": "magenta"},
+    8: {"ground": 193, "key": "green"},
 }
 
 
