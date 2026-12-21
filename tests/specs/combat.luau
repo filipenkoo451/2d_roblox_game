@@ -3,7 +3,7 @@
 
 local FakeRoblox = require("../lib/FakeRoblox")
 local Suite = require("../lib/Suite")
-local test, knownBug, equal, near, noErrors = Suite.test, Suite.knownBug, Suite.equal, Suite.near, Suite.noErrors
+local test, equal, near, noErrors = Suite.test, Suite.equal, Suite.near, Suite.noErrors
 
 local REMOTE = "CombatEvent"
 
@@ -218,11 +218,11 @@ return function()
 		noErrors(world)
 	end)
 
-	knownBug("BUG-002", "dragons attack at the same rate at 1x and 2x speed", function()
+	test("dragons attack at the same rate at 1x and 2x speed", function()
 		near(averageAttackGap(2, 3), averageAttackGap(1, 3), 0.02, "Gale's seconds between attacks at 2x vs 1x")
 	end)
 
-	knownBug("BUG-003", "a lagging server doesn't slow the game down", function()
+	test("a lagging server doesn't slow the game down", function()
 		local function goldAt(frameTime: number): number
 			local world, player = begin(5)
 			world.advance(300, frameTime)
@@ -232,7 +232,7 @@ return function()
 		assert(laggy >= smooth * 0.9, `5 minutes earn {smooth} gold at 60 fps but {laggy} at 7 fps`)
 	end)
 
-	knownBug("BUG-004", "tapping two ultimates at once fires both", function()
+	test("tapping two ultimates at once fires both", function()
 		local world, player = begin()
 		world.send(player, REMOTE, "SetAuto", false)
 		local energy = {}
@@ -252,7 +252,31 @@ return function()
 		equal(#world.eventsOf("Ultimate"), 2, "ultimates fired")
 	end)
 
-	knownBug("BUG-005", "an error in one player's fight doesn't stop everyone else's", function()
+	test("hammering the ultimate button never beats the energy bar", function()
+		local world, player = begin()
+		world.send(player, REMOTE, "SetAuto", false)
+		local energy = { 0, 0, 0, 0 }
+		world.onEvent(function(event)
+			local d = event.data
+			if event.kind == "Ultimate" then
+				assert(energy[d.dragon] >= 100, `dragon {d.dragon} fired with {energy[d.dragon]} energy`)
+				energy[d.dragon] = 0
+			elseif d.energy then
+				energy[d.dragon] = d.energy
+			end
+		end)
+		for _ = 1, 60 * 60 do
+			for dragon = 1, 4 do
+				world.send(player, REMOTE, "Ultimate", dragon)
+				world.send(player, REMOTE, "Ultimate", dragon)
+			end
+			world.advance(1 / 60)
+		end
+		assert(#world.eventsOf("Ultimate") > 5, "no ultimates fired")
+		noErrors(world)
+	end)
+
+	test("an error in one player's fight doesn't stop everyone else's", function()
 		local world, player = begin()
 		local other = world.join("Other")
 		world.send(other, REMOTE, "Ready")
