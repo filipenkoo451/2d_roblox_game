@@ -620,6 +620,15 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 	sendControls(player, state)
 end)
 
+-- A new starter fights at once: end the current wave and start it again.
+Roster.onStarterChosen(function(player: Player)
+	local state = states[player]
+	if state then
+		state.restUntil = state.time
+		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
+	end
+end)
+
 Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 	lastRequest[player] = nil
