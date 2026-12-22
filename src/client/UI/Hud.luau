@@ -43,7 +43,7 @@ local function listenToFight()
 	local introduced: { [number]: boolean } = {} -- worlds presented in this session
 	local warnedBy: any = nil -- the boss whose skill is on its way
 	local bossId: any = nil -- the boss in this fight, by its enemy id
-	-- Every kind of hit carries the enemy's health after it, alone or in a list.
+	-- Every kind of hit on an enemy carries the enemy's health after it, alone or in a list.
 	local function followBoss(hit: any)
 		if type(hit) == "table" and hit.id == bossId and hit.hp and hit.maxHp then
 			Hud.app().setBossHealth(hit.hp / hit.maxHp)
@@ -61,7 +61,8 @@ local function listenToFight()
 		elseif bossId and (kind == "EnemyDied" and data.id == bossId or kind == "WaveRestart" or kind == "WaveCleared" or kind == "WorldBossEnd") then
 			bossId = nil
 			Hud.app().setBossHealth(nil)
-		elseif bossId and type(data) == "table" then
+		elseif bossId and kind ~= "DragonHit" and type(data) == "table" then
+			-- (DragonHit has the attacker's id, but the health in it is the dragon's.)
 			followBoss(data)
 			for _, hit in if type(data.hits) == "table" then data.hits else {} do
 				followBoss(hit)

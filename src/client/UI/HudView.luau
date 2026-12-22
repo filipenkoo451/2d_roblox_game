@@ -300,6 +300,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		return if ctx.findDragon(state.fighting[1]) then state.fighting else state.team
 	end
 
+	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local function refresh(changedOrNil: { [string]: boolean }?)
 		local changed = changedOrNil or all()
 		if changed.player then
@@ -313,8 +314,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		if changed.wave or changed.rush then
 			local w = state.wave
 			local stage = if state.rush then state.rush.stage else nil
-			waveText.Text = if stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
-			waveText.TextColor3 = if w.boss then C.bad else C.gold
+			waveText.Text = if fightLeft then "WORLD BOSS" elseif stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
+			waveText.TextColor3 = if w.boss or fightLeft then C.bad else C.gold
 			bestText.Text = "WORLD " .. w.world .. "  BEST " .. w.best
 		end
 		if changed.controls then
@@ -380,7 +381,6 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end
 
-	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local fightAt = 0
 	ctx.onTick(function()
 		local boss = state.worldBoss
@@ -475,6 +475,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		setFightTimer = function(seconds)
 			fightLeft = if seconds then seconds * state.controls.speed else nil
 			fightAt = os.clock()
+			refresh({ wave = true })
 		end,
 		setEffects = function(index, effects)
 			local card = cards[index]
