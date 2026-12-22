@@ -45,7 +45,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 - **Scenes** (hatches, gifts, a beaten world) play one at a time, a second apart, and wait while a menu is open. What the player asked for (a summon, a pet egg, a claimed reward) shows right away.
 - **The login gift** opens once per visit, in the pause after a wave, never before a boss, and only its own buttons close it.
 - **A new dragon** has no squad card, and no toast names it, until its hatch scene ends.
-- **Menus** open one by one (`OPENS_AT` in `HudView.luau`): each when the player has something for it, or at the wave in that list. From World 2 on everything is open.
+- **Menus** open one by one (`OPENS_AT` in `HudView.luau`): each when the player has something for it, or at the wave in that list, and then stay open. From World 2 on everything is open. Summon is always there, but locked until the first boss is beaten.
 - **Dragon skills** show as a label at the dragon's card. Only boss skills use the wide banner.
 
 ## Rules that matter

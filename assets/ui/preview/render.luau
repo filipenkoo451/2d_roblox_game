@@ -103,11 +103,19 @@ local DEVICES = {
 }
 local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Codex", "Ranks", "Quests", "Settings" }
 
-local function mount(device)
+local NEWCOMER = { wave = { world = 1, worldName = "", wave = 1, best = 1, boss = false }, worlds = { { id = 1, name = "", element = "Nature", unlocked = true, best = 1 } }, eggs = {}, nests = { { unlocked = true } }, gear = {}, pets = {}, petSlots = 0, team = { "d1" }, fighting = { "d1" }, worldBoss = { here = false, endsAt = 0, nextAt = 2700, bossId = "Grumblemill", canFight = false, board = {} }, rush = { tickets = 1, lineup = 0, best = 0 }, tutorial = { step = 2, id = "Fight", done = false, altarOpen = false } }
+
+-- `newcomer` starts on wave 1 with one dragon and nothing else.
+local function mount(device, newcomer)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
 	local ui = world.client.UI
 	local Store, Sample, App = world.load(ui.Store), world.load(ui.Sample), world.load(ui.App)
 	local store = Store.new(Sample.state(0))
+	if newcomer then
+		for key, value in NEWCOMER do
+			store.state[key] = value
+		end
+	end
 	local app
 	local actions = Sample.actions(store, function()
 		return world.services.Players.LocalPlayer:GetServerTimeNow()
@@ -523,20 +531,6 @@ do
 	world.gui.GameUi.Reveal:Destroy()
 	assert(cardOf(string.upper(newest.name)), "the card should come back after the scene")
 	world.advance(3)
-	-- A brand new player sees only the menus that have something to do.
-	local old = table.clone(store.state)
-	store:patch({ wave = { world = 1, worldName = "", wave = 1, best = 1, boss = false }, worlds = { { id = 1, name = "", element = "Nature", unlocked = true, best = 1 } }, eggs = {}, nests = { { unlocked = true } }, gear = {}, pets = {}, petSlots = 0, team = { "d1" }, fighting = { "d1" }, worldBoss = { here = false, endsAt = 0, nextAt = 2700, bossId = old.worldBoss.bossId, canFight = false, board = {} }, rush = { tickets = 1, lineup = 0, best = 0 }, tutorial = { step = 2, id = "Fight", done = false, altarOpen = false } })
-	world.advance(0.3)
-	save(world, DEVICES[1], "first_minute")
-	local hudFrame = world.gui.GameUi.Hud
-	assert(not hudFrame.Pets.props.Visible and not hudFrame.Summon.props.Visible and hudFrame.Dragons.props.Visible, "menus should open one by one")
-	store:patch({ gear = old.gear })
-	world.advance(0.3)
-	assert(hudFrame.Gear.props.Visible, "the first gear should open the gear menu")
-	save(world, DEVICES[1], "first_gear")
-	for _, key in { "wave", "worlds", "eggs", "nests", "pets", "petSlots", "team", "fighting", "worldBoss", "rush", "tutorial" } do
-		store:patch({ [key] = old[key] })
-	end
 	local before = world.instances()
 	for _ = 1, 10 do
 		for _, screen in SCREENS do
@@ -570,6 +564,39 @@ do
 	assert(#world.gui.children == 0, "destroy left something behind")
 	assert((world.sounds.Tap or 0) > 50 and world.sounds.Upgrade, "taps should be heard")
 	print(taps .. " taps without an error, no leaks")
+end
+
+do
+	-- A brand new player sees only the menus that have something to do.
+	local world, _, store = mount(DEVICES[1], true)
+	local _, _, rich = mount(DEVICES[1])
+	local old = rich.state
+	world.advance(0.3)
+	save(world, DEVICES[1], "first_minute")
+	local hudFrame = world.gui.GameUi.Hud
+	assert(not hudFrame.Pets.props.Visible and hudFrame.Dragons.props.Visible, "menus should open one by one")
+	store:patch({ gear = old.gear })
+	world.advance(0.3)
+	assert(hudFrame.Gear.props.Visible, "the first gear should open the gear menu")
+	save(world, DEVICES[1], "first_gear")
+	world.advance(1)
+	-- Shown again twice at once: it still ends at its full size, and stays when the gear is gone.
+	local full = hudFrame.Dragons.props.Size
+	store:patch({ gear = {}, eggs = old.eggs })
+	store:patch({ eggs = {} })
+	world.advance(1)
+	for _, id in { "Gear", "Eggs" } do
+		assert(hudFrame[id].props.Visible, "a menu that opened should stay open")
+		assert(hudFrame[id].props.Size == full, `the {id} button stayed small`)
+	end
+	local kit = world.load(world.client.UI.Kit).new(1)
+	kit:pop(hudFrame.Gear, 0.4)
+	kit:pop(hudFrame.Gear, 0.4)
+	world.advance(1)
+	assert(hudFrame.Gear.props.Size == full, "two pops at once left the button small")
+	store:patch({ tutorial = { step = 6, id = "NestThief", done = false, altarOpen = true } })
+	world.advance(0.3)
+	save(world, DEVICES[1], "altar_opens")
 end
 
 -- The live connection, with nothing but the server's attributes.

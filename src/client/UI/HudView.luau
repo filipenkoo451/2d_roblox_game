@@ -16,7 +16,8 @@ local HudView = {}
 local RIBBON_Y = 82
 -- The menus open one by one, each once it has something to do. Best wave of World 1 that opens it;
 -- `opened` below lists what opens one earlier.
-local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 10, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20 } :: { [string]: number }
+local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20 } :: { [string]: number }
+local everOpened: { [string]: boolean } = {} -- a menu that opened once stays, also after its last egg hatched
 local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
 
 export type Hud = {
@@ -203,8 +204,12 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.toggle("Summon")
 		end,
 	}, { AnchorPoint = Vector2.new(1, 1), Position = kit:at(1, -4, 1, -4), Name = "Summon" })
-	kit:image(summon.root, "orb", 36, 2, 32, 32)
+	local summonOrb = kit:image(summon.root, "orb", 36, 2, 32, 32)
 	kit:text(summon.root, "SUMMON", 0, 37, summonW, 10, { align = "center", outline = true })
+	-- Until the first boss is beaten the button is there, but locked. A tap shows what is coming.
+	local summonLock = kit:box(summon.root, 0, 0, summonW, cardH, { Visible = false })
+	kit:icon(summonLock, "lock", 47, 8, 1)
+	kit:text(summonLock, "BEAT BOSS 10", 0, 24, summonW, 9, { align = "center", color = C.gold, outline = true })
 	local summonMark = kit:image(summon.root, "select", -1, -1, summonW + 2, cardH + 2)
 	summonMark.Visible = false
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
@@ -321,7 +326,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 
 	local menuOpen = false
 	-- Whether a menu has something to do for this player yet.
-	local function opened(id: string): boolean
+	local function hasOpened(id: string): boolean
 		local best = math.max(state.wave.best, state.wave.wave)
 		for _, world in state.worlds do
 			best = math.max(best, if world.id > 1 and world.unlocked then math.huge else world.best)
@@ -346,6 +351,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 		return false
 	end
+	local function opened(id: string): boolean
+		everOpened[id] = everOpened[id] or hasOpened(id)
+		return everOpened[id]
+	end
 	-- Puts the open menus under each other. One that opens while the player watches pops in.
 	local drawn = false
 	local function arrangeMenus()
@@ -368,7 +377,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		tiles.Ranks.root.Visible = opened("Ranks")
 		tiles.Bosses.root.Visible = (state.rush ~= nil or state.secret ~= nil) and opened("Bosses")
 		tiles.Quests.root.Visible = state.daily ~= nil
-		summon.root.Visible = opened("Summon") and (not menuOpen or roomy and H >= 420)
+		local altar = opened("Summon")
+		summon.setColor(if altar then C.amber else C.grey)
+		summonOrb.Visible, summonLock.Visible = altar, not altar
 	end
 
 	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
@@ -517,7 +528,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			for i, card in cards do
 				card.root.Visible = showCards and isShown(ctx.findDragon(inFight()[i]))
 			end
-			summon.root.Visible = showCards and opened("Summon")
+			summon.root.Visible = showCards
 			retry.root.Visible = free and (state.retry or nil) ~= nil and not fightLeft and not (state.rush and state.rush.stage)
 			activeMenu = id
 			guide(id)
