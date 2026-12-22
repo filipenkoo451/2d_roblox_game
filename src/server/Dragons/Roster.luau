@@ -626,7 +626,7 @@ function Roster.rollKillDrops(player: Player, world: number, bossTier: string?):
 				end
 			end
 		end
-	elseif math.random() * 100 < Waves.EGG_CHANCE * PetService.buffs(deps.getData(player)).EggFind then
+	elseif math.random() * 100 < Waves.eggChance(world) * PetService.buffs(deps.getData(player)).EggFind then
 		local rarity = Waves.pickRarity(world, math.random())
 		local uid = Roster.giveEgg(player, rarity, world, "Wave")
 		if uid then

@@ -68,11 +68,12 @@ CombatConfig.Offline = {
 -- Pacing curve (copied from docs/design/monetization/progression-curve.luau).
 local Curve = {
 	WAVES_PER_WORLD = 50,
-	WORLD_HOURS = { 5, 5, 15, 45, 70, 70, 70, 105 },
+	WORLD_HOURS = { 5, 5, 11, 42, 66, 66, 66, 64 }, -- with gear and pets (monetization pacing, 2026-12-22)
 	IN_WORLD_GROWTH = 1.06,
-	OTHER_POWER_AT_END = 1,
-	KILLS_PER_HOUR = 2300, -- with the replay-after-a-loss rule (progression.md, 'With real dragons')
-	HEAD_START = 0,
+	OTHER_POWER_AT_END = 50, -- rarity, stars, gear and pets together at wave 400
+	KILLS_PER_HOUR = 1450,
+	HEAD_START = 13, -- waves the early squad clears without levels
+	HEAD_START_LEVELS = 40, -- the head start fades in over these levels
 }
 CombatConfig.Curve = Curve
 local TOTAL_WAVES = #Curve.WORLD_HOURS * Curve.WAVES_PER_WORLD
@@ -93,7 +94,8 @@ end
 -- Price of going from `level` to `level + 1`; `base` is a wave 1 mob's reward.
 function CombatConfig.levelCost(base: number, level: number): number
 	local perLevel = wavesPerLevel()
-	local wave = math.floor(level * perLevel + Curve.HEAD_START) + 1
+	local head = Curve.HEAD_START * math.min(1, level / Curve.HEAD_START_LEVELS)
+	local wave = math.floor(level * perLevel + head) + 1
 	local reward = base * CombatConfig.Enemy.xpGrowth ^ (wave - 1)
 	return math.ceil(reward * Curve.KILLS_PER_HOUR * hoursForWave(wave) * perLevel)
 end
@@ -156,6 +158,13 @@ end
 -- Mobs in a normal wave.
 function CombatConfig.enemyCount(wave: number): number
 	return math.min(3 + wave // 5, 6)
+end
+
+-- XP per second offline, on the same terms as offline gold.
+function CombatConfig.offlineXpPerSecond(wave: number): number
+	local w = math.max(1, wave - 1)
+	local perWave = CombatConfig.enemyXp(w, "Dewblob") * CombatConfig.enemyCount(w)
+	return perWave / CombatConfig.OFFLINE_WAVE_SECONDS * CombatConfig.Offline.efficiency
 end
 
 function CombatConfig.isBossWave(wave: number): boolean
