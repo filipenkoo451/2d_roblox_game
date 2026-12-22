@@ -8,6 +8,7 @@ local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
+local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -58,16 +59,19 @@ local function build(ctx: Context.Context, content: Frame)
 	end)
 
 	-- Levels the squad for as long as the Gold lasts. The server says what one tap would do.
-	local levelAll: any, levelAllLabel: any, setAllCost: any = nil, nil, nil
+	local levelAll: Kit.Button?
+	local levelAllLabel: TextLabel
+	local setAllCost: (string) -> ()
 	if canLevelAll then
-		levelAll = kit:button(content, 0, 206, 334, 34, {
+		local button = kit:button(content, 0, 206, 334, 34, {
 			color = C.green,
 			onTap = function()
 				ctx.act("levelAll")
 			end,
 		})
-		levelAllLabel = kit:text(levelAll.root, "", 0, 5, 334, 9, { align = "center", outline = true })
-		setAllCost = Parts.price(kit, levelAll, "coin", 334, 15, 12)
+		levelAllLabel = kit:text(button.root, "", 0, 5, 334, 9, { align = "center", outline = true })
+		setAllCost = Parts.price(kit, button, "coin", 334, 15, 12)
+		levelAll = button
 	end
 
 	-- Details of the chosen dragon.
