@@ -13,6 +13,7 @@ local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
 local CodexService = require(Server:WaitForChild("Codex"):WaitForChild("CodexService"))
+local LeaderboardService = require(Server:WaitForChild("Social"):WaitForChild("LeaderboardService"))
 
 -- The guided first ten minutes.
 TutorialService.setNotifier(Roster.notify, Roster.push)
@@ -104,6 +105,10 @@ local actions: { [string]: (Player, any) -> any } = {
 	ClaimCodex = function(player, payload)
 		local ok, err = CodexService.claim(player, payload)
 		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	GetLeaderboard = function(player, payload)
+		local board, err = LeaderboardService.get(player, type(payload) == "table" and payload.board)
+		return if board then { ok = true, leaderboard = board } else { ok = false, error = err }
 	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)

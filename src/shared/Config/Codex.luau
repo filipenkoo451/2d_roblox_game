@@ -28,12 +28,14 @@ Codex.Rewards = {
 Codex.TIERS = { "half", "full" }
 Codex.SHARE = { half = 0.5, full = 1 } :: { [string]: number }
 
--- The dragons of a world (the starters count in world 1), sorted by rarity then id.
-function Codex.dragonsOf(world: number): { string }
+-- The dragons of a world, sorted by rarity then id. A player gets only one starter, and
+-- starters are in no egg pool, so world 1 counts just `starterId` (the one they chose).
+function Codex.dragonsOf(world: number, starterId: string?): { string }
 	local list = {}
 	for id, def in Dragons.List do
-		local w = math.max(1, (def :: any).world or 1)
-		if w == world then
+		local raw = (def :: any).world or 1
+		local w = math.max(1, raw)
+		if w == world and (raw >= 1 or id == starterId) then
 			table.insert(list, id)
 		end
 	end

@@ -11,7 +11,7 @@ local Curve = {}
 Curve.WAVES_PER_WORLD = 50
 
 -- Hours at 1x speed that each world should cost in levels. An hour at 2x counts as 2, an hour offline as 0.25.
-Curve.WORLD_HOURS = { 5, 5, 11, 42, 66, 66, 66, 64 }
+Curve.WORLD_HOURS = { 5, 5, 15, 60, 84, 74, 70, 64 }
 Curve.IN_WORLD_GROWTH = 1.06 -- each wave takes this much longer than the last, inside a world
 
 Curve.OFFLINE_RATE = 0.25 -- of the 1x rate at the current wave
@@ -28,7 +28,7 @@ Curve.OTHER_POWER_AT_END = 50
 
 -- Rewards per 1x hour, counted in kills of a normal mob at the current wave. Measured with
 -- player-sim (dragons, gear and pets, replaying the wave below after a loss).
-Curve.KILLS_PER_HOUR = 1450
+Curve.KILLS_PER_HOUR = 2000
 
 -- Waves the squad runs ahead of its level, thanks to dragons and gear found early. It builds
 -- up over the first HEAD_START_LEVELS levels, so level 1 isn't priced like wave 14.

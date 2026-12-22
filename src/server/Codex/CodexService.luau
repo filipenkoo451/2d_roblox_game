@@ -55,8 +55,15 @@ function CodexService.sync(data)
 	return codex
 end
 
-local function counts(codex, world: number): (number, number, number, number)
-	local dragons, dragonsHave = Codex.dragonsOf(world), 0
+-- The starter this player chose (the only one of the three they can ever own).
+local function starterOf(data): string?
+	local uid = data.counters.starterUid
+	local dragon = uid and data.dragons[uid]
+	return if dragon then dragon.id else nil
+end
+
+local function counts(data, codex, world: number): (number, number, number, number)
+	local dragons, dragonsHave = Codex.dragonsOf(world, starterOf(data)), 0
 	for _, id in dragons do
 		if codex.dragons[id] then
 			dragonsHave += 1
@@ -80,7 +87,7 @@ function CodexService.snapshot(data): any
 	local codex = CodexService.sync(data)
 	local worlds = {}
 	for w = 1, #Worlds.List do
-		local dHave, dTotal, gHave, gTotal = counts(codex, w)
+		local dHave, dTotal, gHave, gTotal = counts(data, codex, w)
 		local rewards = {}
 		for kind, have in { dragons = dHave, gear = gHave } do
 			local total = if kind == "dragons" then dTotal else gTotal
@@ -97,7 +104,7 @@ function CodexService.snapshot(data): any
 			end
 		end
 		local owned = {}
-		for _, id in Codex.dragonsOf(w) do
+		for _, id in Codex.dragonsOf(w, starterOf(data)) do
 			if codex.dragons[id] then
 				table.insert(owned, id)
 			end
@@ -136,7 +143,7 @@ function CodexService.claim(player: Player, payload: any): (boolean, string?)
 	if codex.claimed[key] then
 		return false, "AlreadyClaimed"
 	end
-	local dHave, dTotal, gHave, gTotal = counts(codex, world)
+	local dHave, dTotal, gHave, gTotal = counts(data, codex, world)
 	local have, total = if kind == "dragons" then dHave else gHave, if kind == "dragons" then dTotal else gTotal
 	if not reached(have, total, tier) then
 		return false, "NotDone"
