@@ -1,0 +1,144 @@
+--!strict
+-- Dragon collection: pick a dragon, level it up, put it in the squad.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local UI = script.Parent.Parent
+local Context = require(UI:WaitForChild("Context"))
+local Format = require(UI:WaitForChild("Format"))
+local Parts = require(UI:WaitForChild("Parts"))
+local Types = require(UI:WaitForChild("Types"))
+
+local C = Theme.Colors
+
+local function build(ctx: Context.Context, content: Frame)
+	local kit, state = ctx.kit, ctx.store.state
+	local selected: string = if typeof(ctx.arg) == "string" then ctx.arg else state.team[1] or ""
+
+	local squadText = kit:text(content, "", 2, 1, 160, 9, { color = C.gold })
+	local countText = kit:text(content, "", 170, 1, 162, 9, { align = "right", color = C.muted })
+
+	local refresh: () -> ()
+	local grid = kit:grid(content, 0, 14, 340, 226, 64, 74, function(cell)
+		local uid = ""
+		local slot = kit:tap(cell, "slot", 0, 0, 64, 74, nil, function()
+			selected = uid
+			refresh()
+		end)
+		local _, draw = kit:dragon(slot, 5, 5, 54)
+		local level = kit:text(slot, "", 0, 60, 60, 9, { align = "right", outline = true })
+		local mark = kit:image(slot, "check", 5, 5, 10, 8, C.good)
+		local ring = kit:image(slot, "select", -1, -1, 66, 76)
+		return function(dragon: Types.Dragon)
+			uid = dragon.uid
+			kit:setSprite(slot, "slot", Theme.Rarity[dragon.rarity])
+			draw(dragon.art, dragon.element)
+			level.Text = "LV" .. dragon.level
+			mark.Visible = table.find(state.team, dragon.uid) ~= nil
+			ring.Visible = dragon.uid == selected
+		end
+	end)
+
+	-- Details of the chosen dragon.
+	local card = kit:image(content, "card", 346, 0, 224, 240)
+	local name = kit:text(card, "", 8, 8, 208, 10, { align = "center", outline = true })
+	local stage = kit:image(card, "slot", 8, 22, 100, 96)
+	local _, drawBig = kit:dragon(stage, 6, 4, 88)
+	local rarityPill = kit:image(card, "pill", 114, 22, 102, 16)
+	local rarityText = kit:text(rarityPill, "", 0, 0, 102, 16, { align = "center", outline = true })
+	local elementIcon = kit:image(card, "fire", 114, 42, 16, 16)
+	local elementText = kit:text(card, "", 134, 46, 82, 9)
+	local roleText = kit:text(card, "", 116, 64, 100, 9, { color = C.muted })
+	local setStars = kit:stars(card, 116, 80)
+	local slotsText = kit:text(card, "", 116, 98, 100, 9, { color = C.muted })
+	local levelText = kit:text(card, "", 10, 124, 204, 9, { color = C.gold })
+	kit:image(card, "heart", 8, 138, 16, 16)
+	local hpText = kit:text(card, "", 27, 142, 84, 9)
+	kit:image(card, "swords", 114, 138, 16, 16)
+	local powerText = kit:text(card, "", 133, 142, 84, 9)
+
+	local levelUp = kit:button(card, 8, 160, 208, 34, {
+		color = C.green,
+		onTap = function()
+			ctx.act("levelDragon", selected)
+		end,
+	})
+	local levelLabel = kit:text(levelUp.root, "LEVEL UP", 0, 5, 208, 9, { align = "center", outline = true })
+	local setCost = Parts.price(kit, levelUp, "coin", 208, 15, 12)
+	local squad = kit:button(card, 8, 200, 102, 32, {
+		color = C.blue,
+		onTap = function()
+			ctx.act("toggleTeam", selected)
+		end,
+	})
+	kit:button(card, 114, 200, 102, 32, {
+		text = "GEAR",
+		icon = "helmet",
+		iconSize = 20,
+		onTap = function()
+			ctx.open("Gear", selected)
+		end,
+	})
+
+	function refresh()
+		local dragons = Parts.byRarity(state.dragons)
+		-- The squad comes first so it is always in reach.
+		local ordered: { Types.Dragon } = {}
+		for _, uid in state.team do
+			local dragon = ctx.findDragon(uid)
+			if dragon then
+				table.insert(ordered, dragon)
+			end
+		end
+		for _, dragon in dragons do
+			if not table.find(state.team, dragon.uid) then
+				table.insert(ordered, dragon)
+			end
+		end
+		grid.set(ordered)
+		squadText.Text = "SQUAD " .. #state.team .. "/" .. state.teamSize
+		countText.Text = #state.dragons .. " DRAGONS"
+
+		local dragon = ctx.findDragon(selected) or ordered[1]
+		card.Visible = dragon ~= nil
+		if not dragon then
+			return
+		end
+		selected = dragon.uid
+		local color = Theme.Rarity[dragon.rarity]
+		name.Text = string.upper(dragon.name)
+		kit:setSprite(stage, "slot", color)
+		drawBig(dragon.art, dragon.element)
+		kit:setSprite(rarityPill, "pill", color)
+		rarityText.Text = string.upper(dragon.rarity)
+		kit:setSprite(elementIcon, string.lower(dragon.element))
+		elementText.Text = string.upper(dragon.element)
+		elementText.TextColor3 = Theme.Element[dragon.element]
+		roleText.Text = string.upper(dragon.role)
+		setStars(dragon.stars)
+		slotsText.Text = dragon.gearSlots .. " GEAR SLOT" .. (if dragon.gearSlots == 1 then "" else "S")
+		levelText.Text = "LEVEL " .. dragon.level .. "/" .. dragon.maxLevel
+		hpText.Text = Format.short(dragon.hp)
+		powerText.Text = Format.short(dragon.power)
+
+		local maxed = dragon.level >= dragon.maxLevel
+		local follows = dragon.levelCost == 0 -- the prototype squad levels with the player
+		levelLabel.Text = if follows then "LEVELS UP" elseif maxed then "MAX LEVEL" else "LEVEL UP"
+		setCost(if follows then "WITH YOU" elseif maxed then "NEEDS STARS" else Format.short(dragon.levelCost))
+		levelUp.setEnabled(not maxed and state.player.gold >= dragon.levelCost)
+		local inSquad = table.find(state.team, dragon.uid) ~= nil
+		squad.setText(if inSquad then "REMOVE" else "JOIN SQUAD")
+		squad.setColor(if inSquad then C.red else C.blue)
+		-- The squad can never be empty.
+		squad.setEnabled(if inSquad then #state.team > 1 else #state.team < state.teamSize)
+	end
+	refresh()
+	return function(changed: Context.Changed?)
+		if not changed or changed.dragons or changed.team or changed.player then
+			refresh()
+		end
+	end
+end
+
+local screen: Context.Screen = { title = "DRAGONS", icon = "dragon", build = build }
+return screen
