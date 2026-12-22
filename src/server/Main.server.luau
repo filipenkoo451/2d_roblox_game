@@ -12,6 +12,7 @@ local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearServic
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+local WorldBossService = require(Server:WaitForChild("WorldBoss"):WaitForChild("WorldBossService"))
 
 -- The guided first ten minutes.
 TutorialService.setNotifier(Roster.notify, Roster.push)
@@ -168,6 +169,14 @@ end, function(player, amount, source)
 end)
 
 DailyService.setEggRoom(Roster.hasEggRoom)
+
+-- The server world boss: its clock and rank in every State push; Gems through monetization.
+Roster.addSnapshotPart("worldBoss", function(_player, data)
+	return WorldBossService.snapshot(data)
+end)
+WorldBossService.setGemGiver(function(player, amount, source)
+	return if earnedGems then earnedGems(player, amount, source) == true else false
+end)
 
 -- Monetization (owned by the monetization area) plugs into saves and dragons here.
 local monetizationFolder = Server:FindFirstChild("Monetization")

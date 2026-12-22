@@ -1,0 +1,171 @@
+--!strict
+-- The server world boss (numbers and clock in Shared/Config/WorldBoss). CombatService
+-- runs the fight itself (special kind "worldBoss"); this module decides who may fight,
+-- ranks the damage, pays the reward once per visit and keeps this server's live board.
+--
+-- Client contract: docs/production/handoffs/logic.md ("Server world boss").
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local WorldBoss = require(ConfigFolder:WaitForChild("WorldBoss"))
+local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
+
+local Server = script.Parent.Parent
+local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
+local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
+local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearService"))
+
+local WorldBossService = {}
+
+local deps = {
+	now = function(): number
+		return os.time()
+	end,
+	giveGems = function(_player: Player, _amount: number, _source: string): boolean
+		return false
+	end,
+}
+
+-- Main wires this to monetization's earned Gems.
+function WorldBossService.setGemGiver(fn: (Player, number, string) -> boolean)
+	deps.giveGems = fn
+end
+
+-- This server's live board for the current visit: [userId] = { name, damage, rank }.
+local boardWindow = -1
+local board: { [number]: { name: string, damage: number, rank: string? } } = {}
+
+local function current(now: number)
+	local id, startsAt, endsAt, here, nextAt = WorldBoss.window(now)
+	return {
+		id = id,
+		startsAt = startsAt,
+		endsAt = endsAt,
+		here = here,
+		nextAt = nextAt,
+		bossId = WorldBoss.bossFor(id, Bosses.RushOrder),
+	}
+end
+
+local function topBoard(): { { name: string, damage: number, rank: string? } }
+	local list = {}
+	for _, entry in board do
+		table.insert(list, entry)
+	end
+	table.sort(list, function(a, b)
+		return a.damage > b.damage
+	end)
+	while #list > WorldBoss.BOARD_SIZE do
+		table.remove(list)
+	end
+	return list
+end
+
+-- For the State push: everything the HUD timer and the world boss button need.
+function WorldBossService.snapshot(data): any
+	local now = deps.now()
+	local visit = current(now)
+	local counters = data.counters
+	local fought = counters.wbWindow == visit.id
+	return {
+		here = visit.here, -- the boss is here now
+		startsAt = visit.startsAt,
+		endsAt = visit.endsAt, -- when this visit ends ("42:31 left")
+		nextAt = visit.nextAt, -- when the next visit starts
+		bossId = visit.bossId,
+		canFight = visit.here and not fought,
+		fought = fought, -- this visit's fight is used up
+		lastRank = if fought then counters.wbRank else nil,
+		lastDamage = if fought then counters.wbDamage else nil,
+		board = if boardWindow == visit.id then topBoard() else {},
+	}
+end
+
+-- Whether this player may start a fight now; marks the visit as used if so (before the
+-- fight, so leaving and rejoining never gives a second try). Returns the boss id.
+function WorldBossService.begin(player: Player): (string?, string?)
+	local data = DataService.getData(player)
+	if not data then
+		return nil, "NotLoaded"
+	end
+	local visit = current(deps.now())
+	if not visit.here then
+		return nil, "NotHere"
+	end
+	if data.counters.wbWindow == visit.id then
+		return nil, "AlreadyFought"
+	end
+	data.counters.wbWindow = visit.id
+	data.counters.wbRank = nil
+	data.counters.wbDamage = 0
+	return visit.bossId, nil
+end
+
+-- The fight ended: rank the damage and pay once. `maxHp` is the boss's health.
+-- Returns { damage, share, rank, rewards = { gems, gear, egg } }.
+function WorldBossService.finish(player: Player, damage: number, maxHp: number): any
+	local data = DataService.getData(player)
+	if not data then
+		return nil
+	end
+	damage = math.max(0, math.floor(damage))
+	local share = if maxHp > 0 then math.clamp(damage / maxHp, 0, 1) else 0
+	local rank = WorldBoss.rankFor(share)
+	data.counters.wbRank = if rank then rank.name else nil
+	data.counters.wbDamage = damage
+	data.counters.wbBestDamage = math.max(data.counters.wbBestDamage or 0, damage) -- for the leaderboard
+	local rewards = {}
+	if rank then
+		local world = data.worldsOpened or 1
+		if rank.gems > 0 and deps.giveGems(player, rank.gems, "WorldBoss") then
+			rewards.gems = rank.gems
+		end
+		if rank.gear and GearService.give(player, rank.gear, "WorldBoss", nil, world) then
+			rewards.gear = rank.gear
+		end
+		if rank.egg and Roster.giveEgg(player, rank.egg, world, "WorldBoss") then
+			rewards.egg = rank.egg
+		end
+	end
+
+	-- This server's live board.
+	local visit = current(deps.now())
+	if boardWindow ~= visit.id then
+		boardWindow = visit.id
+		table.clear(board)
+	end
+	local okName, displayName = pcall(function()
+		return player.DisplayName
+	end)
+	board[player.UserId] = { name = if okName and displayName then displayName else player.Name, damage = damage, rank = data.counters.wbRank }
+	local top = topBoard()
+	for _, other in Players:GetPlayers() do
+		Roster.notify(other, "WorldBossBoard", { board = top })
+	end
+	Roster.push(player)
+	return { damage = damage, share = share, rank = data.counters.wbRank, rewards = rewards }
+end
+
+-- Tells every player when the boss arrives or leaves, so buttons and timers change.
+local lastHere: boolean? = nil
+task.spawn(function()
+	while true do
+		local visit = current(deps.now())
+		if visit.here ~= lastHere then
+			local first = lastHere == nil
+			lastHere = visit.here
+			if not first then
+				for _, player in Players:GetPlayers() do
+					Roster.notify(player, "WorldBoss", { here = visit.here, endsAt = visit.endsAt, nextAt = visit.nextAt, bossId = visit.bossId })
+					Roster.push(player)
+				end
+			end
+		end
+		task.wait(1)
+	end
+end)
+
+return WorldBossService
