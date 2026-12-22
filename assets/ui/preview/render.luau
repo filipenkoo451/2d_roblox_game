@@ -161,6 +161,11 @@ for _, device in DEVICES do
 	world.advance(0.6)
 	save(world, device, "banner")
 	world.advance(3)
+	app.open("Gear")
+	app.showSkill("Lava Rend", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), "Blazehorn", "Fire")
+	world.advance(0.6)
+	save(world, device, "banner_window")
+	world.advance(3)
 	for _, screen in SCREENS do
 		app.open(screen)
 		world.advance(0.3)

@@ -196,7 +196,7 @@ local function build(ctx: Context.Context, content: Frame)
 
 		rushSide.Visible, secretSide.Visible = isRush, not isRush
 		if isRush and rush then
-			bestText.Text = "BEST RUN " .. rush.best .. "/" .. #order
+			bestText.Text = if rush.lineup == 0 then "" else "BEST RUN " .. rush.best .. "/" .. math.max(rush.lineup, rush.best)
 			rushInfo.Text = if rush.lineup == 0
 				then "BEAT THE BOSS OF WORLD 1 TO OPEN BOSS RUSH."
 				else "FIGHT THE BOSSES YOU HAVE BEATEN BACK TO BACK FOR GEAR AND ESSENCE."

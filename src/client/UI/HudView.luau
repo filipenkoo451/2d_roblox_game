@@ -173,7 +173,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
 
 	-- Messages -----------------------------------------------------------------------------
-	-- The ribbon slides past the menu tiles, never over them.
+	-- The ribbon slides past the menu tiles and behind the plates and buttons on the right.
+	side.ZIndex = 6
 	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
 	local ribbon = kit:image(ribbonLane, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, 0), Visible = false })
 	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 56, 3, 40, "bust")
@@ -336,6 +337,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			menuOpen = not free
 			if menuOpen then
 				waveMessage.Visible = false
+				ribbon.Visible = false
 			end
 			for _, item in { pause.root, speed.root, auto.root, side, friends } :: { GuiObject } do
 				item.Visible = free
@@ -352,6 +354,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			drawFighter(index)
 		end,
 		showSkill = function(skill, dragon, target, color, art, element)
+			if menuOpen then
+				return -- it would cover the window's title and close button
+			end
 			kit:setSprite(ribbon, "ribbon", color)
 			skillText.Text = string.upper(skill)
 			skillInfo.Text = string.upper(dragon .. (if dragon ~= "" and target ~= "" then " - " else "") .. target)
