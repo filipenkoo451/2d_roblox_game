@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Turn the 480 x 270 source pictures into the game's scrolling background layers.
 
-Reads  assets/backgrounds/source/world<N>_scene.png (the full picture), _far.png
+Reads  assets/backgrounds/source/<place>_scene.png (the full picture), _far.png
        (sky and distance only) and _near.png (the rest, on a flat key colour)
-Writes assets/backgrounds/world<N>_far.png and world<N>_near.png (960 x 270)
+Writes assets/backgrounds/<place>_far.png and <place>_near.png (960 x 270)
+
+A place is world1 to world8, arena_worldboss or arena_bossrush.
 
 Each layer is the picture next to its mirror image, so it repeats without a seam.
 The near layer has its key colour removed and is raised so the ground starts
 where the squad stands.
 
-Usage: python3 assets/backgrounds/build_backgrounds.py [world numbers]
+The backdrops are single pictures, so they are only copied (and greyed, if tinted later).
+
+Usage: python3 assets/backgrounds/build_backgrounds.py [places]
 Needs: pillow, numpy
 """
 
@@ -25,21 +29,24 @@ GROUND_LINE = 0.68  # fraction of the height where the walkable ground starts
 
 # ground: row where the walkable ground starts in the source picture.
 # key: the flat colour behind the near layer.
-WORLDS = {
-    1: {"ground": 205, "key": "magenta"},
-    2: {"ground": 186, "key": "magenta"},
-    3: {"ground": 184, "key": "magenta"},
-    4: {"ground": 193, "key": "magenta"},
-    5: {"ground": 184, "key": "magenta"},
-    6: {"ground": 200, "key": "magenta"},
-    7: {"ground": 196, "key": "magenta"},
-    8: {"ground": 193, "key": "green"},
+PLACES = {
+    "world1": {"ground": 205, "key": "magenta"},
+    "world2": {"ground": 186, "key": "magenta"},
+    "world3": {"ground": 184, "key": "magenta"},
+    "world4": {"ground": 193, "key": "magenta"},
+    "world5": {"ground": 184, "key": "magenta"},
+    "world6": {"ground": 200, "key": "magenta"},
+    "world7": {"ground": 196, "key": "magenta"},
+    "world8": {"ground": 193, "key": "green"},
+    "arena_worldboss": {"ground": 198, "key": "magenta"},
+    "arena_bossrush": {"ground": 216, "key": "magenta"},
 }
+BACKDROPS = {"backdrop_altar": "colour", "backdrop_rarehatch": "grey"}
 
 
-def load(world: int, name: str) -> np.ndarray:
-    source = Image.open(HERE / "source" / f"world{world}_{name}.png").convert("RGB")
-    assert source.size == (W, H), f"world {world} {name} is {source.size}, expected {(W, H)}"
+def load(place: str, name: str) -> np.ndarray:
+    source = Image.open(HERE / "source" / f"{place}_{name}.png").convert("RGB")
+    assert source.size == (W, H), f"{place} {name} is {source.size}, expected {(W, H)}"
     return np.array(source)
 
 
@@ -69,22 +76,34 @@ def raise_by(layer: np.ndarray, rows: int) -> np.ndarray:
     return np.vstack([layer[rows:], layer[-rows:][::-1]])
 
 
-def build(world: int) -> None:
-    info = WORLDS[world]
+def build(place: str) -> None:
+    info = PLACES[place]
     rows = info["ground"] - round(GROUND_LINE * H)
     for name in ("far", "near"):
-        rgb = load(world, name)
+        rgb = load(place, name)
         if name == "far":
             layer = rgb
         else:
-            layer = cut_out(rgb, load(world, "scene"), info["key"])
+            layer = cut_out(rgb, load(place, "scene"), info["key"])
             layer[layer[..., 3] == 0] = 0
             layer = raise_by(layer, rows)
         tile = np.hstack([layer, layer[:, ::-1]])
-        Image.fromarray(tile).save(HERE / f"world{world}_{name}.png")
-    print(f"world {world}: raised {rows} px")
+        Image.fromarray(tile).save(HERE / f"{place}_{name}.png")
+    print(f"{place}: raised {rows} px")
+
+
+def build_backdrop(name: str) -> None:
+    picture = Image.open(HERE / "source" / f"{name}.png").convert("RGB")
+    assert picture.size == (W, H), f"{name} is {picture.size}, expected {(W, H)}"
+    if BACKDROPS[name] == "grey":
+        picture = picture.convert("L").convert("RGB")
+    picture.save(HERE / f"{name}.png")
+    print(name)
 
 
 if __name__ == "__main__":
-    for number in [int(a) for a in sys.argv[1:]] or sorted(WORLDS):
-        build(number)
+    for wanted in sys.argv[1:] or [*PLACES, *BACKDROPS]:
+        if wanted in BACKDROPS:
+            build_backdrop(wanted)
+        else:
+            build(wanted)

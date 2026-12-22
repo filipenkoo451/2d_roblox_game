@@ -48,7 +48,7 @@ local Ambient = {}
 
 -- assets/backgrounds/ambient/ambient.png, 256 x 128. "" = not uploaded yet: motes are
 -- plain pixels until then, and there are no drifters.
-Ambient.SHEET = ""
+Ambient.SHEET = "rbxassetid://86741406120717"
 
 -- Limits, so a cheap phone keeps up. docs/design/worlds/ambient-check.luau tests them.
 Ambient.MAX_MOTES = 30
@@ -95,7 +95,7 @@ Ambient.Sprites = {
 
 local WHITE = rgb(255, 255, 255)
 
--- By world key from Worlds.luau.
+-- By key from Worlds.luau, and from Arenas.luau at the end.
 Ambient.Worlds = {
 	Greenvale = {
 		motes = {
@@ -180,6 +180,30 @@ Ambient.Worlds = {
 			{ sprite = "CloudWide", color = rgb(110, 60, 170), alpha = 0.22, y = 0.08, drift = 0.008, scale = 2 },
 			{ sprite = "CloudWisp", color = rgb(50, 150, 170), alpha = 0.22, y = 0.42, drift = -0.012, scale = 2 },
 		},
+	},
+	WorldBoss = {
+		motes = {
+			{ sprites = { "EmberGlow", "Ember" }, colors = { rgb(255, 190, 90), rgb(255, 130, 60), rgb(190, 130, 255) }, count = 22, rise = 0.12, drift = 0.05, sway = 0.03, twinkle = true },
+		},
+		drifters = {
+			{ sprite = "CloudWide", color = rgb(150, 96, 130), alpha = 0.8, y = 0.52, drift = -0.015, scale = 2 },
+			{ sprite = "CloudLow", color = rgb(196, 118, 104), alpha = 0.7, y = 0.6, drift = -0.022 },
+		},
+	},
+	BossRush = {
+		motes = {
+			{ sprites = { "Ember", "EmberGlow", "Ember" }, colors = { rgb(255, 170, 60), rgb(255, 220, 120) }, count = 14, rise = 0.12, drift = 0.02, sway = 0.03, twinkle = true },
+			{ sprites = { "Petal" }, colors = { rgb(226, 70, 56), rgb(255, 206, 84) }, count = 12, rise = -0.09, drift = -0.03, sway = 0.04, fps = 5 },
+		},
+		drifters = {
+			{ sprite = "CloudWisp", color = rgb(130, 52, 70), alpha = 0.8, y = 0.12, drift = -0.008 },
+		},
+	},
+	Secret = {
+		motes = {
+			{ sprites = { "EmberGlow", "Ember" }, colors = { rgb(200, 120, 255), rgb(255, 214, 110) }, count = 26, rise = 0.09, drift = -0.02, sway = 0.03, twinkle = true },
+		},
+		drifters = {},
 	},
 } :: { [string]: World }
 
