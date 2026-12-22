@@ -321,28 +321,6 @@ type Walk = { y: number, startX: number, stopX: number, seconds: number, progres
 type EnemyView = { frame: CanvasGroup, bar: Frame, size: number, walk: Walk?, element: string?, role: string?, tier: string? }
 local enemyViews: { [number]: EnemyView } = {}
 
--- The big boss health bar at the top (the HUD draws it): 1 to 0 while a boss is on
--- screen, nil when it's gone. Read from the boss's own bar ten times a second.
-local lastBossShare: number? = -1
-task.spawn(function()
-	while true do
-		task.wait(0.1)
-		local share: number? = nil
-		for _, view in enemyViews do
-			if view.tier and view.frame.Parent then
-				share = math.clamp(view.bar.Size.X.Scale, 0, 1)
-				break
-			end
-		end
-		if share ~= lastBossShare then
-			lastBossShare = share
-			local setter = (Hud :: any).setBossHealth
-			if type(setter) == "function" then
-				pcall(setter, share)
-			end
-		end
-	end
-end)
 
 local gameSpeed, paused = 1, false
 local marching = false -- the squad walks between waves; paused keeps the world still
@@ -414,6 +392,8 @@ local function spawnEnemy(info)
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 		BorderSizePixel = 0,
 		ZIndex = 2,
+		-- Bosses have the big bar at the top of the HUD instead.
+		Visible = not isBoss,
 	}, frame)
 	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 

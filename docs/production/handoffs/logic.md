@@ -217,8 +217,6 @@ Requests (`CollectionRequest`):
   - Slow and Weaken are capped at `EFFECT_MAX_AMOUNT`.
   - Event: `Effect { dragon, kind, seconds }`.
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
-The battle view also calls `Hud.setBossHealth(share)` (1 to 0 while a boss is on screen, nil when it's gone) when the HUD has that function.
-
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
