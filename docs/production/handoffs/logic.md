@@ -238,6 +238,13 @@ Requests (`CollectionRequest`):
 - While that lasts, `Controls.retry = { wave, atLevel, boss }` (the lost wave, the level it tries again at, and whether that wave is a boss). It is nil again once the squad moves on, buys a dragon level, travels or picks a starter. The battle view patches it into the HUD as `retry = { wave, level, boss }`, and `false` when it is over (GUI item 29).
 - "Try now": `CombatEvent` `RetryNow` (`Hud.actions.retryWave()`, also `retryNow()`) goes back to the lost wave at once. Ignored during special fights.
 
+## Beating a world boss
+
+- The first clear of a world pays `CombatConfig.WorldClear.gems[world]` earned Gems, once (`counters.worldRewards`, recorded in the same step). World 1 pays 100 (one summon); later worlds pay nothing until the balance chat sets them. Saves that beat a world before this change get nothing for it. The next world's first wave waits `pauseSeconds` (6 s), so its banner and the victory scene never cover a fight.
+- `CombatEvent` `WorldCleared { cleared, nextWorld, bossId, rewards = { gems?, egg? }, pauseSeconds }` (real seconds). The battle view calls `Hud.app().showWorldCleared(data)` if the GUI has it, otherwise a toast. `WaveCleared` also carries `worldCleared` and, when beating the boss paid something, `rewards = { gems, egg }` (GUI item 30).
+- No wave egg drops in World 1 before the "Your first egg" gift. Boss eggs still drop.
+- On phones (screens under 500 points tall) enemies stand 0.055 apart instead of 0.065, so the right-hand menus don't cover the last one.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
