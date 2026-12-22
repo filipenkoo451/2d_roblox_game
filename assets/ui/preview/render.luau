@@ -438,7 +438,14 @@ end
 -- Smoke test: tap everything on every screen, then check closing gives every instance back.
 do
 	local world, app, store = mount(DEVICES[1])
+	app.setSpecialFight(true)
 	store:patch({ daily = store.state.daily })
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should wait for a special boss fight")
+	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
+	app.setSpecialFight(false)
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should wait for a scene, too")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(0.2)
 	assert(world.gui.GameUi:FindFirstChild("Window"), "a waiting login gift should open by itself")
 	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
 	assert(not world.gui.GameUi:FindFirstChild("Window"), "a gift shouldn't open on top of the login gift")

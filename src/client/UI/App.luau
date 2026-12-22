@@ -84,6 +84,7 @@ export type App = {
 	showWorldBoss: (result: Types.WorldBossResult) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
 	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
+	setSpecialFight: (on: boolean) -> (), -- world boss, Boss Rush or secret boss: no window opens by itself
 	showRewards: (title: string, payout: Types.Payout) -> (),
 	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
@@ -290,8 +291,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local revealing = false
 
 	-- Shows a waiting login gift once per visit, but never in someone's first few minutes. If
-	-- something is on screen it waits for the next chance.
+	-- something is on screen, or a special boss is fighting, it waits for the next chance.
 	local offered = false
+	local specialFight = false
 	local offerWindow: any = nil -- the window it opened
 	local function offerGift()
 		local daily = store.state.daily
@@ -299,7 +301,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if step and step.id and EARLY_STEPS[step.id] then
 			return -- one thing at a time
 		end
-		if offered or window or starter or revealing or not alive then
+		if offered or window or starter or revealing or specialFight or not alive then
 			return
 		end
 		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
@@ -539,6 +541,10 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end,
 		setBossHealth = function(share)
 			hud.setBossHealth(share)
+		end,
+		setSpecialFight = function(on)
+			specialFight = on
+			offerGift()
 		end,
 		setFightTimer = function(seconds)
 			hud.setFightTimer(seconds)
