@@ -30,5 +30,9 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_glimmerfrost.png` | Glimmerfrost (Uncommon, Frost) | 87 x 84 px |
 | `dragon_pinebrace.png` | Pinebrace (Uncommon, Nature) | 88 x 75 px |
 | `dragon_rimeclaw.png` | Rimeclaw (Rare, Frost) | 92 x 82 px |
+| `dragon_crystalmane.png` | Crystalmane (Epic, Frost) | 111 x 106 px |
+| `dragon_glaciarch.png` | Glaciarch (Legendary, Frost), 192 frame | 129 x 167 px |
+| `dragon_tempestfang.png` | Tempestfang (Mythic, Storm), 192 frame | 179 x 158 px |
+| `dragon_borealyx.png` | Borealyx (Secret, Frost), 192 frame | 163 x 158 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
