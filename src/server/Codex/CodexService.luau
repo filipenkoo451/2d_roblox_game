@@ -56,9 +56,9 @@ function CodexService.sync(data)
 end
 
 -- The starter this player chose (the only one of the three they can ever own).
-local function starterOf(data): string?
+local function starterOf(data: any): string?
 	local uid = data.counters.starterUid
-	local dragon = uid and data.dragons[uid]
+	local dragon: any = uid and data.dragons[uid]
 	return if dragon then dragon.id else nil
 end
 
@@ -89,7 +89,7 @@ function CodexService.snapshot(data): any
 	for w = 1, #Worlds.List do
 		local dHave, dTotal, gHave, gTotal = counts(data, codex, w)
 		local rewards = {}
-		for kind, have in { dragons = dHave, gear = gHave } do
+		for kind, have in { dragons = dHave, gear = gHave } :: { [string]: number } do
 			local total = if kind == "dragons" then dTotal else gTotal
 			for _, tier in Codex.TIERS do
 				local key = w .. ":" .. kind .. ":" .. tier

@@ -133,7 +133,7 @@ function Summon.dragonOdds(
 	local list = {}
 	local odds = Summon.rarityOdds(config, banner, floor)
 	for _, rarity in config.RARITIES do
-		local ids = pool[rarity] or {}
+		local ids: { string } = pool[rarity] or {}
 		local featured = banner.featured and banner.featured[rarity]
 		local owed = featured and data.featuredOwed[featuredKey(bannerId, banner, rarity)]
 		for _, id in ids do
