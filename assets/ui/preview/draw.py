@@ -29,7 +29,7 @@ def load(ref):
     elif ref.startswith("enemy:"):
         name = ref.split(":")[1]
         images[ref] = Image.open(os.path.join(ASSETS, "sprites", "bosses" if name.startswith("boss") else "mobs", name + ".png")).convert("RGBA")
-    elif ref.startswith("world"):
+    elif ref.startswith(("world", "backdrop")):
         images[ref] = Image.open(os.path.join(ASSETS, "backgrounds", ref + ".png")).convert("RGBA")
     else:
         images[ref] = Image.open(os.path.join(HERE, "..", "..", "sprites", "dragons", "dragon_%s.png" % ref.split(":")[1])).convert("RGBA")
@@ -76,6 +76,11 @@ def sprite(node, w, h, s):
                     out.paste(im.crop((int(xs[i]), int(ys[j]), int(xs[i + 1]), int(ys[j + 1]))).resize((dw, dh), Image.NEAREST), (dx[i], dy[j]))
         im = out
     else:
+        if node.get("ScaleType") == "Crop":
+            part = min(im.width / w, im.height / h)
+            cw, ch = round(w * part), round(h * part)
+            left, top = (im.width - cw) // 2, (im.height - ch) // 2
+            im = im.crop((left, top, left + cw, top + ch))
         im = im.resize((w, h), Image.NEAREST)
     return tint(im, node.get("ImageColor3"), node.get("ImageTransparency", 0))
 

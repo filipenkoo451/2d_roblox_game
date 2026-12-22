@@ -212,6 +212,21 @@ function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: numb
 	return image
 end
 
+-- A whole pixel-art picture that fills its box, behind everything else in the parent.
+function Kit.picture(_self: Kit, parent: Instance, image: string, tint: Color3?, props: Props?): ImageLabel
+	return make("ImageLabel", merge({
+		Name = "Picture",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Image = image,
+		ImageColor3 = tint or Color3.new(1, 1, 1),
+		ResampleMode = Enum.ResamplerMode.Pixelated,
+		ScaleType = Enum.ScaleType.Crop,
+		ZIndex = 0,
+	}, props), parent)
+end
+
 -- Draws an icon at its own size times `scale`.
 function Kit.icon(self: Kit, parent: Instance, name: string, x: number, y: number, scale: number?, tint: Color3?, props: Props?): ImageLabel
 	local entry = Atlas[name]

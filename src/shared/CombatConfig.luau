@@ -226,6 +226,26 @@ function CombatConfig.xpToNext(level: number): number
 	return CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
 end
 
+-- Dragon levels cost Gold (design doc 4.4). The squad's XP level is the player level and
+-- the cap for every dragon. `goldShare` is the part of the XP curve paid in Gold; the
+-- price is split between the 4 squad dragons. The final pacing run may move goldShare.
+CombatConfig.DragonLevels = {
+	goldShare = 0.4,
+	split = 4,
+	-- Caps rise with stars (design doc 4.4): 150 with no stars, +50 a star, 400 at 5.
+	capBase = 150,
+	capPerStar = 50,
+}
+-- The highest level a dragon with this many stars can reach (the player level caps it too).
+function CombatConfig.dragonMaxLevel(stars: number): number
+	local d = CombatConfig.DragonLevels
+	return d.capBase + d.capPerStar * math.max(0, stars or 0)
+end
+function CombatConfig.dragonLevelCost(level: number): number
+	local d = CombatConfig.DragonLevels
+	return math.ceil(CombatConfig.levelCost(CombatConfig.Enemy.baseGold * d.goldShare, level) / d.split)
+end
+
 function CombatConfig.levelCap(worldsOpened: number): number
 	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
 end

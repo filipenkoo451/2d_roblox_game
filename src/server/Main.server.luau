@@ -24,6 +24,9 @@ Roster.onHatched(function(player)
 	TutorialService.eggHatched(player)
 end)
 GearService.onEquipped(TutorialService.gearEquipped)
+Roster.onLevelled(function(player)
+	TutorialService.dragonLevelled(player)
+end)
 
 DataService.start()
 
@@ -126,6 +129,14 @@ local actions: { [string]: (Player, any) -> any } = {
 	UnequipGear = function(player, payload)
 		local ok, err = GearService.unequip(player, type(payload) == "table" and payload.gearUid)
 		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	LevelDragon = function(player, payload)
+		local ok, err = Roster.levelDragon(player, type(payload) == "table" and payload.dragonUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	LevelAll = function(player, _payload)
+		local bought, err = Roster.levelAll(player)
+		return if bought > 0 then { ok = true, levels = bought } else { ok = false, error = err }
 	end,
 	UpgradeGear = function(player, payload)
 		local ok, err = GearService.upgrade(player, type(payload) == "table" and payload.gearUid)

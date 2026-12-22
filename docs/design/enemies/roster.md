@@ -25,7 +25,7 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 | 7 | Judgement | few blows, each one huge | one huge verdict on the front dragon |
 | 8 | Spreading Void | every attack hits the whole squad | eats the squad from the back, then ends the nest |
 
-**Balance rule:** each world's nine line-ups together hold the same share of each role as the old random mix (within one mob), so health and rewards per hour stay the same. Difficulty was checked by playing the real server code: the level a squad needs in each world stayed within about half a level of the old random waves.
+**Balance rule:** each world's nine line-ups together hold the same share of each role as the old random mix (within one mob), so health and rewards per hour stay the same. Difficulty was checked by playing the real server code: the level a squad needs in each world stayed within about half a level of the old random waves. A squad that is stuck at an elite farms the ninth line-up, so that row sets the pace of the whole world.
 
 ## World 1: Greenvale Meadows
 

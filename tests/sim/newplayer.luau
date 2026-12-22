@@ -1,7 +1,9 @@
 --!nonstrict
 -- The first minutes of a new player who does what the game tells them: hatches every egg,
--- fills the squad, equips and upgrades gear, claims the gift and fires every ultimate.
---     lune run tests/sim/newplayer [minutes] [speed] [starter|all] [runs]
+-- fills the squad, levels it with Gold, equips and upgrades gear, claims the gift and
+-- fires every ultimate.
+--     lune run tests/sim/newplayer [minutes] [speed] [starter|all] [runs] [seconds]
+-- `seconds` is how often the player taps "level up all"; 0 is a player who never finds it.
 local process = require("@lune/process")
 local FakeRoblox = require("../lib/FakeRoblox")
 
@@ -9,6 +11,7 @@ local minutes = tonumber(process.args[1]) or 30
 local speed = tonumber(process.args[2]) or 1
 local only = if process.args[3] == "all" then nil else process.args[3]
 local runs = tonumber(process.args[4]) or 3
+local levelEvery = tonumber(process.args[5]) or 10
 
 local function clock(seconds: number): string
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
@@ -58,7 +61,13 @@ for _, starter in { "Ember", "Frostnip", "Sproutwing" } do
 			end
 		end)
 
+		local nextLevels = 0
 		while world.now < minutes * 60 do
+			-- Levels before gear: they are what the squad needs most.
+			if levelEvery > 0 and world.now >= nextLevels then
+				nextLevels = world.now + levelEvery
+				ask("LevelAll", {})
+			end
 			-- Ultimates, a couple of times each second at most.
 			for slot = 1, #data.team do
 				world.send(player, "CombatEvent", "Ultimate", slot)
@@ -134,7 +143,11 @@ for _, starter in { "Ember", "Frostnip", "Sproutwing" } do
 		for _ in data.gear do
 			gear += 1
 		end
-		print(`{starter} #{seed}: best wave {best}, level {data.level}, {dragons} dragons, {gear} gear, tutorial step {data.counters.tutorial}, {faints} faints (first: {firstFaint or "none"})`)
+		local levels = {}
+		for _, uid in data.team do
+			table.insert(levels, tostring(data.dragons[uid].level or data.level))
+		end
+		print(`{starter} #{seed}: best wave {best}, level {data.level} (squad {table.concat(levels, " ")}), {data.gold} gold, {dragons} dragons, {gear} gear, tutorial step {data.counters.tutorial}, {faints} faints (first: {firstFaint or "none"})`)
 		print(`    waves {table.concat(reached, ", ")}`)
 		print(`    gifts {table.concat(steps, ", ")}`)
 		for i = 1, math.min(3, #world.errors) do
