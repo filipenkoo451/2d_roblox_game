@@ -102,7 +102,7 @@ local list: { [string]: Dragon } = {
 		role = "Mystic",
 		world = 0,
 		color = Color3.fromRGB(90, 190, 70),
-		baseHp = 120,
+		baseHp = 180, -- raised from 120 (2026-12-22): it died at wave 5; now wave 6 in 2-6 min like the others
 		basePower = 11, -- raised from 7: 41 min to the first boss vs 5-8 for other starters
 		attackInterval = 1.0,
 		ultimate = { name = "BLOSSOM RAIN", target = "Heal", multiplier = 0.35 },
