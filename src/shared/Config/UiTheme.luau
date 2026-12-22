@@ -9,7 +9,7 @@ UiTheme.ATLAS_IMAGE = "rbxassetid://108807753081491"
 -- Item pictures in 64 px frames, one column per rarity. While one is empty, the simpler icons
 -- in the atlas are used.
 UiTheme.EGG_SHEET = "rbxassetid://83992359272955" -- assets/sprites/eggs/eggs.png; rows: whole, cracked, hatching
-UiTheme.GEAR_SHEET = "" -- assets/sprites/gear/gear.png; rows: GearSheetRows
+UiTheme.GEAR_SHEET = "rbxassetid://131369654572723" -- assets/sprites/gear/gear.png; rows: GearSheetRows
 UiTheme.GearSheetRows = { "Claws", "Helm", "Armor", "Wings", "Tail", "Saddle", "Charm" }
 
 UiTheme.FONT = Enum.Font.Arcade

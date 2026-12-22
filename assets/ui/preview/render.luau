@@ -12,11 +12,13 @@ local Vector2, Rect = roblox.Vector2, roblox.Rect
 local out = process.args[1] or "."
 local names = {}
 
-local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clovertail", "Hearthscale", "Bramblefang", "Sunpetal", "Blazehorn" }
+local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clovertail", "Hearthscale", "Bramblefang", "Sunpetal", "Blazehorn", "Pyrecrest", "Goldenroot" }
+local BIG = { Blazehorn = true, Pyrecrest = true, Goldenroot = true }
 local overrides = {
 	UiTheme = function(theme)
 		theme.ATLAS_IMAGE = "atlas"
 		theme.EGG_SHEET = "eggs"
+		theme.GEAR_SHEET = "gear"
 	end,
 	Worlds = function(worlds) -- the config, not the screen of the same name
 		if not worlds.List then
@@ -28,7 +30,10 @@ local overrides = {
 	end,
 	SpriteSheets = function(sheets)
 		for _, name in ART do
-			sheets[name] = { image = "dragon:" .. string.lower(name), size = 128 }
+			sheets[name] = { image = "dragon:" .. string.lower(name), size = if BIG[name] then 192 else 128 }
+			if BIG[name] or name == "Sunpetal" then
+				sheets[name].aura = sheets[name].image .. "_aura"
+			end
 		end
 	end,
 }

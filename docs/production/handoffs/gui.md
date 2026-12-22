@@ -23,4 +23,3 @@ The atlas is uploaded as `rbxassetid://108807753081491`. Any change to `assets/u
 
 ## GUI's own to-do
 
-- New gear icons from the maps chat (`UiTheme.GEAR_SHEET`).
