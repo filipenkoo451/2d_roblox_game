@@ -28,6 +28,11 @@ local overrides = {
 			world.far, world.near = `world{i}_far`, `world{i}_near`
 		end
 	end,
+	EnemySheets = function(sheets)
+		for name, sheet in sheets do
+			sheet.image, sheet.offset = "enemy:" .. name, Vector2.zero
+		end
+	end,
 	SpriteSheets = function(sheets)
 		for _, name in ART do
 			sheets[name] = { image = "dragon:" .. string.lower(name), size = if BIG[name] then 192 else 128 }
@@ -77,7 +82,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -170,6 +175,37 @@ for _, device in DEVICES do
 	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
+	app.open("Bosses", "Secret")
+	save(world, device, "secret_bosses")
+	app.close()
+	app.showBoss({ id = "Goldenroot", name = "Goldenroot", title = "The Gilded Wyrm", tier = "Secret", element = "Nature" })
+	world.advance(1)
+	save(world, device, "secret_warning")
+	world.advance(3)
+	app.showBoss({ id = "ForgemasterKragmaul", name = "Forgemaster Kragmaul", title = "Smith of the Pit", tier = "World", element = "Fire" })
+	world.advance(1)
+	save(world, device, "boss_warning")
+	world.advance(3)
+	app.showRush(3, 8, { { icon = "coin", text = "+12.4K gold" }, { icon = "essence", text = "+120 essence" }, { icon = "helmet", text = "Rare Helm" } })
+	world.advance(1)
+	save(world, device, "rush_over")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
+	app.open("Pets")
+	tap(world, "SHOW CHANCES")
+	save(world, device, "pet_odds")
+	app.close()
+	app.showPet("StormWyvern", true)
+	world.advance(1.5)
+	save(world, device, "pet_hatch")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
 	app.open("Shop", "Gems")
 	save(world, device, "gems")
 	app.open("Summon")

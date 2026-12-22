@@ -8,6 +8,10 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
+local Bosses = require(Shared:WaitForChild("Config"):WaitForChild("Bosses"))
+local EnemySheetsModule = Shared:FindFirstChild("EnemySheets")
+local EnemySheets: { [string]: any }? = if EnemySheetsModule then (require :: any)(EnemySheetsModule) else nil
+local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
 
@@ -116,6 +120,17 @@ end
 
 local ITEM_FRAME = 64
 
+local function showFrame(target: any, sheet: string, frame: number, column: number, row: number)
+	target.BackgroundTransparency = 1
+	target.Image = sheet
+	target.ImageRectOffset = Vector2.new(column * frame, row * frame)
+	target.ImageRectSize = Vector2.new(frame, frame)
+	target.ImageColor3 = C.white
+	target.ScaleType = Enum.ScaleType.Stretch
+	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
+	target.ResampleMode = if target.Size.X.Offset >= frame then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+end
+
 -- Points an image at one item picture, or at an atlas icon while the sheet isn't uploaded.
 local function setItem(self: Kit, target: any, sheet: string, rarity: string, row: number, fallback: string)
 	local column = table.find(Theme.RarityOrder, rarity) or 1
@@ -123,14 +138,7 @@ local function setItem(self: Kit, target: any, sheet: string, rarity: string, ro
 		self:setSprite(target, fallback)
 		return
 	end
-	target.BackgroundTransparency = 1
-	target.Image = sheet
-	target.ImageRectOffset = Vector2.new((column - 1) * ITEM_FRAME, (row - 1) * ITEM_FRAME)
-	target.ImageRectSize = Vector2.new(ITEM_FRAME, ITEM_FRAME)
-	target.ImageColor3 = C.white
-	target.ScaleType = Enum.ScaleType.Stretch
-	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
-	target.ResampleMode = if target.Size.X.Offset >= ITEM_FRAME then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+	showFrame(target, sheet, ITEM_FRAME, column - 1, row - 1)
 end
 
 -- stage: 1 whole, 2 cracked, 3 hatching.
@@ -146,6 +154,36 @@ function Kit.setGear(self: Kit, target: any, slot: string, rarity: string)
 		end
 	end
 	setItem(self, target, Theme.GEAR_SHEET, rarity, table.find(Theme.GearSheetRows, slot) or 1, icon)
+end
+
+-- Atlas icons that stand in for the real pets until their sheet is uploaded.
+local PET_ICONS = { Fairy = "pet_fairy", Wyvern = "pet_wyvern", Owlet = "pet_owl", Kitten = "pet_cat", Puff = "pet_cloud", Beetle = "pet_beetle", Sprite = "pet_sprite" } :: { [string]: string }
+
+function Kit.setPet(self: Kit, target: any, id: string, golden: boolean?)
+	local pet = Pets.get(id)
+	local sheet = if golden and Pets.SHEET_GOLDEN ~= "" then Pets.SHEET_GOLDEN else Pets.SHEET
+	if pet and sheet ~= "" then
+		showFrame(target, sheet, Pets.FRAME_SIZE, (pet.cell - 1) % Pets.SHEET_COLUMNS, (pet.cell - 1) // Pets.SHEET_COLUMNS)
+		return
+	end
+	for word, icon in PET_ICONS do
+		if string.find(id, word, 1, true) then
+			self:setSprite(target, icon)
+			return
+		end
+	end
+	self:setSprite(target, "pet", if pet then Theme.Rarity[pet.rarity] else nil)
+end
+
+-- A boss by its id in Config/Bosses; its element's icon until the enemy sheets are in.
+function Kit.setBoss(self: Kit, target: any, id: string)
+	local boss = Bosses.List[id]
+	local sheet = if boss and EnemySheets then EnemySheets[boss.sprite] else nil
+	if sheet then
+		showFrame(target, sheet.image, sheet.size, sheet.offset.X // sheet.size, sheet.offset.Y // sheet.size)
+	else
+		self:setSprite(target, if boss then string.lower(boss.element) else "swords")
+	end
 end
 
 function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: number, w: number, h: number, tint: Color3?, props: Props?): ImageLabel

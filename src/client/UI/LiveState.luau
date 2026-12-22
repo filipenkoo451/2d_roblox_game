@@ -133,9 +133,8 @@ function LiveState.initial(player: Player): Types.State
 		-- Closed until Purchases.luau gets the server's own odds, so a wrong table is never shown.
 		summon = { open = false, banner = "", costOne = 0, costTen = 0, tenGuarantee = "Rare", odds = {}, tenthOdds = {}, dragonOdds = {}, free = 0, legendaryIn = 0, mythicIn = 0, dustNeeded = 1 },
 		pets = {},
-		petSlots = 1,
-		petEgg = { cost = 0, odds = {} },
-		petMerge = 5,
+		petSlots = 0,
+		petEgg = { cost = 0 },
 		worlds = parts.worlds,
 		shop = {},
 		needsStarter = false,
