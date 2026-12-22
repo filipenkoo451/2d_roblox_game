@@ -142,4 +142,33 @@ return function()
 		world.advance(1)
 		equal(#specialWaves(world, "rush"), 1, "times the first boss started")
 	end)
+
+	test("a Secret Key boss hits as hard as its own wave, not the player's (BUG-052)", function()
+		local world, m = Player.server()
+		local Config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+		local Bosses = world.module("ReplicatedStorage", "Shared", "Config", "Bosses")
+		local player = Player.join(world, "Weakling")
+		local data = m.Data.getData(player)
+		world.advance(3)
+		local bossId
+		for id, boss in Bosses.List do
+			if boss.tier == "Secret" and boss.world == 1 then
+				bossId = id
+			end
+		end
+		data.counters.secretKeys = 1
+		local before = #world.eventsOf("DragonHit")
+		world.send(player, "CombatEvent", "UseSecretKey", bossId)
+		world.advance(25)
+		local biggest = 0
+		local hits = world.eventsOf("DragonHit")
+		for i = before + 1, #hits do
+			if not hits[i].data.burn then
+				biggest = math.max(biggest, hits[i].data.damage + (hits[i].data.blocked or 0))
+			end
+		end
+		local atWaveOne = Config.enemyDamage(Config.curveWave(1, 1), bossId)
+		assert(biggest > atWaveOne * 20, `the boss hit for {biggest}, about wave 1 strength ({atWaveOne})`)
+		noErrors(world)
+	end)
 end
