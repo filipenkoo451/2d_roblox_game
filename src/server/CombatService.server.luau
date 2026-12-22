@@ -23,6 +23,7 @@ local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetS
 local DailyService = require(script.Parent:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(script.Parent:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
+local FriendsService = require(script.Parent:WaitForChild("Social"):WaitForChild("FriendsService"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
 Players.CharacterAutoLoads = false
@@ -42,6 +43,7 @@ local states: { [Player]: any } = {}
 local lastRequest: { [Player]: { tokens: number, at: number } } = {}
 local owed: { [Player]: number } = {} -- game seconds not yet simulated
 local starting: { [Player]: boolean } = {}
+local playerOf: { [any]: Player } = setmetatable({}, { __mode = "k" }) :: any -- save table -> its player
 
 local function curveWave(data): number
 	return Config.curveWave(data.world or 1, data.wave)
@@ -120,9 +122,10 @@ local function memberStats(data, uid: string, id: string)
 	local stats = Config.dragonStats(id, Roster.levelOf(data, uid), dragon and dragon.stars or 0)
 	local gear = GearService.totalsFor(data, uid)
 	local pets = PetService.buffs(data) -- squad-wide multipliers
+	local friends = 1 + FriendsService.boost(playerOf[data]) -- +10% a friend in the server
 	return {
 		maxHp = math.floor(stats.maxHp * (1 + gear.Health)),
-		power = stats.power * (1 + gear.Power) * pets.Power,
+		power = stats.power * (1 + gear.Power) * pets.Power * friends,
 		interval = Dragons.List[id].attackInterval / ((1 + gear.AttackSpeed) * pets.AttackSpeed),
 		critChance = Config.CRIT_CHANCE + gear.CritChance,
 		critMultiplier = Config.CRIT_MULTIPLIER + gear.CritDamage,
@@ -1144,6 +1147,7 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 				paused = false,
 			}
 			states[player] = newState
+			playerOf[data] = player
 			Roster.update(player)
 			Roster.push(player)
 			startWave(player, newState)
@@ -1212,6 +1216,21 @@ Roster.onStarterChosen(function(player: Player)
 		state.farmUntilLevel = nil -- a new world or starter starts fresh (BUG-026)
 		state.restUntil = state.time
 		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
+	end
+end)
+
+-- A friend joined or left: the squad's damage changes at once.
+FriendsService.onChanged(function(player: Player)
+	local state = states[player]
+	if not state or not state.team then
+		return
+	end
+	for _, d in state.team do
+		local stats = memberStats(state.data, d.uid, d.id)
+		if d.hp > 0 then
+			d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
+		end
+		applyStats(d, stats)
 	end
 end)
 
