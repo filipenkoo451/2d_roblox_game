@@ -99,6 +99,9 @@ local function pay(player: Player, data, reward, source: string): any
 	return given
 end
 
+local PROGRESS_PUSH_SECONDS = 10
+local lastProgressPush: { [Player]: number } = {}
+
 -- Counts game events towards today's quests. kind: kill, wave, ultimate, hatch, boss.
 function DailyService.progress(player: Player, kind: string, amount: number?)
 	local data = DataService.getData(player)
@@ -117,8 +120,15 @@ function DailyService.progress(player: Player, kind: string, amount: number?)
 			end
 		end
 	end
-	-- (Plain progress rides along with the next State push; kills are too frequent.)
-	local _ = changed
+	-- Plain progress pushes at most every 10 s while it counts, so quest bars move.
+	-- Nothing counts while paused, so a paused fight sends nothing.
+	if changed then
+		local now = os.clock()
+		if now - (lastProgressPush[player] or 0) >= PROGRESS_PUSH_SECONDS then
+			lastProgressPush[player] = now
+			push(player)
+		end
+	end
 end
 
 function DailyService.claimLogin(player: Player): (boolean, string?, any)

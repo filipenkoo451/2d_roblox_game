@@ -421,7 +421,12 @@ end
 Hud.actions.claimLogin = function()
 	local r = ask("ClaimLogin")
 	if r.ok then
-		Hud.showToast("Day " .. tostring(r.reward.day) .. ": " .. rewardText(r.reward.given))
+		local shown = pcall(function()
+			Hud.app().showRewards("Day " .. tostring(r.reward.day) .. " gift!", r.reward.given)
+		end)
+		if not shown then
+			Hud.showToast("Day " .. tostring(r.reward.day) .. ": " .. rewardText(r.reward.given))
+		end
 	else
 		result(r)
 	end
