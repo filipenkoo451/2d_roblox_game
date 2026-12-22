@@ -1,0 +1,125 @@
+--!strict
+-- The tutorial guide on the HUD: a short hint, and an arrow at the button to tap. It reads
+-- `state.tutorial` and never decides anything itself. (The Gear screen draws its own arrow at
+-- the Equip button.)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local UI = script.Parent
+local Context = require(UI:WaitForChild("Context"))
+
+local COMING = "KEEP FIGHTING. A GIFT IS ON ITS WAY!"
+local Guide = {}
+
+-- Where an arrow can point: `x`, `y` is the hint's corner beside it, in art pixels.
+export type Spot = { root: GuiObject, w: number, h: number, side: "right" | "top", x: number, y: number }
+export type Spots = {
+	menu: (id: string) -> Spot?,
+	readyCard: () -> Spot?, -- the first dragon whose ultimate is ready
+	restX: number, -- the hint's place when there is nothing to tap
+	restY: number,
+	maxWidth: number,
+}
+
+-- How many lines a text takes when it wraps at whole words.
+local function lineCount(text: string, perLine: number): number
+	local lines, used = 1, 0
+	for word in string.gmatch(text, "%S+") do
+		if used > 0 and used + 1 + #word > perLine then
+			lines += 1
+			used = #word
+		else
+			used += (if used > 0 then 1 else 0) + #word
+		end
+	end
+	return lines
+end
+
+-- Returns a function that redraws the guide; `menu` is the open window, if any.
+function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: string?) -> ()
+	local kit, state = ctx.kit, ctx.store.state
+	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 4 })
+	local label: TextLabel? = nil
+	local shown = ""
+	local pointer: GuiObject? = nil
+	local pointedAt: GuiObject? = nil
+	local altarSeen = false
+
+	local function point(spot: Spot?)
+		local target = if spot then spot.root else nil
+		if target == pointedAt then
+			return
+		end
+		if pointer then
+			pointer:Destroy()
+		end
+		pointedAt = target
+		pointer = if spot then kit:pointer(spot.root, spot.w, spot.h, spot.side) else nil
+	end
+
+	local function say(text: string?, spot: Spot?)
+		plate.Visible = text ~= nil
+		if not text then
+			return
+		end
+		local upper = string.upper(text)
+		local inner = math.min(spots.maxWidth - 20, #upper * Theme.TEXT)
+		local h = lineCount(upper, inner // Theme.TEXT) * 11 + 17
+		plate.Size = kit:size(inner + 20, h)
+		if upper ~= shown then
+			if label then
+				label:Destroy()
+			end
+			shown, label = upper, kit:text(plate, upper, 10, 10, inner + 2, h - 14, { wrap = true, top = true })
+		end
+		if spot then
+			plate.Position = kit:at(0, spot.x, 0, if spot.side == "top" then spot.y - h else spot.y)
+		else
+			plate.Position = kit:at(0, spots.restX, 0, spots.restY)
+		end
+	end
+
+	-- What to do now: the hint, and what to tap for it.
+	local function current(): (string?, Spot?)
+		local step = state.tutorial
+		if not step or step.done or state.needsStarter or step.id == "Starter" then
+			return nil, nil
+		elseif step.id == "Fight" then
+			local card = spots.readyCard()
+			return if card then "TAP THE GLOWING CARD TO FIRE AN ULTIMATE!" else "YOUR DRAGONS FIGHT BY THEMSELVES. AN ULTIMATE IS CHARGING!", card
+		elseif step.id == "FirstEgg" then
+			for _, nest in state.nests do
+				if nest.egg then
+					return "YOUR EGG IS IN THE NEST. TAP TO WATCH IT HATCH!", spots.menu("Eggs")
+				end
+			end
+			if #state.eggs > 0 then
+				return "PUT YOUR EGG IN A NEST!", spots.menu("Eggs")
+			end
+			return COMING, nil
+		elseif step.id == "FirstGear" then
+			if #state.gear > 0 then
+				return "PUT GEAR ON A DRAGON TO MAKE IT STRONGER!", spots.menu("Gear")
+			end
+			return COMING, nil
+		elseif step.altarOpen and state.summon.open and not altarSeen then
+			return "THE SUMMON ALTAR IS OPEN. TAKE A LOOK!", spots.menu("Summon")
+		end
+		return step.hint, nil
+	end
+
+	return function(menu: string?)
+		altarSeen = altarSeen or menu == "Summon"
+		local text, spot = current()
+		-- A window covers the hint, so only the arrow stays, and not at the tab that is open.
+		if menu then
+			point(if spot and spot.root.Name ~= menu then spot else nil)
+			say(nil)
+		else
+			point(spot)
+			say(text, spot)
+		end
+	end
+end
+
+return Guide

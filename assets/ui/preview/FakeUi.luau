@@ -204,8 +204,9 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 					Cancel = function() end,
 					Play = function()
 						local from = {}
-						for key in goals do
-							from[key] = target[key]
+						for key, goal in goals do
+							local now = target[key]
+							from[key] = if now == nil and type(goal) == "number" then 0 else now
 						end
 						table.insert(tweens, { target = target, from = from, goals = goals, start = clock, time = info.Time })
 					end,

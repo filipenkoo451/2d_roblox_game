@@ -376,6 +376,63 @@ def calendar():
     return i.box(17, 20, 22, 25, GREEN).ink()
 
 
+def present(i, top):
+    """The wrapped box, from `top` down."""
+    i.box(4, top, 27, 29, RED).ink()
+    return i.box(13, top, 18, 29, GOLD)
+
+
+@icon
+def gift():
+    i = present(Icon(), 15).box(2, 10, 29, 16, (236, 84, 78)).box(13, 10, 18, 16, GOLD).ink()
+    i.ring(5, 1, 16, 10, 3, GOLD).ring(15, 1, 26, 10, 3, GOLD).box(13, 5, 18, 10, YELLOW)
+    return i.ink()
+
+
+@icon
+def gift_open():
+    i = Icon().poly([(5, 14), (26, 14), (24, 19), (7, 19)], (96, 22, 40), True)
+    i = present(i, 17)
+    return i.poly([(1, 11), (12, 14), (11, 19), (0, 16)], (236, 84, 78)).poly([(30, 11), (19, 14), (20, 19), (31, 16)], (236, 84, 78)).ink()
+
+
+@icon
+def pointer():
+    return Icon().poly([(3, 11), (15, 11), (15, 4), (28, 16), (15, 28), (15, 21), (3, 21)], GOLD).ink()
+
+
+@icon
+def xp():
+    i = Icon().poly(star_pts(16, 16, 14, 6.5), (170, 110, 246)).ink()
+    return i.poly(star_pts(16, 16, 7, 3.4), (226, 200, 255))
+
+
+@icon
+def slow():
+    i = Icon().oval(9, 4, 26, 21, (92, 150, 246)).ring(13, 8, 22, 17, 2, (190, 222, 255)).ink()
+    return i.poly([(2, 27), (4, 19), (8, 18), (10, 22), (28, 22), (30, 27)], CYAN).line([(4, 19), (2, 13)], 2, CYAN).line([(7, 18), (8, 12)], 2, CYAN).ink()
+
+
+@icon
+def weaken():
+    i = Icon().poly([(12, 2), (19, 2), (19, 13), (15, 16), (12, 13)], STEEL).ink()
+    i.poly([(13, 19), (16, 21), (20, 18), (20, 23), (13, 23)], STEEL).box(8, 23, 24, 25, GOLD).box(14, 25, 18, 30, WOOD).ink()
+    return i.poly([(24, 3), (28, 3), (28, 10), (31, 10), (26, 16), (21, 10), (24, 10)], PINK).ink()
+
+
+@icon
+def stun():
+    i = Icon().ring(2, 9, 29, 24, 3, (246, 246, 255)).ink()
+    for x, y, r in ((7, 10, 6), (24, 11, 6), (16, 22, 8)):
+        i.poly(star_pts(x, y, r, r * .46), YELLOW)
+    return i.ink()
+
+
+@icon
+def warn():
+    return Icon().poly([(16, 2), (30, 28), (2, 28)], RED).ink().box(14, 10, 17, 19, WHITE).box(14, 22, 17, 25, WHITE)
+
+
 @icon
 def saddle():
     i = Icon().line([(9, 17), (7, 27)], 2, (120, 66, 38)).line([(22, 17), (24, 27)], 2, (120, 66, 38)).ink()

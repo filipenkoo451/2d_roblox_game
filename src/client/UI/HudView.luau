@@ -7,11 +7,14 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Context = require(script.Parent:WaitForChild("Context"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local Guide = require(script.Parent:WaitForChild("Guide"))
+local Parts = require(script.Parent:WaitForChild("Parts"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
 local C = Theme.Colors
 local HudView = {}
 local RIBBON_Y = 82
+local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
 
 export type Hud = {
 	refresh: (changed: { [string]: boolean }?) -> (),
@@ -20,6 +23,8 @@ export type Hud = {
 	showSkill: (skill: string, dragon: string, target: string, color: Color3, art: string?, element: string?) -> (),
 	showWave: (text: string, color: Color3?) -> (),
 	toast: (text: string, color: Color3?) -> (),
+	setEffects: (index: number, effects: { string }) -> (),
+	showWarning: (warning: Types.SkillWarning?) -> (),
 }
 
 local MENU = {
@@ -141,7 +146,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local friendsText = kit:text(friends, "", 0, 15, 62, 8, { align = "center", color = C.good })
 	friends.Visible = cardsX >= 116
 
-	type Card = { root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string) -> () }
+	type Card = { effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string) -> () }
 	local cards: { Card } = {}
 	for i = 1, 4 do
 		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.purple, function()
@@ -157,7 +162,13 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		ready.Visible = false
 		local readyText = kit:text(card, "ULTIMATE!", 0, -12, cardW, 9, { align = "center", color = C.gold, outline = true })
 		readyText.Visible = false
-		cards[i] = { root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
+		-- Slow, Burn and so on take the place of the level while they last.
+		local effects = {}
+		for n = 1, 4 do
+			effects[n] = kit:image(card, "slow", 43 + (n - 1) * 14, 13, 14, 14)
+			effects[n].Visible = false
+		end
+		cards[i] = { effects = effects, root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
 	end
 
 	local summon = kit:button(root, 0, 0, summonW, cardH, {
@@ -195,6 +206,15 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local toastPlate = kit:image(root, "pill", 0, 0, 40, 26, C.purple, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, RIBBON_Y + 74), Visible = false, ZIndex = 5 })
 	local toastText = kit:text(toastPlate, "", 0, 0, 0, 0, { align = "center", outline = true }, { Size = UDim2.fromScale(1, 1) })
 
+	-- A big boss skill on its way: what it is, who it hits and how long is left.
+	local warnPlate = kit:image(root, "ribbon", 0, 0, 324, 46, C.bad, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, RIBBON_Y), Visible = false, ZIndex = 5, Name = "Warning" })
+	local warnIcon = kit:image(warnPlate, "warn", 8, 7, 32, 32)
+	local warnName = kit:text(warnPlate, "", 48, 8, 210, 9, { color = C.gold, outline = true })
+	local warnTarget = kit:text(warnPlate, "", 48, 19, 210, 9, { outline = true })
+	local warnBar = kit:bar(warnPlate, 48, 31, 210, 8, C.gold)
+	local warnTime = kit:text(warnPlate, "", 262, 15, 54, 18, { size = 2, align = "center", outline = true })
+	local warnToken = 0
+
 	-- Shows a label, then hides it unless a newer message took its place.
 	local tokens: { [Instance]: number } = {}
 	local function flash(target: GuiObject, seconds: number, onEnd: (() -> ())?)
@@ -212,6 +232,33 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end)
 	end
 
+	-- Tutorial guide -------------------------------------------------------------------------
+	local activeMenu: string? = nil
+	local guide = Guide.build(ctx, root, {
+		menu = function(id)
+			if id == "Summon" then
+				return { root = summon.root, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50 }
+			end
+			for i, item in MENU do
+				if item.id == id then
+					return { root = tiles[id].root, w = 44, h = step - 2, side = "right", x = 88, y = tileTop + (i - 1) * step + 6 }
+				end
+			end
+			return nil
+		end,
+		readyCard = function()
+			for i, card in cards do
+				if card.root.Visible and card.ready.Visible then
+					return { root = card.root, w = cardW, h = cardH, side = "top", x = math.min(cardsX + (i - 1) * (cardW + 3), W - 236), y = H - cardH - 50 }
+				end
+			end
+			return nil
+		end,
+		restX = 52,
+		restY = tileTop,
+		maxWidth = math.clamp(controlX - 58, 180, 232),
+	})
+
 	local fighters: { Types.Fighter } = {}
 	local function drawFighter(i: number)
 		local card, f = cards[i], fighters[i]
@@ -225,7 +272,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local alive = f.hp > 0
 		card.dim.Visible = not alive
 		card.ready.Visible = alive and f.energy >= 1
-		card.readyText.Visible = card.ready.Visible
+		if card.readyText.Visible ~= card.ready.Visible then
+			card.readyText.Visible = card.ready.Visible
+			guide(activeMenu)
+		end
 	end
 
 	-- Until the first wave starts, the team is the best guess.
@@ -326,8 +376,15 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 
 	local menuOpen = false
 	refresh()
+	guide(nil)
 	return {
-		refresh = refresh,
+		refresh = function(changedOrNil: { [string]: boolean }?)
+			refresh(changedOrNil)
+			local changed = changedOrNil or all()
+			if changed.tutorial or changed.needsStarter or changed.eggs or changed.nests or changed.gear or changed.summon or changed.fighting or changed.team then
+				guide(activeMenu)
+			end
+		end,
 		setActiveMenu = function(id: string?)
 			for tileId, tile in tiles do
 				tile.mark.Visible = tileId == id
@@ -338,6 +395,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			if menuOpen then
 				waveMessage.Visible = false
 				ribbon.Visible = false
+				warnPlate.Visible = false
 			end
 			for _, item in { pause.root, speed.root, auto.root, side, friends } :: { GuiObject } do
 				item.Visible = free
@@ -348,6 +406,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				card.root.Visible = showCards and inFight()[i] ~= nil
 			end
 			summon.root.Visible = showCards
+			activeMenu = id
+			guide(id)
 		end,
 		setFighter = function(index: number, fighter: Types.Fighter)
 			fighters[index] = fighter
@@ -368,6 +428,45 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, 0, 0, 0) }):Play()
 			flash(ribbon, 1.2, function()
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
+			end)
+		end,
+		setEffects = function(index, effects)
+			local card = cards[index]
+			if not card then
+				return
+			end
+			for n, icon in card.effects do
+				local sprite = EFFECT_ICONS[effects[n] or ""]
+				icon.Visible = sprite ~= nil
+				if sprite then
+					kit:setSprite(icon, sprite)
+				end
+			end
+			card.level.Visible = #effects == 0
+		end,
+		showWarning = function(warning)
+			warnToken += 1
+			local token = warnToken
+			warnPlate.Visible = warning ~= nil and not menuOpen
+			if not warning or menuOpen then
+				return
+			end
+			ribbon.Visible = false
+			warnName.Text = string.upper(warning.name)
+			warnTarget.Text = "HITS " .. (Parts.Targets[warning.target] or string.upper(warning.target))
+			task.spawn(function()
+				local left = warning.seconds
+				while token == warnToken and warnPlate.Parent do
+					if left <= 0 then
+						warnPlate.Visible = false
+						return
+					end
+					warnTime.Text = string.format("%.1f", left)
+					warnBar.set(left / warning.seconds)
+					warnIcon.ImageTransparency = if math.floor(left * 5) % 2 == 0 then 0 else 0.6
+					local passed = task.wait(0.05)
+					left -= if state.controls.paused then 0 else passed
+				end
 			end)
 		end,
 		showWave = function(text, color)

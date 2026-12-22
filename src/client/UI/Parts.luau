@@ -10,6 +10,9 @@ local Types = require(script.Parent:WaitForChild("Types"))
 local C = Theme.Colors
 local Parts = {}
 
+-- Who a boss skill hits, by its target in Config/Bosses.
+Parts.Targets = { Front = "FRONT DRAGON", Back = "BACK DRAGON", All = "ALL DRAGONS", Random = "RANDOM DRAGON" } :: { [string]: string }
+
 function Parts.rank(rarity: string): number
 	return table.find(Theme.RarityOrder, rarity) or 0
 end
