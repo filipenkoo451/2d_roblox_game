@@ -44,6 +44,26 @@ Everything here already plays through the existing fight code. What is left to a
 3. **Logic:** keep reading mob numbers through `Enemies.statsOf(id)`. Some mobs now differ from their role row (`change` on the mob).
 4. **Boss skills** now set `start` and `windUp`. Both need the enemy effects branch (PR 65). Without it, bosses use the plain cooldowns.
 
+## To Logic: health bars that don't merge (BUG-044)
+
+In `CombatView.client.luau`, `spawnEnemy`. Mobs stand `ENEMY_GAP` (0.065 of the screen) apart, but the bar is 0.9 of a frame that is much wider, so bars overlap. They also float, because every picture uses the same `IMAGE_TOP_PAD`. `Enemies.topOf(sprite)` now gives the real empty space for all 57 enemies.
+
+1. `local topPad = if sheet then Enemies.topOf(info.sprite) else 0` (require `Config/Enemies`). Damage numbers follow by themselves, because `view.size` uses `topPad`.
+2. The bar, narrower than the gap for mobs, with a dark edge, just above the head:
+   ```lua
+   local barBack = make("Frame", {
+   	AnchorPoint = Vector2.new(0.5, 1),
+   	Position = UDim2.new(0.5, 0, topPad, 0),
+   	Size = if isBoss then UDim2.new(0.6, 0, 0, 7) else UDim2.fromOffset(math.floor(stage.AbsoluteSize.X * ENEMY_GAP * 0.8), 7),
+   	BackgroundColor3 = Color3.fromRGB(24, 20, 37),
+   	BorderSizePixel = 0,
+   	ZIndex = 2,
+   }, frame)
+   local hpBar = make("Frame", { Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
+   ```
+   For `topPad` below 0.05 (some bosses fill their frame), use `math.max(topPad, 0.05)` so the frame doesn't clip the bar.
+3. The three places that set `view.bar.Size` need the same edge: `UDim2.new(data.hp / data.maxHp, -2 * data.hp / data.maxHp, 1, -2)`.
+
 ## To Testing
 
 The 27 effect pictures are uploaded and their ids are in `Effects.luau`. Please check how the timing, 2x speed and phone size look in play.
