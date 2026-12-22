@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
+local Waves = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Waves"))
+local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
@@ -16,6 +18,7 @@ local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
 local AWAY_SECONDS = 8
+local WORLD_SECONDS = 5 -- long enough to read two lines
 local MAX_ROWS = 4 -- rewards in one column
 local BURST_FROM = 4 -- Epic: stars fly out
 local CAVE_FROM = 5 -- Legendary: the hatching cave appears behind the dragon
@@ -335,6 +338,35 @@ function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiOb
 				edge.BackgroundColor3 = lit
 			end
 		end
+		band:Destroy()
+	end)
+	return band
+end
+
+-- The first visit to a world: where this is and what its fights are like. Goes away by itself.
+function Reveal.world(kit: Kit.Kit, gui: ScreenGui, id: number): GuiObject
+	local world, mechanic = Worlds.get(id), Waves.Mechanics[id]
+	local color = world.accent:Lerp(C.white, 0.35)
+	local band = kit:box(gui, 0, 0, 0, 0, {
+		Name = "WorldIntro",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.45),
+		Size = UDim2.new(1, 0, 0, kit:px(96)),
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.12,
+		ZIndex = 9,
+	})
+	for _, y in { 0, 1 } do
+		kit:box(band, 0, 0, 0, 0, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, kit:px(4)), BackgroundColor3 = color, BackgroundTransparency = 0 })
+	end
+	local function line(text: string, y: number, size: number, tint: Color3)
+		kit:text(band, string.upper(text), 0, 0, 560, size * 8 + 4, { size = size, align = "center", color = tint, outline = true }, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, y) })
+	end
+	line("World " .. id, 12, 1, color)
+	line(world.name, 24, 2, C.white)
+	line("Beware: " .. mechanic.name, 52, 1, C.gold)
+	line(mechanic.hint, 68, 1, C.white)
+	task.delay(WORLD_SECONDS, function()
 		band:Destroy()
 	end)
 	return band

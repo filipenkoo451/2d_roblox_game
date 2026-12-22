@@ -52,6 +52,15 @@ UiTheme.Rarity = {
 	Secret = Color3.fromRGB(255, 128, 230), -- cycles through the rainbow where it is animated
 } :: { [string]: Color3 }
 
+-- Damage ranks of the world boss.
+UiTheme.Rank = {
+	Bronze = Color3.fromRGB(222, 142, 84),
+	Silver = Color3.fromRGB(200, 208, 226),
+	Gold = Color3.fromRGB(255, 208, 72),
+	Diamond = Color3.fromRGB(120, 226, 255),
+	Mythic = Color3.fromRGB(255, 76, 84),
+} :: { [string]: Color3 }
+
 UiTheme.Element = {
 	Fire = Color3.fromRGB(255, 126, 60),
 	Frost = Color3.fromRGB(130, 214, 255),

@@ -37,7 +37,10 @@ function Sample.state(now: number): Types.State
 		wave = { world = 1, worldName = "Greenvale Meadows", wave = 34, best = 41, boss = false },
 		controls = { paused = false, speed = 2, auto = true },
 		social = { online = 6, friendsBoost = 0.1 },
-		worldBoss = { endsAt = now + 2544 },
+		worldBoss = {
+			here = true, endsAt = now + 2544, nextAt = now + 7044, bossId = "Grumblemill", canFight = true, rewardsLeft = 1, rewardsPerDay = 2, lastRank = "Gold", lastDamage = 48200,
+			board = { { name = "Player_One", damage = 1243000, rank = "Mythic" }, { name = "TwentyLettersLongAB1", damage = 402000, rank = "Diamond" }, { name = "You", damage = 48200, rank = "Gold" } },
+		},
 		dragons = {
 			dragon("d1", "Hearthscale", "Rare", "Fire", "Guardian", 22, 1, 2),
 			dragon("d2", "Ember", "Rare", "Fire", "Striker", 24, 2, 2),
@@ -234,6 +237,11 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				state.dragons[i] = dragon(d.uid, d.name, d.rarity, d.element, d.role, d.level + 1, d.stars, d.gearSlots)
 				store:patch({ dragons = state.dragons })
 			end
+		end,
+		startWorldBoss = function()
+			local visit = table.clone(state.worldBoss :: Types.WorldBossVisit)
+			visit.canFight, visit.fought = false, true
+			store:patch({ worldBoss = visit })
 		end,
 		levelAll = function()
 			for i, d in state.dragons do
