@@ -10,9 +10,9 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 |---|---|---|---|---|
 | BUG-006 | S2 | Logic | World 1 is far too fast, then hits a wall | `tests/sim/progression` |
 | BUG-032 | S3 | GUI | The Boss Rush results list only the first few rewards, so the best drop can be missing, and Gold is not shortened | no, seen in Studio |
-| BUG-033 | S1 | Logic | New players hit a wall at the wave 10 boss, and Frostnip players can be stuck there for 28 minutes | `tests/sim/newplayer` |
 | BUG-034 | S2 | Logic | The free Mythic egg should hatch at once, but waits while another egg is in the only nest (up to 5 minutes behind a Rare egg) | no, seen in Studio |
-| BUG-035 | S3 | Logic | The first egg hint shows before there is an egg, when the ultimate is fired in wave 1, and says to tap an egg that goes into the nest by itself | no, seen in Studio |
+| BUG-036 | S3 | Logic | Four Elder dragons (level 100) hide each other: the back one is mostly behind the third, and they reach the skill banner | no, seen in Studio |
+| BUG-037 | S3 | Enemies | The boss warning never shows, because no boss skill sets `windUp` | no, found by reading |
 | BUG-017 | S3 | Logic | Ember is about 1.6x the size of the other dragons on a phone | no, seen in Studio |
 | BUG-008 | S3 | Logic | Pausing or changing speed mid-wave puts the picture out of step with the fight | no, found by reading |
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
@@ -58,6 +58,8 @@ No holes found. The server decides every hit, kill and reward, and the client ca
 - **2026-12-22, Studio, PRs 49 and 55:** the login gift opened by itself, the gift, three quests and the bonus paid once each, new icons are in place, and the Boss Rush results show rewards. No errors.
 - **2026-12-22, Studio, PRs 60 and 61:** a new player with Emberling from the starter pick: first egg, first Saddle, the wave 10 gift and the Mythic at wave 15 all arrive and are shown as gifts. The waves to 9 were played normally at 2x, then the level was raised to reach 10 and 15. No errors, slowest frame 0.06 s. Found BUG-034 and BUG-035.
 - **2026-12-22, `tests/sim/newplayer`, 12 runs per starter at 1x:** middle time to pass wave 10 is 4.7 min for Emberling, 7.6 for Sproutwing and 11.7 for Frostnip. PR 60 is faster than before (6.7, 12.6 and 17.0), but see BUG-033.
+- **2026-12-22, Studio, PRs 65, 66, 67, 70 and 71:** a new player with Frostnip up to wave 6 at 1x with the guide, gift boxes and arrows, then a level 100 squad in world 3 with dragon skills and Burn. All 56 sounds load, at most 16 play at once, 60 fps, slowest frame 0.06 s, no errors. Phone size and the sound mix are not checked yet.
+- **2026-12-22, `tests/sim/newplayer`, same PRs:** nobody gets stuck at wave 10 any more. All 36 players reached the Mythic at wave 15, most Emberling players within 4 minutes.
 
 ## Fixed
 
@@ -68,3 +70,4 @@ Each has a regular test now.
 - **PRs 20 and 32 (2026-12-22):** BUG-007 buttons and text too small on a phone, checked in a 667 x 375 box.
 - **PRs 44, 46, 47 and 50 (2026-12-22):** BUG-021 Sproutwing stuck before the first egg. BUG-022 gear upgrades cheaper in an easy world. BUG-023 every world looked like world 1. BUG-024 health bars too high. BUG-026 repeating wave 1 after travelling away from a lost fight. BUG-027 secret bosses weak when called from an easy wave. BUG-028 travelling restarted a Boss Rush fight. BUG-029 the HUD stopped when Boss Rush data arrived. BUG-030 no rewards on the Boss Rush results.
 - **PRs 49 and 55 (2026-12-22):** BUG-009 big numbers. BUG-025 skill banner over open windows. BUG-031 a login egg lost when the egg bag is full.
+- **PR 67 (2026-12-22):** BUG-033 the wall at the wave 10 boss for new players. BUG-035 the first egg hint before there was an egg.
