@@ -41,7 +41,7 @@
 
 ## To Testing
 
-The atlas is uploaded as `rbxassetid://79038007256151`. Any change to `assets/ui/ui_atlas.png` needs a new upload and a new id in `UiTheme.luau`.
+The atlas is uploaded as `rbxassetid://117765800187882`. Any change to `assets/ui/ui_atlas.png` needs a new upload and a new id in `UiTheme.luau`.
 
 ## To Monetization
 
