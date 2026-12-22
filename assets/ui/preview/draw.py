@@ -71,16 +71,6 @@ def sprite(node, w, h, s):
     return tint(im, node.get("ImageColor3"), node.get("ImageTransparency", 0))
 
 
-def wrap(text, chars):
-    lines, line = [], ""
-    for word in text.split(" "):
-        if line and len(line) + 1 + len(word) > chars:
-            lines.append(line); line = word
-        else:
-            line = (line + " " + word) if line else word
-    return lines + [line]
-
-
 def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
     if node.get("Visible") is False:
         return
@@ -109,23 +99,26 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
             if shot.startswith("phone") and (w / s < 34 or h / s < 20):
                 problems.add("%s: small button %s %dx%d" % (shot, name, w / s, h / s))
     text = node.get("Text", "")
-    if text and cls == "TextLabel":
-        size = int(node["TextSize"] * s)
-        text = text.replace("\ue002", "R$")
-        lines = wrap(text, max(1, int((iw + 1) // size))) if node.get("TextWrapped") else [text]
-        lh = size * node.get("LineHeight", 1)
-        if max(len(l) for l in lines) * size > iw + size * 0.3 or len(lines) * lh - (lh - size) > ih + 2 * s:
+    if text and cls == "TextLabel" and node.get("TextTransparency", 0) >= 1:  # a paragraph; its lines are children
+        lines = [c for c in node["children"] if c.get("Text")]
+        if any(c["Position"][3] < -2 or c["Position"][3] + c["Size"][3] > h / s + 2 for c in lines):
             problems.add("%s: text does not fit %s '%s' (%dx%d)" % (shot, name, text, w / s, h / s))
+    elif text and cls == "TextLabel":
+        # Like Roblox: letters are 4/7 of TextSize wide and sit a little below the middle.
+        line = node["TextSize"] * s
+        size = max(1, round(line * 4 / 7))
+        text = text.replace("\ue002", "R$")
+        lw = len(text) * size
+        if lw > iw + size * 0.3:
+            problems.add("%s: text does not fit %s '%s' (%dx%d)" % (shot, name, text, w / s, h / s))
+        pad = next((c["PaddingBottom"][1] * s for c in node["children"] if c["class"] == "UIPadding"), 0)
         stroke = next((c for c in node["children"] if c["class"] == "UIStroke"), None)
         t = round(stroke["Thickness"] * s) if stroke else 0
         mask = Image.new("L", (canvas.width, ih + size * 2), 0)
         d = ImageDraw.Draw(mask); d.fontmode = "1"
-        total = len(lines) * lh - (lh - size)
-        ty = size + (0 if node.get("TextYAlignment") == "Top" else (ih - total) / 2)
-        for i, line in enumerate(lines):
-            lw = len(line) * size
-            tx = {"Left": 0, "Right": iw - lw}.get(node["TextXAlignment"], (iw - lw) / 2)
-            d.text((ix + round(tx), round(ty + i * lh)), line, 255, font=font(size))
+        ty = size + (ih - pad) / 2 + 0.09 * line - size * 7 / 16
+        tx = {"Left": 0, "Right": iw - lw}.get(node["TextXAlignment"], (iw - lw) / 2)
+        d.text((ix + round(tx), round(ty)), text, 255, font=font(size))
         at = (0, iy - size)
         if clip:
             m2 = Image.new("L", mask.size, 0)

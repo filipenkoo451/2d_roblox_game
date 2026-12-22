@@ -8,7 +8,7 @@ How the screens get their data and how taps reach the server. The exact types ar
 local Hud = require(UI.Hud) -- after Hud.init(send), which the battle view calls
 
 Hud.patch({ eggs = eggs, nests = nests })             -- new data in: replaces whole parts
-Hud.actions.placeEgg = function(eggUid) ... end       -- a tap out: ask your remote
+Hud.actions.toggleTeam = function(uid) ... end        -- a tap out: ask your remote
 Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 ```
 
@@ -22,15 +22,16 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | Part of the state | Requests | Area |
 |---|---|---|
 | `dragons`, `team`, `teamSize` | `levelDragon`, `toggleTeam` | Logic, from `Config/Dragons` |
+| `needsStarter` (true shows the full-screen "pick your dragon") | `chooseStarter`: answer with `needsStarter = false`; the reveal follows by itself | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear` | Logic |
-| `eggs`, `nests` | `placeEgg`, `hatchNest` | Logic. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
+| `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
 | `pets`, `petSlots`, `petEgg`, `petMerge` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
 | `player`, `wave`, `controls`, `social.online` | pause, speed, auto, ultimate | connected already |
 
-`player.starDust` follows the `StarDust` attribute. `player.essence` and `player.power` need a patch from their owner. Patch the whole `player` table.
+`player.starDust` follows the `StarDust` attribute. `player.essence` needs a patch from its owner. Squad power is added up from `dragons`. Patch the whole `player` table.
 
 ## Rules that matter
 
