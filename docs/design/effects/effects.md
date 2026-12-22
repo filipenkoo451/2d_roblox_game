@@ -7,7 +7,7 @@ Numbers and timing: `src/shared/Config/Effects.luau`. Player: `src/client/Effect
 ## Rules
 
 - **Fighters stay readable.** The background darkens behind them, and hero pictures that stay on screen are drawn behind them.
-- **Fast.** A full ultimate lasts 1.4 to 1.7 s and hits after 0.4 to 0.9 s. The fight never stops for it.
+- **Fast.** A full ultimate lasts 1.4 to 1.6 s and hits after 0.4 to 0.9 s. The fight never stops for it.
 - **Not all at once.** One full-screen ultimate every 4 s. The others play a 0.65 s short version on their target. Boss specials always play in full.
 - **Easy on the eyes.** At most two colour flashes a second, never at full strength.
 - **Phone first.** At most 40 effect pictures on screen, all reused. Pixels stay whole and square.
@@ -23,11 +23,11 @@ Numbers and timing: `src/shared/Config/Effects.luau`. Player: `src/client/Effect
 | **Light**: Judgement | Golden feather dart | Star flare with rays | A golden sun seal with turning rings and rays | Pillar of light with feathers |
 | **Shadow**: Devouring Star | Void orb with a violet rim | Black splash with violet cracks | A black hole with a bright violet disc and an eye in the dark | Clawed void hand reaching up |
 
-**Support ultimates** are drawn in white and grey and tinted with the dragon's element: `HealBloom` (a ring of rising sparkles, 4 frames) and `ShieldDome` (a dome of dragon scales).
+**Support ultimates** are drawn in white and grey and tinted with the dragon's element: `HealBloom` (a ring of rising sparkles, 4 frames) and `ShieldDome` (one giant ring of dragon scales that opens behind the squad).
 
 **World and secret boss special:** `BossSigil`, a huge burning dragon-claw seal, turns behind the boss for 0.45 s as a warning. Then the boss's element ultimate hits the squad from the right, darker and with more shaking. Elites and single-target skills use the short version.
 
-## Pictures to draw
+## Pictures
 
 | Name | Frame | Frames | How many |
 |---|---|---|---|
@@ -36,7 +36,9 @@ Numbers and timing: `src/shared/Config/Effects.luau`. Player: `src/client/Effect
 | `fx_<element>_rise.png` | 256 px | 1 | 6 |
 | `fx_<element>_hero.png` | 256 px | 1 | 6 |
 | `fx_heal_bloom.png` | 128 px | 4, in a 2 x 2 sheet (256 px) | 1 |
-| `fx_shield_dome.png` | 128 px | 1 | 1 |
+| `fx_shield_dome.png` | 256 px | 1 | 1 |
 | `fx_boss_sigil.png` | 256 px | 1 | 1 |
 
-Shots fly to the right. Rises stand on the bottom row of their frame. Same art style and pixel size as the enemies.
+All 27 were drawn with Gemini on 2026-12-22. Shots fly to the right. Rises stand on the bottom row of their frame. Same art style and pixel size as the enemies.
+
+The key in `Effects.Images` is the file name without `fx_` and underscores: `fx_fire_hero.png` is `FireHero`.

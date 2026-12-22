@@ -77,7 +77,7 @@ for _, element in Effects.Elements do
 	Effects.Images[element .. "Hero"] = { image = "", frame = 256, frames = 1 }
 end
 Effects.Images.HealBloom = { image = "", frame = 128, frames = 4 }
-Effects.Images.ShieldDome = { image = "", frame = 128, frames = 1 }
+Effects.Images.ShieldDome = { image = "", frame = 256, frames = 1 }
 Effects.Images.BossSigil = { image = "", frame = 256, frames = 1 }
 for name, id in ids do
 	Effects.Images[name].image = id
@@ -91,7 +91,7 @@ end
 Effects.FULL_GAP = 4
 Effects.MAX_SPRITES = 40 -- on screen at once; extra ones are skipped
 Effects.FLASH_GAP = 0.5 -- at most 2 colour flashes a second, for photosensitive players
-Effects.MAX_FLASH = 0.5
+Effects.MAX_FLASH = 0.3
 
 -- Basic attacks ----------------------------------------------------------------
 
@@ -110,12 +110,17 @@ local function burstOnTargets(element: Element, at: number, height: number): Lay
 	return { image = element .. "Burst", anchor = "Target", at = at, life = 0.4, height = height }
 end
 
+-- One big blast in the middle of the enemies at the moment of impact.
+local function shockwave(element: Element, at: number): Layer
+	return { image = element .. "Burst", anchor = "Ground", at = at, life = 0.45, height = 0.5, x = 0.7, y = -0.12, grow = { 0.7, 1.4 }, fadeOut = 0.12, ease = "Out" }
+end
+
 -- Fits every element: short version, played when a full one ran moments ago.
 local function short(element: Element): Recipe
 	return {
 		length = 0.65,
 		impactAt = 0.15,
-		flash = 0.2,
+		flash = 0.12,
 		shake = { 6, 0.25 },
 		layers = {
 			{ image = element .. "Rise", anchor = "Target", at = 0, life = 0.5, height = 0.3, y = 0.08, foot = true, grow = { 0.5, 1 }, fadeOut = 0.2, ease = "Out" },
@@ -131,12 +136,13 @@ local full: { [Element]: Recipe } = {
 		length = 1.5,
 		impactAt = 0.5,
 		dim = 0.55,
-		flash = 0.45,
+		flash = 0.25,
 		shake = { 16, 0.6 },
 		layers = {
-			{ image = "FireHero", anchor = "Ground", at = 0, life = 0.5, height = 0.5, x = 0.15, y = -0.85, toX = 0.68, toY = -0.12, grow = { 0.6, 1.3 }, ease = "In" },
-			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.6, x = 0.45, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" },
-			burstOnTargets("Fire", 0.5, 0.35),
+			{ image = "FireHero", anchor = "Ground", at = 0, life = 0.5, height = 0.71, x = 0.1, y = -0.8, toX = 0.72, toY = -0.2, grow = { 0.6, 1.4 }, ease = "In" },
+			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.71, x = 0.45, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" },
+			shockwave("Fire", 0.5),
+			burstOnTargets("Fire", 0.5, 0.24),
 		},
 	},
 	-- FROZEN STAR: a giant ice crystal turns above the enemies, bursts, and
@@ -145,12 +151,13 @@ local full: { [Element]: Recipe } = {
 		length = 1.6,
 		impactAt = 0.65,
 		dim = 0.5,
-		flash = 0.4,
+		flash = 0.25,
 		shake = { 12, 0.5 },
 		layers = {
-			{ image = "FrostHero", anchor = "Ground", at = 0, life = 0.65, height = 0.55, x = 0.7, y = -0.42, grow = { 0.2, 1.2 }, spin = { -90, 15 }, fadeIn = 0.1, fadeOut = 0.08, ease = "Out" },
-			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.5, x = 0.47, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
-			burstOnTargets("Frost", 0.65, 0.35),
+			{ image = "FrostHero", anchor = "Ground", at = 0, life = 0.65, height = 0.71, x = 0.7, y = -0.42, grow = { 0.2, 1.2 }, spin = { -90, 15 }, fadeIn = 0.1, fadeOut = 0.08, ease = "Out" },
+			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.71, x = 0.47, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			shockwave("Frost", 0.65),
+			burstOnTargets("Frost", 0.65, 0.24),
 		},
 	},
 	-- WORLD BLOOM: a huge flower opens behind the enemies while thorned roots
@@ -159,12 +166,13 @@ local full: { [Element]: Recipe } = {
 		length = 1.6,
 		impactAt = 0.55,
 		dim = 0.4,
-		flash = 0.3,
+		flash = 0.2,
 		shake = { 12, 0.6 },
 		layers = {
-			{ image = "NatureHero", anchor = "Ground", at = 0, life = 1.4, height = 0.75, x = 0.7, y = -0.25, grow = { 0.1, 1 }, spin = { -45, 10 }, fadeOut = 0.35, behind = true, ease = "Out" },
-			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.5, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
-			burstOnTargets("Nature", 0.55, 0.35),
+			{ image = "NatureHero", anchor = "Ground", at = 0, life = 1.4, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1 }, spin = { -45, 10 }, fadeOut = 0.35, behind = true, ease = "Out" },
+			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.71, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			shockwave("Nature", 0.55),
+			burstOnTargets("Nature", 0.55, 0.24),
 		},
 	},
 	-- SKY SERPENT: a thunder dragon made of cloud crosses the sky and bolts fall
@@ -173,12 +181,13 @@ local full: { [Element]: Recipe } = {
 		length = 1.4,
 		impactAt = 0.4,
 		dim = 0.65,
-		flash = 0.45,
+		flash = 0.25,
 		shake = { 14, 0.6 },
 		layers = {
-			{ image = "StormHero", anchor = "Ground", at = 0, life = 1.2, height = 0.55, x = 0.1, y = -0.5, toX = 0.95, fadeIn = 0.1, fadeOut = 0.3, behind = true },
-			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.75, x = 0.48, y = 0.06, foot = true, count = 7, stepX = 0.08, stepT = 0.08, fadeOut = 0.12 },
-			burstOnTargets("Storm", 0.4, 0.35),
+			{ image = "StormHero", anchor = "Ground", at = 0, life = 1.2, height = 0.95, x = 0, y = -0.4, toX = 0.9, fadeIn = 0.1, fadeOut = 0.3, behind = true },
+			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.95, x = 0.48, y = 0.06, foot = true, count = 7, stepX = 0.08, stepT = 0.08, fadeOut = 0.12 },
+			shockwave("Storm", 0.4),
+			burstOnTargets("Storm", 0.4, 0.24),
 		},
 	},
 	-- JUDGEMENT: a golden sun seal opens overhead and pillars of light come down.
@@ -186,26 +195,28 @@ local full: { [Element]: Recipe } = {
 		length = 1.6,
 		impactAt = 0.6,
 		dim = 0.35,
-		flash = 0.4,
+		flash = 0.25,
 		shake = { 10, 0.5 },
 		layers = {
-			{ image = "LightHero", anchor = "Ground", at = 0, life = 1.4, height = 0.6, x = 0.7, y = -0.48, grow = { 0.3, 1 }, spin = { -120, 30 }, fadeIn = 0.15, fadeOut = 0.3, behind = true, ease = "Out" },
-			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.8, x = 0.47, y = 0.08, foot = true, count = 5, stepX = 0.12, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 },
-			burstOnTargets("Light", 0.6, 0.35),
+			{ image = "LightHero", anchor = "Ground", at = 0, life = 1.4, height = 0.71, x = 0.7, y = -0.42, grow = { 0.3, 1 }, spin = { -120, 30 }, fadeIn = 0.15, fadeOut = 0.3, behind = true, ease = "Out" },
+			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.95, x = 0.47, y = 0.08, foot = true, count = 5, stepX = 0.12, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 },
+			shockwave("Light", 0.6),
+			burstOnTargets("Light", 0.6, 0.24),
 		},
 	},
 	-- DEVOURING STAR: a black hole opens, claws drag at the enemies, and it
 	-- collapses into the hit.
 	Shadow = {
-		length = 1.7,
+		length = 1.5,
 		impactAt = 0.9,
 		dim = 0.8,
-		flash = 0.45,
+		flash = 0.25,
 		shake = { 18, 0.6 },
 		layers = {
-			{ image = "ShadowHero", anchor = "Ground", at = 0, life = 0.9, height = 0.7, x = 0.7, y = -0.25, grow = { 0.1, 1.2 }, spin = { 0, -300 }, fadeOut = 0.06, behind = true, ease = "Out" },
-			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.5, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" },
-			burstOnTargets("Shadow", 0.9, 0.45),
+			{ image = "ShadowHero", anchor = "Ground", at = 0, life = 0.9, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1.2 }, spin = { 0, -300 }, fadeOut = 0.06, behind = true, ease = "Out" },
+			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.71, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" },
+			shockwave("Shadow", 0.9),
+			burstOnTargets("Shadow", 0.9, 0.24),
 		},
 	},
 }
@@ -222,7 +233,7 @@ Effects.Support = {
 		impactAt = 0.3,
 		flash = 0.15,
 		layers = {
-			{ image = "HealBloom", anchor = "Squad", at = 0, life = 0.8, height = 0.24, stepT = 0.08, fadeOut = 0.2 },
+			{ image = "HealBloom", anchor = "Squad", at = 0, life = 0.8, height = 0.36, y = -0.07, stepT = 0.08, fadeOut = 0.2 },
 		},
 	},
 	Shield = {
@@ -230,7 +241,8 @@ Effects.Support = {
 		impactAt = 0.25,
 		flash = 0.15,
 		layers = {
-			{ image = "ShieldDome", anchor = "Squad", at = 0, life = 0.9, height = 0.26, grow = { 0.3, 1 }, fadeOut = 0.35, ease = "Out" },
+			-- One giant ring of scales that opens behind the whole squad.
+			{ image = "ShieldDome", anchor = "Ground", at = 0, life = 0.95, height = 0.71, x = 0.295, y = -0.08, grow = { 0.3, 1 }, spin = { -30, 0 }, fadeIn = 0.1, fadeOut = 0.35, behind = true, ease = "Out" },
 		},
 	},
 } :: { [string]: Recipe }
@@ -243,7 +255,7 @@ Effects.BossSigil = {
 	anchor = "Caster",
 	at = 0,
 	life = 1.2,
-	height = 0.8,
+	height = 0.95,
 	grow = { 0.4, 1.05 },
 	spin = { 0, 60 },
 	fadeIn = 0.15,
