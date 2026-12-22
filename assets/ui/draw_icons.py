@@ -349,6 +349,14 @@ def scroll():
 
 
 @icon
+def book():
+    """The codex: a leather book with a dragon eye on the cover."""
+    i = Icon().box(5, 24, 27, 28, CREAM).box(4, 3, 27, 25, (150, 62, 150)).box(4, 3, 8, 28, (104, 40, 116)).ink()
+    i.box(24, 4, 26, 7, GOLD).box(24, 21, 26, 24, GOLD).oval(11, 8, 23, 20, GOLD).ink()
+    return i.poly([(17, 9), (20, 14), (17, 19), (14, 14)], DARK)
+
+
+@icon
 def trophy():
     i = Icon().ring(3, 5, 12, 15, 2, GOLD).ring(19, 5, 28, 15, 2, GOLD).poly([(8, 3), (23, 3), (22, 13), (18, 19), (13, 19), (9, 13)], GOLD)
     return i.box(14, 19, 17, 23, GOLD).box(9, 24, 22, 28, WOOD).poly(star_pts(15.5, 10, 4, 2), WHITE).ink()
