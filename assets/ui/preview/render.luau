@@ -47,6 +47,12 @@ local overrides = {
 		end
 	end,
 	SpriteSheets = function(sheets)
+		for name, sheet in sheets do
+			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{string.lower(name)}.png`) then
+				sheet.image = "dragon:" .. string.lower(name)
+				sheet.aura = if sheet.aura then sheet.image .. "_aura" else nil
+			end
+		end
 		for _, name in ART do
 			sheets[name] = { image = "dragon:" .. string.lower(name), size = if BIG[name] then 192 else 128 }
 			if BIG[name] or name == "Sunpetal" then
@@ -95,7 +101,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Quests", "Settings" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Codex", "Ranks", "Quests", "Settings" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -195,6 +201,11 @@ for _, device in DEVICES do
 	save(world, device, "passes")
 	app.open("Quests", "Daily")
 	save(world, device, "quests_daily")
+	app.open("Quests", "Weekly")
+	save(world, device, "quests_weekly")
+	store:patch({ eggsFull = true })
+	save(world, device, "quests_eggs_full")
+	store:patch({ eggsFull = false })
 	app.close()
 	app.showRewards("Day 7 gift!", { egg = "Epic", gems = 60 })
 	world.advance(1)
@@ -204,6 +215,17 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	app.open("Codex")
+	save(world, device, "codex")
+	app.open("Codex", 3)
+	save(world, device, "codex_new")
+	app.open("Codex", 6)
+	save(world, device, "codex_soon")
+	app.open("Ranks")
+	save(world, device, "ranks")
+	store:patch({ leaderboard = { board = "Wave1", entries = {}, mine = { value = 41 }, enabled = false } })
+	save(world, device, "ranks_down")
+	app.close()
 	local visit = store.state.worldBoss
 	app.open("WorldBoss")
 	save(world, device, "worldboss")

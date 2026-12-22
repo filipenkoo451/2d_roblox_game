@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Codex = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Codex"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
@@ -29,6 +30,30 @@ end
 
 local function odds(name: string, element: string, rarity: string, chance: number, tenth: number): Types.DragonOdds
 	return { id = name, name = name, art = name, element = element, rarity = rarity, chance = chance, tenth = tenth }
+end
+
+-- A codex with the first few of everything owned.
+local function codex(): { Types.CodexWorld }
+	local worlds = {}
+	for w = 1, 8 do
+		local dragons, gear = Codex.dragonsOf(w), Codex.gearOf(w)
+		local haveD, haveG = ({ 8, 3 })[w] or 0, ({ 7, 2 })[w] or 0
+		local rewards: { Types.CodexReward } = {}
+		for _, kind in { "dragons", "gear" } do
+			local have, total = if kind == "dragons" then haveD else haveG, if kind == "dragons" then #dragons else #gear
+			for _, tier in Codex.TIERS do
+				local need = math.ceil(total * Codex.SHARE[tier])
+				local claimed = kind == "gear" and tier == "half" and w == 1
+				table.insert(rewards, { kind = kind, tier = tier, need = need, reward = Codex.Rewards[kind][tier], ready = need > 0 and have >= need and not claimed, claimed = claimed })
+			end
+		end
+		worlds[w] = {
+			dragons = { have = haveD, total = #dragons, owned = table.move(dragons, 1, haveD, 1, {}) },
+			gear = { have = haveG, total = #gear, owned = table.move(gear, 1, haveG, 1, {}) },
+			rewards = rewards,
+		}
+	end
+	return worlds
 end
 
 function Sample.state(now: number): Types.State
@@ -143,6 +168,7 @@ function Sample.state(now: number): Types.State
 			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
+		codex = { worlds = codex() },
 		levelAll = { levels = 12, gold = 7420 },
 		tutorial = { step = 7, done = true, altarOpen = true },
 		daily = {
@@ -162,6 +188,15 @@ function Sample.state(now: number): Types.State
 				{ id = "Bosses", text = "BEAT 3 BOSSES", goal = 3, progress = 3, done = true, claimed = false, reward = { gems = 40, goldMinutes = 10 } },
 			},
 			allDone = { reward = { gems = 30, secretKeys = 1 }, claimed = false },
+			weekly = {
+				resetsAt = now + 86400 * 3 + 3600 * 5 + 720,
+				quests = {
+					{ id = "WeekKills", text = "DEFEAT 7500 ENEMIES THIS WEEK", goal = 7500, progress = 3120, done = false, claimed = false, reward = { gems = 80, goldMinutes = 30 } },
+					{ id = "WeekHatch", text = "HATCH 15 EGGS THIS WEEK", goal = 15, progress = 15, done = true, claimed = false, reward = { gems = 100, egg = "Rare" } },
+					{ id = "WeekUltimates", text = "USE 900 ULTIMATES THIS WEEK", goal = 900, progress = 900, done = true, claimed = true, reward = { gems = 80 } },
+				},
+				allDone = { reward = { gems = 150, egg = "Epic", secretKeys = 1 }, claimed = false },
+			},
 		},
 		rush = { tickets = 1, nextTicketAt = now + 3600 * 7, lineup = 3, best = 2 },
 		secret = { keys = 1, fragments = { Goldenroot = 100, Borealyx = 34 }, needed = 100 },
@@ -237,6 +272,21 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				state.dragons[i] = dragon(d.uid, d.name, d.rarity, d.element, d.role, d.level + 1, d.stars, d.gearSlots)
 				store:patch({ dragons = state.dragons })
 			end
+		end,
+		claimCodex = function(world, kind, tier)
+			for _, reward in (state.codex :: any).worlds[world].rewards do
+				if reward.kind == kind and reward.tier == tier then
+					reward.ready, reward.claimed = false, true
+				end
+			end
+			store:patch({ codex = state.codex })
+		end,
+		loadLeaderboard = function(board)
+			local entries = {}
+			for i = 1, 14 do
+				entries[i] = { rank = i, userId = i, name = "Player_" .. i, value = if board == "WorldBoss" then 9100000 // i else 51 - i }
+			end
+			store:patch({ leaderboard = { board = board, entries = entries, mine = { value = 34, rank = 17 }, enabled = true } })
 		end,
 		startWorldBoss = function()
 			local visit = table.clone(state.worldBoss :: Types.WorldBossVisit)
@@ -345,6 +395,18 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			for _, quest in daily.quests do
 				quest.claimed = quest.claimed or quest.id == id
 			end
+			store:patch({ daily = daily })
+		end,
+		claimWeeklyQuest = function(id)
+			local daily = state.daily :: any
+			for _, quest in daily.weekly.quests do
+				quest.claimed = quest.claimed or quest.id == id
+			end
+			store:patch({ daily = daily })
+		end,
+		claimWeeklyBonus = function()
+			local daily = state.daily :: any
+			daily.weekly.allDone.claimed = true
 			store:patch({ daily = daily })
 		end,
 		claimDailyBonus = function()

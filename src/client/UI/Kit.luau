@@ -20,6 +20,7 @@ local Kit = {}
 Kit.__index = Kit
 
 local C = Theme.Colors
+local BLACK = Color3.new(0, 0, 0)
 
 type Props = { [string]: any }
 export type TextOptions = { size: number?, align: string?, color: Color3?, outline: boolean?, wrap: boolean?, top: boolean? }
@@ -472,8 +473,8 @@ end
 
 -- A dragon picture that can be pointed at another dragon later. "full" fits the whole sprite in
 -- the square; "bust" zooms in on the head and chest. Epic and better dragons glow: the picture
--- itself holds the aura and the dragon sits on top of it, so both move and grow together.
-function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string) -> ())
+-- itself holds the aura (a `hidden` one is only a black shape) and the dragon sits on top of it, so both move and grow together.
+function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string, hidden: boolean?) -> ())
 	local holder = make("ImageLabel", merge({
 		Name = "Dragon",
 		BackgroundTransparency = 1,
@@ -488,7 +489,7 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 		Size = UDim2.fromScale(1, 1),
 	}, holder)
 	local pulse: Tween? = nil
-	return holder, function(art: string, element: string)
+	return holder, function(art: string, element: string, hidden: boolean?)
 		local sheet = (SpriteSheets :: any)[art]
 		local aura = if sheet then sheet.aura else nil
 		if sheet then
@@ -511,12 +512,12 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 				layer.ResampleMode = if self:px(size) >= rect then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 			end
 			image.Image = sheet.image
-			image.ImageColor3 = C.white
+			image.ImageColor3 = if hidden then BLACK else C.white
 			image.ScaleType = Enum.ScaleType.Stretch
 		else
-			self:setSprite(image, "dragon_shadow", Theme.Element[element] or C.muted)
+			self:setSprite(image, "dragon_shadow", if hidden then BLACK else Theme.Element[element] or C.muted)
 		end
-		holder.Image = aura or ""
+		holder.Image = if hidden then "" else aura or ""
 		holder.ImageTransparency = 0.2
 		-- The glow breathes where the dragon is shown big; small cards keep it still.
 		if aura and size >= 88 and not pulse then

@@ -99,11 +99,16 @@ export type Reward = { icon: string, text: string, rarity: string? }
 -- What the daily rewards are made of, as in Config/Daily. `gold` is an amount the server paid.
 export type Payout = { gems: number?, goldMinutes: number?, gold: number?, egg: string?, secretKeys: number? }
 
-export type Daily = {
-	resetsAt: number, -- when the next gift and quests come
-	login: { canClaim: boolean, day: number, claimedToday: boolean, calendar: { Payout } }, -- day: today's gift
+export type QuestPage = {
+	resetsAt: number, -- when new quests come
 	quests: { { id: string, text: string, goal: number, progress: number, done: boolean, claimed: boolean, reward: Payout } },
 	allDone: { reward: Payout, claimed: boolean }, -- once every quest is claimed
+}
+
+-- Today's quests and gift (both change at `resetsAt`), and this week's quests.
+export type Daily = QuestPage & {
+	login: { canClaim: boolean, day: number, claimedToday: boolean, calendar: { Payout } }, -- day: today's gift
+	weekly: QuestPage?, -- nil hides them
 }
 
 export type State = {
@@ -119,6 +124,7 @@ export type State = {
 	gear: { Gear },
 	gearUnlock: { string }, -- rarity a dragon needs for slot 1, 2, 3...
 	eggs: { Egg },
+	eggsFull: boolean?, -- no room for one more: rewards with an egg say why they wait
 	nests: { Nest },
 	autoNest: boolean, -- Auto-Hatch pass: eggs go into free nests by themselves
 	summon: {
@@ -151,8 +157,29 @@ export type State = {
 	tutorial: { step: number, id: string?, hint: string?, done: boolean, altarOpen: boolean }?,
 	-- What one tap on "level up all" would do for the squad with the Gold there is now; nil hides it.
 	levelAll: { levels: number, gold: number }?,
+	codex: { worlds: { CodexWorld } }?, -- nil hides the codex
+	leaderboard: Leaderboard?, -- the board asked for last
 	needsStarter: boolean, -- true until the player has picked their first dragon
-	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests
+	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests, Codex, Ranks
+}
+
+-- One world of the codex: what was ever owned, and the rewards for half and all of it.
+export type CodexPart = { have: number, total: number, owned: { string } } -- dragon ids, or "<gear set>:<slot>"
+export type CodexReward = {
+	kind: string, -- "dragons" or "gear"
+	tier: string, -- "half" or "full"
+	need: number,
+	reward: { gems: number, egg: string?, gear: string? },
+	ready: boolean,
+	claimed: boolean,
+}
+export type CodexWorld = { dragons: CodexPart, gear: CodexPart, rewards: { CodexReward } }
+
+export type Leaderboard = {
+	board: string, -- "Wave1" to "Wave8" or "WorldBoss"
+	entries: { { rank: number, userId: number, name: string, value: number } },
+	mine: { value: number, rank: number? }?,
+	enabled: boolean?, -- false: the boards can't be read right now
 }
 
 -- The server world boss. Times are on the UI's clock.
@@ -184,6 +211,8 @@ export type Actions = {
 	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
 	startWorldBoss: (() -> ())?,
+	claimCodex: ((world: number, kind: string, tier: string) -> ())?,
+	loadLeaderboard: ((board: string) -> ())?, -- answers by patching `leaderboard`
 	levelAll: (() -> ())?, -- the squad, for as long as the Gold lasts
 	toggleTeam: ((uid: string) -> ())?,
 	equipGear: ((dragon: string, gear: string) -> ())?,
@@ -200,6 +229,8 @@ export type Actions = {
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,
 	claimQuest: ((id: string) -> ())?,
+	claimWeeklyQuest: ((id: string) -> ())?,
+	claimWeeklyBonus: (() -> ())?,
 	claimDailyBonus: (() -> ())?,
 	setVolumes: ((music: number, effects: number) -> ())?, -- 0 to 1, a moment after the last change
 	setAmbient: ((on: boolean) -> ())?, -- save it; the settings window has switched the world already
