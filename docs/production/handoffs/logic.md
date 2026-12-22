@@ -75,7 +75,7 @@ The squad changes take effect at the next wave.
 	now = os.time(), -- the server clock (nests use it)
 	dragons = { [uid] = { id, rarity, stars, level, levelCost, maxLevel, stage, gear = { [slot] = gearUid } } }, -- id is the key in Config/Dragons and SpriteSheets
 	levelCap = 12, -- the player level: no dragon passes it
-	levelAll = { levels = 6, gold = 950 }, -- what one Level-all tap buys for the squad now; nil hides the button
+	levelAll = { levels = 6, gold = 950 }, -- what one Level-all tap buys for the squad now; { levels = 0, gold = 0 } = nothing to buy (never nil, BUG-039)
 	team = { uid, ... }, -- front to back
 	eggs = { [uid] = { rarity, source, gotAt } }, -- the dragon inside stays secret
 	nests = { { eggUid, startedAt, readyAt } or { empty = true }, ... }, -- one per unlocked nest
@@ -90,6 +90,7 @@ The squad changes take effect at the next wave.
 - **Duplicates.** A duplicate adds a star, up to 5. After that it turns into Essence.
 - **Dragon levels (design doc 4.4).** The squad's XP level is the player level; it only raises the cap. Each dragon has its own `level`, bought with Gold: `CombatConfig.dragonLevelCost(level)` = `ceil(levelCost(Enemy.baseGold x DragonLevels.goldShare, level) / 4)`, with `goldShare = 0.4`. A dragon stops at the lower of the player level and its star cap `dragonMaxLevel(stars)` = 150 + 50 a star (400 at 5 stars). New dragons start at level 1; dragons in saves from before start at the player level. Evolution stages follow the dragon's own level. The server checks the cost and both caps. After a purchase the fight refreshes the squad's stats at once and sends `CombatEvent` `DragonLevel { changes = { { uid, from, to } }, team }`, plus `Evolved { uid, stage, size, level }` when a stage changes.
 - **Eggs** are stored up to 40. Past that, drops are skipped.
+- **Tutorial step `LevelUp`** (`Tap TEAM and level up your dragons with Gold!`) sits between `FirstGear` and `MiniBoss`. It opens as soon as a first level is affordable, even if earlier steps are still open, and closes on any `LevelDragon` or `LevelAll`. It is skipped for anyone who already bought a level. Old saves move over (`counters.tutorialVersion = 2`): finished players stay finished, and anyone before the wave 10 gift who never bought a level lands on it.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
 - **Egg skips** go through monetization (`QuoteHatchSkip` / `SkipHatch`). `egg uid` is the same id.
 
@@ -98,7 +99,7 @@ The squad changes take effect at the next wave.
 This controller turns every `State` push into `Hud.patch` parts with the shapes in `src/client/UI/Types.luau`:
 
 - `dragons`: every owned dragon as `Types.Dragon`. `art` is the dragon id. `level` is the dragon's own level, and HP and power come from it and the stars. `levelCost` is the Gold for the next level, `maxLevel` the cap from stars (the screen also compares with `player.level`).
-- `levelAll`: `{ levels, gold }` for the Level-all button, or nil to hide it.
+- `levelAll`: `{ levels, gold }` for the Level-all button; `levels = 0` means nothing to buy.
 - `team`: the squad uids, front to back. `teamSize = 4`.
 - `eggs`: eggs waiting for a nest. `nests`: 4 entries, either locked (`unlockText`), empty, or holding an egg. `readyAt` is already converted to `workspace:GetServerTimeNow()` time.
 
