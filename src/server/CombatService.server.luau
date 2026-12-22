@@ -93,6 +93,9 @@ local function memberStats(data, uid: string, id: string)
 		critMultiplier = Config.CRIT_MULTIPLIER + gear.CritDamage,
 		energyGain = 1 + gear.Energy,
 		defense = math.min(MAX_DEFENSE, gear.Defense),
+		bossDamage = gear.BossDamage or 0,
+		bossGuard = math.min(MAX_DEFENSE, gear.BossGuard or 0),
+		actives = GearService.activesFor(data, uid),
 	}
 end
 
@@ -104,14 +107,25 @@ local function applyStats(d, s)
 	d.critMultiplier = s.critMultiplier
 	d.energyGain = s.energyGain
 	d.defense = s.defense
+	d.bossDamage = s.bossDamage
+	d.bossGuard = s.bossGuard
+	-- Gear attack timers live in d.gearReady (kept across waves and level-ups).
+	d.gearReady = d.gearReady or {}
+	for _, active in s.actives do
+		local key = active.slot
+		d.gearReady[key] = d.gearReady[key] or ((d.now or 0) + active.cooldown)
+		active.readyAt = d.gearReady[key]
+	end
+	d.actives = s.actives
 end
 
 -- Fresh HP each wave from the saved squad; energy carries over between waves.
 local function buildTeam(state)
 	local data = state.data
-	local energyByUid = {}
+	local energyByUid, gearReadyByUid = {}, {}
 	for _, d in state.team or {} do
 		energyByUid[d.uid] = d.energy
+		gearReadyByUid[d.uid] = d.gearReady
 	end
 	local team = {}
 	for i, member in Roster.squad(data) do
@@ -123,6 +137,8 @@ local function buildTeam(state)
 			shield = 0,
 			shieldUntil = 0,
 			nextAttack = state.time + 0.3 + i * 0.15,
+			now = state.time, -- used once, to start gear attack timers
+			gearReady = gearReadyByUid[member.uid],
 		}
 		applyStats(d, memberStats(data, member.uid, member.id))
 		d.hp = d.maxHp
@@ -226,7 +242,8 @@ end
 -- Damage a dragon deals to an enemy, with the element wheel (design doc 4.2).
 local function hitEnemy(dragon, enemy, multiplier: number): (number, boolean, number)
 	local element = Dragons.elementMultiplier(dragon.def.element, enemy.info.element)
-	local damage, crit = rollWith(dragon.power * element, multiplier, dragon.critChance, dragon.critMultiplier)
+	local vsBoss = if enemy.info.tier then 1 + (dragon.bossDamage or 0) else 1
+	local damage, crit = rollWith(dragon.power * element * vsBoss, multiplier, dragon.critChance, dragon.critMultiplier)
 	enemy.hp = math.max(0, enemy.hp - damage)
 	return damage, crit, element
 end
@@ -329,6 +346,62 @@ local function useUltimate(player: Player, state, index: number): boolean
 	return true
 end
 
+-- A gear attack (Legendary gear and up, design doc 5.4): its own timer, its own banner.
+local function useGearSkill(player: Player, state, index: number, active): boolean
+	local dragon = state.team[index]
+	local enemiesUp = targetable(state)
+	if dragon.hp <= 0 or #enemiesUp == 0 then
+		return false
+	end
+	local hits, shields = {}, nil
+	if active.target == "Shield" then
+		shields = {}
+		for i, member in state.team do
+			if member.hp > 0 then
+				member.shield = math.max(member.shield, math.floor(member.maxHp * active.multiplier))
+				member.shieldUntil = state.time + Config.SHIELD_SECONDS
+			end
+			shields[i] = member.shield
+		end
+	else
+		for _ = 1, active.hits or 1 do
+			local up = targetable(state)
+			if #up == 0 then
+				break
+			end
+			local targets = if active.target == "Single" then { up[1] } else up
+			for _, enemy in targets do
+				local damage, crit, element = hitEnemy(dragon, enemy, active.multiplier)
+				table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp, element = element })
+			end
+		end
+	end
+	local energy = nil
+	if active.energy then
+		energy = {}
+		for i, member in state.team do
+			if member.hp > 0 then
+				member.energy = math.min(Config.ENERGY_MAX, member.energy + active.energy)
+			end
+			energy[i] = member.energy
+		end
+	end
+	remote:FireClient(player, "GearSkill", {
+		dragon = index,
+		name = active.name,
+		target = active.target,
+		slot = active.slot,
+		rarity = active.rarity,
+		hits = hits,
+		shields = shields,
+		energy = energy,
+	})
+	for _, enemy in state.enemies do
+		checkKill(player, state, enemy)
+	end
+	return true
+end
+
 local function aliveSlots(state): { number }
 	local list = {}
 	for i, d in state.team do
@@ -356,8 +429,11 @@ local function pickTargets(state, rule: string): { number }
 end
 
 -- Hurts one dragon; a shield soaks damage first. Returns (hit, blocked by shield).
-local function hurtDragon(state, slot: number, damage: number): (number, number)
+local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean?): (number, number)
 	local d = state.team[slot]
+	if fromBoss then
+		damage = math.floor(damage * (1 - (d.bossGuard or 0)))
+	end
 	damage = math.max(1, damage)
 	local soaked = 0
 	if d.shield > 0 and state.time < d.shieldUntil then
@@ -417,7 +493,7 @@ local function enemyActs(player: Player, state, enemy, now: number)
 			enemy.skillReady[s] = now + cooldown
 			local struck = {}
 			for _, slot in pickTargets(state, skill.target) do
-				local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit * skill.multiplier))
+				local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit * skill.multiplier), true)
 				local d = state.team[slot]
 				table.insert(struck, { dragon = slot, damage = dealt, blocked = blocked, hp = d.hp, maxHp = d.maxHp, shield = d.shield, energy = d.energy })
 			end
@@ -429,7 +505,7 @@ local function enemyActs(player: Player, state, enemy, now: number)
 	if now + EPSILON >= enemy.nextAttack then
 		enemy.nextAttack = nextDue(enemy.nextAttack, enemyAttackInterval(enemy), now)
 		for _, slot in pickTargets(state, enemy.info.target) do
-			local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit))
+			local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit), enemy.info.tier ~= nil)
 			local d = state.team[slot]
 			remote:FireClient(player, "DragonHit", {
 				dragon = slot,
@@ -463,6 +539,7 @@ local function waveCleared(player: Player, state, now: number)
 		data.worldsOpened = world + 1
 		data.world = world + 1
 		data.wave = 1
+		task.defer(Roster.push, player) -- the world map and HUD show the new world
 	elseif state.farmUntilLevel and data.level < state.farmUntilLevel then
 		-- After a loss, farm the last cleared wave until the next level-up, then retry
 		-- (instead of fainting on the same wave again and again).
@@ -505,6 +582,24 @@ local function step(player: Player, state)
 				state.pendingUltimates[i] = nil
 			elseif useUltimate(player, state, i) then
 				state.pendingUltimates[i] = nil
+			end
+		end
+	end
+
+	-- Gear attacks on their own timers (one per step, so banners don't pile up).
+	local fired = false
+	for i, d in state.team do
+		if fired then
+			break
+		end
+		for _, active in d.actives or {} do
+			if d.hp > 0 and now + EPSILON >= active.readyAt then
+				if useGearSkill(player, state, i, active) then
+					active.readyAt = now + active.cooldown
+					d.gearReady[active.slot] = active.readyAt
+					fired = true
+					break
+				end
 			end
 		end
 	end

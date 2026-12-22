@@ -172,6 +172,10 @@ function Roster.snapshot(player: Player): any
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
 		canChooseStarter = Roster.canChooseStarter(data),
+		world = data.world or 1,
+		worldsOpened = data.worldsOpened or 1,
+		wave = data.wave,
+		bestByWorld = table.clone(data.bestByWorld or {}),
 	}
 end
 
@@ -209,6 +213,29 @@ function Roster.chooseStarter(player: Player, dragonId: any): boolean
 		task.spawn(fn, player)
 	end
 	return true
+end
+
+-- Travel to an opened world (the world map). Starts it from wave 1, and the current
+-- fight restarts there at once.
+function Roster.travel(player: Player, world: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(world) ~= "number" or world ~= math.floor(world) then
+		return false, "BadRequest"
+	end
+	if world < 1 or world > (data.worldsOpened or 1) then
+		return false, "Locked"
+	end
+	if world == (data.world or 1) then
+		return true, nil
+	end
+	data.world = world
+	data.wave = 1
+	data.bestByWorld[tostring(world)] = math.max(data.bestByWorld[tostring(world)] or 0, 1)
+	Roster.push(player)
+	for _, fn in starterListeners do
+		task.spawn(fn, player)
+	end
+	return true, nil
 end
 
 -- Squad order, front to back. 1 to 4 owned, different dragons.

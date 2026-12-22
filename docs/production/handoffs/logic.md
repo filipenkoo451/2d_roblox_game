@@ -49,6 +49,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 | `GetState` | none | `state` (below), or `Loading` until the save holds its starter (ask again) |
 | `ChooseStarter` | `{ dragonId = "Ember" \| "Frostnip" \| "Sproutwing" }` | ok, or `NotAllowed` |
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
+| `Travel` | `{ world }`, any world up to `worldsOpened` | ok, or `Locked`. The squad starts that world at wave 1, and the fight restarts at once (`WaveRestart`) |
 | `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
 
 **Starter.** A new player gets Ember the moment their save loads, so the first fight can start. While `state.canChooseStarter` is true (world 1, best wave 3 or lower, no choice made yet), `ChooseStarter` turns that dragon into the chosen starter once, and the current wave restarts with it (`CombatEvent` `WaveRestart`). The starter screen should open when `canChooseStarter` is true.
@@ -75,6 +76,7 @@ The squad changes take effect at the next wave.
 	nests = { { eggUid, startedAt, readyAt } or { empty = true }, ... }, -- one per unlocked nest
 	essence = 0,
 	canChooseStarter = true,
+	world = 1, worldsOpened = 1, wave = 1, bestByWorld = { ["1"] = 7 },
 }
 ```
 
@@ -121,7 +123,9 @@ Requests (`CollectionRequest`):
 
 `State` adds `gear = { [uid] = { slot, rarity, level, maxLevel, charm?, main = { [stat] = value }, bonuses = { { stat, value } }, stats, wornBy, upgradeGold, upgradeEssence, salvage } }` and `gearEssence`. Pushes: `GearDropped { uid, slot, rarity, source }`.
 
-`Controllers/Collection` patches `gear` as `Types.Gear`: `stat` and `bonuses` are ready text, like "+12% HEALTH". `player.essence` is the Gear Essence. It also fills `equipGear`, `unequipGear`, `upgradeGear` and `salvageGear`. Fusing has no button yet. Gear abilities (Epic passives, Legendary attacks) are the next step.
+`Controllers/Collection` patches `gear` as `Types.Gear`: `stat` and `bonuses` are ready text, like "+12% HEALTH". `player.essence` is the Gear Essence. It also fills `equipGear`, `unequipGear`, `upgradeGear` and `salvageGear`. It also fills `fuseGear(uids)` and `travel(worldId)`, and adds `upgradeEssence`, `ability` and `abilityText` to each gear card.
+
+**Gear abilities** (`Gear.Abilities`, design doc 5.4). They work only when the gear isn't rarer than its dragon. From Epic, each slot has a passive: a stat, `BossDamage` or `BossGuard`. From Legendary, each slot also has a timed attack: `Single`, `AOE` (with `hits` and `energy`) or `Shield`. Mythic is x1.5 and Secret x2.2. Attack timers keep running across waves. A gear attack sends `CombatEvent` `GearSkill { dragon, name, target, slot, rarity, hits, shields?, energy? }`, and the battle view plays it like an ultimate. In `State`, each gear piece adds `passive`, `active` and `abilityLocked`.
 
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
