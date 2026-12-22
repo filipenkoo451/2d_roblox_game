@@ -95,10 +95,10 @@ CombatConfig.Offline = {
 -- Pacing curve (copied from docs/design/monetization/progression-curve.luau).
 local Curve = {
 	WAVES_PER_WORLD = 50,
-	WORLD_HOURS = { 5, 5, 11, 42, 66, 66, 66, 64 }, -- with gear and pets (monetization pacing, 2026-12-22)
+	WORLD_HOURS = { 5, 5, 15, 60, 84, 74, 70, 64 }, -- final pacing with Gold levels (2026-12-22)
 	IN_WORLD_GROWTH = 1.06,
 	OTHER_POWER_AT_END = 50, -- rarity, stars, gear and pets together at wave 400
-	KILLS_PER_HOUR = 1450,
+	KILLS_PER_HOUR = 2000,
 	HEAD_START = 13, -- waves the early squad clears without levels
 	HEAD_START_LEVELS = 40, -- the head start fades in over these levels
 }
@@ -232,14 +232,25 @@ end
 CombatConfig.DragonLevels = {
 	goldShare = 0.4,
 	split = 4,
-	-- Caps rise with stars (design doc 4.4): 150 with no stars, +50 a star, 400 at 5.
-	capBase = 150,
+	-- Caps start by rarity and rise with stars (design doc 4.4), so the best new dragons
+	-- can follow the player far: the base for 0 stars, +50 a star.
+	capByRarity = {
+		Common = 150,
+		Uncommon = 150,
+		Rare = 200,
+		Epic = 250,
+		Legendary = 300,
+		Mythic = 350,
+		Secret = 400,
+	} :: { [string]: number },
 	capPerStar = 50,
 }
--- The highest level a dragon with this many stars can reach (the player level caps it too).
-function CombatConfig.dragonMaxLevel(stars: number): number
+-- The highest level a dragon of this rarity with this many stars can reach (the player
+-- level caps it too).
+function CombatConfig.dragonMaxLevel(stars: number, rarity: string?): number
 	local d = CombatConfig.DragonLevels
-	return d.capBase + d.capPerStar * math.max(0, stars or 0)
+	local base = d.capByRarity[rarity or "Common"] or d.capByRarity.Common
+	return base + d.capPerStar * math.max(0, stars or 0)
 end
 function CombatConfig.dragonLevelCost(level: number): number
 	local d = CombatConfig.DragonLevels

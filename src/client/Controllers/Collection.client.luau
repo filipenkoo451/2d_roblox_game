@@ -76,7 +76,7 @@ local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
 		element = if def then def.element else "Fire",
 		role = if def then def.role else "Striker",
 		level = level,
-		maxLevel = dragon.maxLevel or cap, -- the cap from stars; the screen also compares with player.level
+		maxLevel = dragon.maxLevel or cap, -- the cap from rarity and stars; the screen also compares with player.level
 		stars = dragon.stars,
 		hp = stats.maxHp,
 		power = math.floor(stats.power),
