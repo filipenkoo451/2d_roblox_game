@@ -16,6 +16,7 @@ local Config = require(Shared:WaitForChild("CombatConfig"))
 local ConfigFolder = Shared:WaitForChild("Config")
 local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
+local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
 local DataService = require(script.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
 local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
@@ -316,6 +317,14 @@ local function checkKill(player: Player, state, enemy)
 			table.insert(drops, { kind = "fragments", dragonId = enemy.kind, count = count })
 		end
 	end
+	if state.special and state.special.kind == "rush" then
+		-- Boss Rush rewards, shown on the results screen.
+		local rewards = state.special.rewards
+		rewards.gold += gold
+		for _, drop in drops do
+			table.insert(rewards.drops, drop)
+		end
+	end
 	publishStats(player, state)
 	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold, drops = drops })
 end
@@ -553,7 +562,75 @@ local function endRush(player: Player, state, beaten: number)
 	state.special = nil
 	local data = state.data
 	data.counters.rushBest = math.max(data.counters.rushBest or 0, beaten)
-	remote:FireClient(player, "RushEnd", { beaten = beaten, total = #special.list, best = data.counters.rushBest })
+	remote:FireClient(player, "RushEnd", {
+		beaten = beaten,
+		total = #special.list,
+		best = data.counters.rushBest,
+		rewards = special.rewards,
+	})
+	Roster.push(player)
+end
+
+-- Today's date (UTC), for the daily Boss Rush ticket.
+local function today(): string
+	return os.date("!%Y-%m-%d") :: string
+end
+
+-- The world bosses already beaten, in Boss Rush order.
+local function rushLineup(data): { string }
+	local list = {}
+	for _, id in Bosses.RushOrder do
+		local boss = Bosses.List[id]
+		if boss and boss.world < (data.worldsOpened or 1) then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
+local function rushTickets(data): number
+	if data.counters.rushDay == today() then
+		return math.max(0, Config.BossRush.ticketsPerDay - (data.counters.rushUsed or 0))
+	end
+	return Config.BossRush.ticketsPerDay
+end
+
+-- Starts a Boss Rush run now (one ticket per day).
+local function startBossRush(player: Player, state)
+	local data = state.data
+	if state.special or state.paused then
+		return
+	end
+	local lineup = rushLineup(data)
+	if #lineup == 0 or rushTickets(data) < 1 then
+		return
+	end
+	if data.counters.rushDay ~= today() then
+		data.counters.rushDay = today()
+		data.counters.rushUsed = 0
+	end
+	data.counters.rushUsed = (data.counters.rushUsed or 0) + 1
+	state.special = { kind = "rush", list = lineup, index = 1, rewards = { gold = 0, drops = {} } }
+	state.restUntil = state.time -- the current wave ends; the first boss walks in now
+	remote:FireClient(player, "WaveRestart", { wave = data.wave })
+	Roster.push(player)
+end
+
+-- A Secret Key calls a world's secret boss at once (keys come from daily quests).
+local function useSecretKey(player: Player, state, bossId: any)
+	local data = state.data
+	local boss = type(bossId) == "string" and Bosses.List[bossId]
+	if not boss or boss.tier ~= "Secret" or boss.world > (data.worldsOpened or 1) then
+		return
+	end
+	if state.special or (data.counters.secretKeys or 0) < 1 then
+		return
+	end
+	data.counters.secretKeys -= 1
+	state.special = { kind = "secret", bossId = bossId }
+	state.restUntil = state.time
+	remote:FireClient(player, "WaveRestart", { wave = data.wave })
+	Roster.push(player)
 end
 
 -- A special fight (Secret Boss or Boss Rush) was won.
@@ -796,6 +873,9 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 		end
 	elseif kind == "StartBossRush" then
 		startBossRush(player, state)
+		return
+	elseif kind == "UseSecretKey" then
+		useSecretKey(player, state, value)
 		return
 	elseif kind == "SetPaused" then
 		if typeof(value) == "boolean" then

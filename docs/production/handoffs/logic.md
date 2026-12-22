@@ -145,6 +145,14 @@ Requests (`CollectionRequest`):
 `State` adds `pets = { pets = { [petId] = { count, golden, equipped } }, petTeam, petSlots, petEggCost }`. Push: `PetHatched`.
 
 `Controllers/Collection` patches `pets` (`uid` is the pet id, `buff` comes from `Pets.buffText`, and `icon` is an atlas name until `Pets.SHEET` is filled in), plus `petSlots`, `petEgg = { cost, odds = Pets.odds() }` and `petMerge`. It fills `buyPetEgg`, `togglePet` and `mergePet`.
+## Bosses: secret bosses and Boss Rush (`CombatService`, `Roster`)
+
+- **Secret boss:** after any normal wave of 40 or more, `Waves.SECRET_CHANCE` % that the world's secret boss (`Bosses.forWorld(world, "Secret")`) comes next. A Secret Key (`data.counters.secretKeys`, from daily quests later) calls it at once: `CombatEvent` `UseSecretKey(bossId)`, for an opened world. Losing costs nothing.
+- **Fragments:** a win drops `Waves.BossDrops.Secret.fragments` of the Secret dragon with the boss's name, kept in `data.counters.fragments`. 100 (`CombatConfig.FRAGMENTS_TO_HATCH`) hatch it with `CollectionRequest` `HatchFragments { dragonId }`, as an instant egg.
+- **Boss Rush:** `CombatEvent` `StartBossRush`. One ticket per UTC day (`CombatConfig.BossRush.ticketsPerDay`). It fights the world bosses already beaten, in `Bosses.RushOrder`, each at its own world's wave 50, back to back. It ends at the first loss or after the last boss. The normal waves carry on afterwards. The best run is `data.counters.rushBest`.
+- **Events:** `WaveStart` carries `mode = "rush" | "secret"`, `rushStage` and `rushTotal`. Other events: `SecretBossAppears { bossId, name }`, `SecretBossBeaten`, `SecretBossEscaped`, `RushEnd { beaten, total, best, rewards = { gold, drops } }`. `EnemyDied.drops` can hold `{ kind = "fragments", dragonId, count }`. Push: `Fragments { dragonId, have, need }`.
+- `State` adds `rush = { tickets, nextTicketAt?, lineup, best }` and `secret = { keys, fragments, needed }`.
+- **HUD** (`Controllers/Collection`): patches `rush` (with `stage` during a run, and `nextTicketAt` on the UI clock) and `secret`. It fills `startRush`, `useSecretKey` and `hatchFragments`, and calls `Hud.app().showRush(beaten, total, rewards)` on `RushEnd`.
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

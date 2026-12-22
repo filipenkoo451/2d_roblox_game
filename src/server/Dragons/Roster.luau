@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
+local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 
 local Roster = {}
@@ -174,6 +175,12 @@ function Roster.snapshot(player: Player): any
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
 		pets = PetService.snapshot(data),
+		rush = Roster.rushInfo(data),
+		secret = {
+			keys = data.counters.secretKeys or 0,
+			fragments = table.clone(data.counters.fragments or {}),
+			needed = CombatConfig.FRAGMENTS_TO_HATCH,
+		},
 		canChooseStarter = Roster.canChooseStarter(data),
 		world = data.world or 1,
 		worldsOpened = data.worldsOpened or 1,
@@ -503,6 +510,59 @@ function Roster.eggRarity(player: Player, uid: string): string?
 	local data = deps.getData(player)
 	local egg = data and data.eggs[uid]
 	return egg and egg.rarity
+end
+
+-- Secret dragon fragments (design doc 8.2): collected from secret bosses, and 100 of
+-- them hatch that Secret dragon when the player chooses (HatchFragments).
+function Roster.addFragments(player: Player, dragonId: string, count: number)
+	local data = deps.getData(player)
+	if not data then
+		return
+	end
+	data.counters.fragments = data.counters.fragments or {}
+	local have = (data.counters.fragments[dragonId] or 0) + count
+	data.counters.fragments[dragonId] = have
+	deps.notify(player, "Fragments", { dragonId = dragonId, have = have, need = CombatConfig.FRAGMENTS_TO_HATCH })
+	Roster.push(player)
+end
+
+function Roster.hatchFragments(player: Player, dragonId: any): (boolean, string?)
+	local data = deps.getData(player)
+	local fragments = data and data.counters.fragments
+	if not fragments or type(dragonId) ~= "string" or not Dragons.List[dragonId] then
+		return false, "BadRequest"
+	end
+	if (fragments[dragonId] or 0) < CombatConfig.FRAGMENTS_TO_HATCH then
+		return false, "NotEnough"
+	end
+	fragments[dragonId] -= CombatConfig.FRAGMENTS_TO_HATCH
+	local egg = Roster.giveEgg(player, Dragons.List[dragonId].rarity, 1, "Fragments", dragonId, true)
+	if not egg then
+		fragments[dragonId] += CombatConfig.FRAGMENTS_TO_HATCH
+		return false, "Full"
+	end
+	return true, nil
+end
+
+-- Boss Rush info for the screen: tickets left today, the lineup and the best run.
+function Roster.rushInfo(data): any
+	local lineup = {}
+	for _, id in Bosses.RushOrder do
+		local boss = Bosses.List[id]
+		if boss and boss.world < (data.worldsOpened or 1) then
+			table.insert(lineup, id)
+		end
+	end
+	local today = os.date("!%Y-%m-%d")
+	local used = if data.counters.rushDay == today then data.counters.rushUsed or 0 else 0
+	local tickets = math.max(0, CombatConfig.BossRush.ticketsPerDay - used)
+	local now = os.time()
+	return {
+		tickets = tickets,
+		nextTicketAt = if tickets == 0 then now - now % 86400 + 86400 else nil,
+		lineup = lineup,
+		best = data.counters.rushBest or 0,
+	}
 end
 
 -- Rolls the egg drops of one kill. Bosses use Waves.BossDrops.

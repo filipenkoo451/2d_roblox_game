@@ -43,6 +43,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err = PetService.merge(player, type(payload) == "table" and payload.petId)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
+	HatchFragments = function(player, payload)
+		local ok, err = Roster.hatchFragments(player, type(payload) == "table" and payload.dragonId)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
 	Travel = function(player, payload)
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
 		return if ok then { ok = true } else { ok = false, error = err }
