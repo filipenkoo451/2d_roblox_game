@@ -8,7 +8,7 @@ New config: `src/shared/Config/Enemies.luau`, `Bosses.luau`, `Waves.luau`. Pleas
 2. **Stats:** `Enemies.statsOf(id)` and `Bosses.statsOf(id)` give `hp`, `damage` and `reward`. They multiply the per-wave curve exactly as `CombatConfig.Enemies[kind]` does today. `attackInterval` and `walkTime` are now per enemy, not global.
 3. **The curve:** health keeps growing across worlds (design doc 17.2), so feed the curve `(world - 1) * 50 + wave`. `mobsFor` and `bossFor` take the wave inside the world.
 4. **New behaviour, in this order:** `target` (casters hit the rear-most dragon), boss `skills` with a banner, `enrageBelow`, `timeLimit`, then `effect`. Everything still works if a field is ignored for now.
-5. **Drops:** roll `Waves.eggChance(world)` and `Waves.gearChance(world)` per kill (they replace `EGG_CHANCE` and `GEAR_CHANCE`, which go once nothing uses them), then `Waves.pickRarity(world, math.random())`. For bosses, roll `Waves.BossDrops[tier]` with its minimum rarity. The Codex must show both chances for the player's world and `Waves.oddsFor`, so the odds on screen are the ones rolled.
+5. **Drops:** roll `Waves.eggChance(world)` and `Waves.gearChance(world)` per kill, then `Waves.pickRarity(world, math.random())`. For bosses, roll `Waves.BossDrops[tier]` with its minimum rarity. The Codex must show both chances for the player's world and `Waves.oddsFor`, so the odds on screen are the ones rolled.
 6. **Sprites:** the `sprite` field is the file name. Mobs are 128 px, the same scale as the dragons. Every boss is 256 px. All face left. Read `Enemies.FRAME_SIZE` and `Bosses.statsOf(id).frameSize`. `flying` ones need a hover offset.
 7. **Balance check (rough simulation, not Studio):** with player levels only, the current 4 dragons beat the bosses at waves 10, 15, 20 and 30, slow down hard around wave 30 to 40, and can't beat the world 1 boss. With gear and Gold levels adding about 2x power every 12 waves, they reach and beat it without a single loss. So world 1 needs something in between, and the first 15 waves take only about 2 minutes, which is much faster than the plan's 20.
 
@@ -34,6 +34,15 @@ New config: `src/shared/Config/Enemies.luau`, `Bosses.luau`, `Waves.luau`. Pleas
 7. **Mob attacks (`DragonHit`):** `effects:burst(mobElement, dragonCentre)`. Casters look best with `effects:shot`.
 
 The recipes scale with game speed. Only one full-screen ultimate plays every 4 seconds (`Effects.FULL_GAP`), and the ones in between get a short version, because a full squad fires about every 1.5 seconds.
+
+## To Logic and GUI: world mechanics and line-ups
+
+Everything here already plays through the existing fight code. What is left to add:
+
+1. **GUI, optional:** `Waves.Mechanics[world]` has a `name` and a one-line `hint` for the world map and the first visit to a world.
+2. **Logic, optional:** send `Waves.lineupName(world, wave)` in `WaveStart` so the wave banner can say "WAVE 27: Shield Wall". It is nil on boss waves and in a world's first ten waves.
+3. **Logic:** keep reading mob numbers through `Enemies.statsOf(id)`. Some mobs now differ from their role row (`change` on the mob).
+4. **Boss skills** now set `start` and `windUp`. Both need the enemy effects branch (PR 65). Without it, bosses use the plain cooldowns.
 
 ## To Testing
 
