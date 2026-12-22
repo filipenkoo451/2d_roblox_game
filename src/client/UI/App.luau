@@ -19,6 +19,7 @@ local Reveal = require(UI:WaitForChild("Reveal"))
 local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
+local SoundPlayer = require(UI.Parent:WaitForChild("SoundPlayer"))
 
 local ScreenFolder = UI:WaitForChild("Screens")
 local SCREENS: { [string]: Context.Screen } = {
@@ -31,11 +32,28 @@ local SCREENS: { [string]: Context.Screen } = {
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
 	Summon = require(ScreenFolder:WaitForChild("Summon")),
+	Settings = require(ScreenFolder:WaitForChild("Settings")),
 }
 
 local WINDOW = Vector2.new(Context.WIDTH + 16, Context.HEIGHT + 36)
 local SIDEBAR = 48
 local REVEAL_FROM = 5 -- Legendary
+-- Buttons are off when a request can't work, so these sound right away.
+local ACTION_SOUNDS = {
+	equipGear = "Equip",
+	unequipGear = "Equip",
+	togglePet = "Equip",
+	toggleTeam = "Equip",
+	placeEgg = "EggWobble",
+	upgradeGear = "Upgrade",
+	levelDragon = "Upgrade",
+	fuseGear = "Merge",
+	mergePet = "Merge",
+	salvageGear = "Buy",
+	claimQuest = "Buy",
+	claimDailyBonus = "Buy",
+	claimLogin = "Buy",
+} :: { [string]: string }
 local EFFECTS = { "Stun", "Slow", "Weaken", "Burn" } -- in the order the cards show them
 local GIFT_FROM_LEVEL = 3
 local EARLY_STEPS = { Starter = true, Fight = true, FirstEgg = true, FirstGear = true } :: { [string]: boolean }
@@ -156,9 +174,17 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			act = function(name: string, ...: any)
 				local action = (actions :: any)[name] :: ((...any) -> ())?
 				if action then
+					if ACTION_SOUNDS[name] then
+						SoundPlayer.play(ACTION_SOUNDS[name])
+					end
 					action(...)
 				else
 					hud.toast("Coming soon", C.gold)
+				end
+			end,
+			saveVolumes = function(music, sounds)
+				if actions.setVolumes then
+					actions.setVolumes(music, sounds)
 				end
 			end,
 			open = function(name: string, openArg: any?)

@@ -31,6 +31,8 @@
     - Until `altarOpen`, the altar screen says "Beat the first boss to wake the altar". The server still accepts summons then.
 15. **Offline XP (PR 60):** `OfflineEarnings.xp` and `.levels` show in the welcome popup.
 16. **Effects and boss warnings (area/logic-skills):** the HUD listens to `Effect` and `BossWarn` itself: icons on the squad cards, and a red band with a countdown. So `handlers.BossWarn` in `CombatView` doesn't need its `showWaveText`. The band leaves early on `BossSkill`, `WaveStart`, `WaveRestart` or the boss's `EnemyDied`.
+17. **Volumes (PR 71):** the settings window calls `setVolumes(music, effects)` 0.8 seconds after the last change. **Refused requests:** please call `SoundPlayer.play("Deny")` beside the toast that says why. The UI already plays "Equip", "Upgrade", "Merge" and "Buy" on the tap, so don't play those on the answer.
+18. **Evolution (PR 70):** the Dragons screen shows `stage` and the next one from `CombatConfig.Evolution`. Both stay hidden without `stage`.
 
 ## To Testing
 

@@ -15,6 +15,10 @@ local names = {}
 local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clovertail", "Hearthscale", "Bramblefang", "Sunpetal", "Blazehorn", "Pyrecrest", "Goldenroot" }
 local BIG = { Blazehorn = true, Pyrecrest = true, Goldenroot = true }
 local overrides = {
+	CombatConfig = function(config)
+		-- Until the evolution stages are in main.
+		config.Evolution = config.Evolution or { { name = "Hatchling", level = 1 }, { name = "Juvenile", level = 20 }, { name = "Adult", level = 50 }, { name = "Elder", level = 100 } }
+	end,
 	UiTheme = function(theme)
 		theme.ATLAS_IMAGE = "atlas"
 		theme.EGG_SHEET = "eggs"
@@ -87,7 +91,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests", "Settings" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -251,6 +255,10 @@ for _, device in DEVICES do
 	world.advance(0.6)
 	save(world, device, "guide_equip")
 	app.close()
+	world.load(world.client.SoundPlayer).setMusicVolume(0.6)
+	app.open("Settings")
+	save(world, device, "settings")
+	app.close()
 	guide("MiniBoss", "Beat the boss at wave 10 to open the Summon Altar.")
 	guide("NestThief")
 	app.open("Summon")
@@ -343,6 +351,7 @@ do
 	world.advance(5)
 	app.destroy()
 	assert(#world.gui.children == 0, "destroy left something behind")
+	assert((world.sounds.Tap or 0) > 50 and world.sounds.Upgrade, "taps should be heard")
 	print(taps .. " taps without an error, no leaks")
 end
 
@@ -365,6 +374,16 @@ do
 	world.player:SetAttribute("Level", 4)
 	world.advance(3)
 	Hud.actions.setSpeed()
+	-- Volumes: saved once after a row of taps.
+	local saved = {}
+	Hud.actions.setVolumes = function(music, effects)
+		table.insert(saved, { music = music, effects = effects })
+	end
+	Hud.app().open("Settings")
+	tap(world, "-")
+	Hud.app().close()
+	world.advance(2)
+	assert(#saved == 1 and saved[1].music == 1 and saved[1].effects == 0.9, "a volume change should be saved once")
 	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 1, "speed should cycle back to 1")
 	save(world, device, "live")
 

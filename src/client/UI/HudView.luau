@@ -102,6 +102,13 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end,
 	})
 
+	local settings = kit:button(root, controlX + 192, 41, 34, 34, {
+		onTap = function()
+			ctx.open("Settings")
+		end,
+	}, { Name = "Settings" })
+	kit:image(settings.root, "cog", 7, 5, 20, 20)
+
 	-- Right side: squad power, players, world boss -------------------------------------
 	local side = kit:box(root, 0, 0, 130, 122, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
 	local powerPlate = kit:image(side, "card", 0, 0, 130, 20)
@@ -397,7 +404,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				ribbon.Visible = false
 				warnPlate.Visible = false
 			end
-			for _, item in { pause.root, speed.root, auto.root, side, friends } :: { GuiObject } do
+			for _, item in { pause.root, speed.root, auto.root, settings.root, side, friends } :: { GuiObject } do
 				item.Visible = free
 			end
 			friends.Visible = free and cardsX >= 116

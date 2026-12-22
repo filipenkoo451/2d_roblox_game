@@ -16,6 +16,7 @@ export type Dragon = {
 	role: string,
 	level: number,
 	maxLevel: number,
+	stage: string?, -- evolution stage, a name from CombatConfig.Evolution
 	stars: number, -- 0 to 5
 	hp: number,
 	power: number,
@@ -179,6 +180,7 @@ export type Actions = {
 	mergePet: ((uid: string) -> ())?,
 	claimQuest: ((id: string) -> ())?,
 	claimDailyBonus: (() -> ())?,
+	setVolumes: ((music: number, effects: number) -> ())?, -- 0 to 1, a moment after the last change
 	claimLogin: (() -> ())?,
 	startRush: (() -> ())?,
 	useSecretKey: ((boss: string) -> ())?,

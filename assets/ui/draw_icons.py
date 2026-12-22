@@ -434,6 +434,28 @@ def warn():
 
 
 @icon
+def cog():
+    i = Icon()
+    for k in range(8):
+        a = k * math.pi / 4
+        i.line([(16, 16), (16 + 13 * math.cos(a), 16 + 13 * math.sin(a))], 6, STEEL)
+    i.oval(5, 5, 26, 26, STEEL).ink()
+    return i.oval(11, 11, 20, 20, DARK).ink()
+
+
+@icon
+def music():
+    i = Icon().poly([(11, 5), (27, 2), (27, 9), (11, 12)], PURPLE).box(11, 6, 14, 25, PURPLE).box(24, 4, 27, 22, PURPLE)
+    return i.oval(4, 20, 14, 28, PURPLE).oval(17, 17, 27, 25, PURPLE).ink()
+
+
+@icon
+def speaker():
+    i = Icon().poly([(3, 11), (9, 11), (17, 4), (17, 27), (9, 20), (3, 20)], CYAN).ink()
+    return i.arc(14, 9, 24, 22, -60, 60, 3, WHITE).arc(14, 4, 30, 27, -60, 60, 3, WHITE).ink()
+
+
+@icon
 def saddle():
     i = Icon().line([(9, 17), (7, 27)], 2, (120, 66, 38)).line([(22, 17), (24, 27)], 2, (120, 66, 38)).ink()
     for x in (4, 21):

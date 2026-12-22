@@ -15,6 +15,7 @@ local function dragon(uid: string, name: string, rarity: string, element: string
 		uid = uid, name = name, art = name, rarity = rarity, element = element, role = role,
 		level = level, maxLevel = 50 + stars * 10, stars = stars,
 		hp = math.floor(180 * 1.1 ^ level), power = math.floor(14 * 1.12 ^ level),
+		stage = if level >= 20 then "Juvenile" else "Hatchling",
 		levelCost = math.floor(25 * 1.15 ^ level), gearSlots = slots,
 	}
 end

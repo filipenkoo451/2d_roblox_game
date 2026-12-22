@@ -14,6 +14,7 @@ local EnemySheets: { [string]: any }? = if EnemySheetsModule then (require :: an
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local Kit = {}
 Kit.__index = Kit
@@ -313,7 +314,10 @@ function Kit.tap(self: Kit, parent: Instance, name: string, x: number, y: number
 	self:setSprite(button, name, tint)
 	button.Parent = parent
 	if onTap then
-		button.Activated:Connect(onTap)
+		button.Activated:Connect(function()
+			SoundPlayer.play("Tap")
+			onTap()
+		end)
 	end
 	return button
 end
@@ -322,11 +326,13 @@ function Kit.button(self: Kit, parent: Instance, x: number, y: number, w: number
 	local color = options.color or C.purple
 	local enabled = true
 	local root: ImageButton
-	root = self:tap(parent, "button", x, y, w, h, color, function()
+	root = self:tap(parent, "button", x, y, w, h, color, nil, props)
+	root.Activated:Connect(function()
+		SoundPlayer.play(if enabled then "Tap" else "Deny")
 		if enabled and options.onTap then
 			options.onTap()
 		end
-	end, props)
+	end)
 
 	-- Contents sit above the button's thick lower lip and drop with it when pressed.
 	local face = self:box(root, 0, 0, w, h - 4)
