@@ -5,10 +5,12 @@
 -- sprite, used for the hit flash. `aura` (Epic and up) is a glow ring drawn
 -- behind the dragon and pulsed in code. `size` is 128, or 192 for Legendary and up.
 -- `offset` and `flashOffset` pick one frame out of an image that holds many sprites.
+-- `bust` (some 192 px dragons) is where the head sits in the frame, for close-up
+-- portraits of dragons that don't carry their head in the top right corner.
 
 local EnemySheets = require(script.Parent:WaitForChild("EnemySheets"))
 
-export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2? }
+export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2? }
 
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
@@ -96,6 +98,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://107323421475684",
 		aura = "rbxassetid://111556584070102",
 		size = 192,
+		bust = Vector2.new(100, 50), -- head centre in the frame, for close-up portraits
 	},
 	Tempestfang = {
 		image = "rbxassetid://95775376011669",
@@ -145,12 +148,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://77200055941305",
 		aura = "rbxassetid://78157279351985",
 		size = 192,
+		bust = Vector2.new(150, 115), -- head centre in the frame, for close-up portraits
 	},
 	Umbravex = {
 		image = "rbxassetid://138170289131137",
 		flash = "rbxassetid://101446369275933",
 		aura = "rbxassetid://109157890767991",
 		size = 192,
+		bust = Vector2.new(150, 140), -- head centre in the frame, for close-up portraits
 	},
 	Vulkarra = {
 		image = "rbxassetid://114209390483754",
@@ -194,17 +199,122 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://85241758672467",
 		aura = "rbxassetid://121965118121865",
 		size = 192,
+		bust = Vector2.new(150, 130), -- head centre in the frame, for close-up portraits
 	},
 	Maelstryx = {
 		image = "rbxassetid://131494176585380",
 		flash = "rbxassetid://140594562769383",
 		aura = "rbxassetid://117143888270474",
 		size = 192,
+		bust = Vector2.new(112, 60), -- head centre in the frame, for close-up portraits
 	},
 	Thalassor = {
 		image = "rbxassetid://111480262366837",
 		flash = "rbxassetid://127909130069343",
 		aura = "rbxassetid://75571911317491",
+		size = 192,
+		bust = Vector2.new(150, 112), -- head centre in the frame, for close-up portraits
+	},
+	Mosspip = {
+		image = "rbxassetid://102348302173804",
+		flash = "rbxassetid://139319201044579",
+		size = 128,
+	},
+	Glintkit = {
+		image = "rbxassetid://113839133582558",
+		flash = "rbxassetid://92747986964407",
+		size = 128,
+	},
+	Dewwing = {
+		image = "rbxassetid://81566235176554",
+		flash = "rbxassetid://108256503348010",
+		size = 128,
+	},
+	Bloomhorn = {
+		image = "rbxassetid://115651447062019",
+		flash = "rbxassetid://91847728528509",
+		size = 128,
+	},
+	Lumiwing = {
+		image = "rbxassetid://78491718395394",
+		flash = "rbxassetid://114826523504086",
+		size = 128,
+	},
+	Prismoth = {
+		image = "rbxassetid://82915225606677",
+		flash = "rbxassetid://130499545510381",
+		aura = "rbxassetid://139705956168369",
+		size = 128,
+	},
+	Elderbark = {
+		image = "rbxassetid://112597760966580",
+		flash = "rbxassetid://77699808336525",
+		aura = "rbxassetid://80597379051605",
+		size = 192,
+	},
+	Aurelith = {
+		image = "rbxassetid://114397120055125",
+		flash = "rbxassetid://109415417365490",
+		aura = "rbxassetid://76545660196461",
+		size = 192,
+		bust = Vector2.new(118, 52), -- head centre in the frame, for close-up portraits
+	},
+	Prismara = {
+		image = "rbxassetid://87532082089696",
+		flash = "rbxassetid://76469394270147",
+		aura = "rbxassetid://83097429393462",
+		size = 192,
+		bust = Vector2.new(125, 45), -- head centre in the frame, for close-up portraits
+	},
+	Zapling = {
+		image = "rbxassetid://114374000086900",
+		flash = "rbxassetid://92320880705943",
+		size = 128,
+	},
+	Puffcloud = {
+		image = "rbxassetid://137246850199801",
+		flash = "rbxassetid://137393586942385",
+		size = 128,
+	},
+	Gustlet = {
+		image = "rbxassetid://95540786652645",
+		flash = "rbxassetid://129112652264971",
+		size = 128,
+	},
+	Rockvolt = {
+		image = "rbxassetid://86309476838687",
+		flash = "rbxassetid://115896338586546",
+		size = 128,
+	},
+	Stormpaw = {
+		image = "rbxassetid://73409930339895",
+		flash = "rbxassetid://84342465536761",
+		size = 128,
+	},
+	Galeharrow = {
+		image = "rbxassetid://70663863493829",
+		flash = "rbxassetid://137068319549621",
+		aura = "rbxassetid://127920810061339",
+		size = 128,
+	},
+	Spirecrag = {
+		image = "rbxassetid://100765121634262",
+		flash = "rbxassetid://90866502309972",
+		aura = "rbxassetid://128161542225518",
+		size = 192,
+		bust = Vector2.new(150, 125), -- head centre in the frame, for close-up portraits
+	},
+	Cyclorax = {
+		image = "rbxassetid://128570265853151",
+		flash = "rbxassetid://129667510881680",
+		aura = "rbxassetid://111241405871933",
+		size = 192,
+		bust = Vector2.new(102, 45), -- head centre in the frame, for close-up portraits
+	},
+	Voltharion = {
+		image = "rbxassetid://128730983796661",
+		flash = "rbxassetid://88057810822210",
+		aura = "rbxassetid://112939019684199",
 		size = 192,
 	},
 	Rimeclaw = {
