@@ -103,7 +103,7 @@ local list: { [string]: Dragon } = {
 		world = 0,
 		color = Color3.fromRGB(90, 190, 70),
 		baseHp = 120,
-		basePower = 7,
+		basePower = 11, -- raised from 7: 41 min to the first boss vs 5-8 for other starters
 		attackInterval = 1.0,
 		ultimate = { name = "BLOSSOM RAIN", target = "Heal", multiplier = 0.35 },
 	}),
