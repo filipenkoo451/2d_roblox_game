@@ -143,6 +143,11 @@ local function buildTeam(state)
 			shieldUntil = 0,
 			nextAttack = state.time + 0.3 + i * 0.15,
 			now = state.time, -- used once, to start gear attack timers
+			role = Dragons.List[member.id].role,
+			skill = (Dragons.List[member.id] :: any).special or Config.RoleSkills[Dragons.List[member.id].role],
+			skillReady = state.time + Config.SKILL_FIRST_DELAY + i * 0.5,
+			effects = {},
+			tauntUntil = 0,
 			gearReady = gearReadyByUid[member.uid],
 		}
 		applyStats(d, memberStats(data, member.uid, member.id))
@@ -193,7 +198,8 @@ local function startWave(player: Player, state)
 			skillReady = {},
 		}
 		for s, skill in info.skills or {} do
-			enemy.skillReady[s] = arriveAt + skill.cooldown
+			-- `start` (optional): seconds after arriving before the first use.
+			enemy.skillReady[s] = arriveAt + ((skill :: any).start or skill.cooldown)
 		end
 		enemies[i] = enemy
 		-- The client animates in real seconds, so scale by the game speed.
@@ -264,6 +270,7 @@ end
 local function hitEnemy(dragon, enemy, multiplier: number): (number, boolean, number)
 	local element = Dragons.elementMultiplier(dragon.def.element, enemy.info.element)
 	local vsBoss = if enemy.info.tier then 1 + (dragon.bossDamage or 0) else 1
+	vsBoss *= 1 - (dragon.weaken or 0) -- Weaken from enemy effects
 	local damage, crit = rollWith(dragon.power * element * vsBoss, multiplier, dragon.critChance, dragon.critMultiplier)
 	enemy.hp = math.max(0, enemy.hp - damage)
 	return damage, crit, element
@@ -336,10 +343,18 @@ local function checkKill(player: Player, state, enemy)
 	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold, drops = drops })
 end
 
+-- (Filled in once the effect helpers exist below.)
+local stunCheck: (any, number) -> boolean = function()
+	return false
+end
+
 local function useUltimate(player: Player, state, index: number): boolean
 	local dragon = state.team[index]
 	if not dragon or dragon.hp <= 0 or dragon.energy < Config.ENERGY_MAX then
 		return false
+	end
+	if stunCheck(dragon, state.time) then
+		return false -- stunned: no ultimates while it lasts
 	end
 	local ultimate = dragon.def.ultimate
 	local enemiesUp = targetable(state)
@@ -383,6 +398,55 @@ local function useUltimate(player: Player, state, index: number): boolean
 		hits = hits,
 		heals = heals,
 		shields = shields,
+	})
+	for _, enemy in state.enemies do
+		checkKill(player, state, enemy)
+	end
+	return true
+end
+
+-- A dragon's normal skill (Config.RoleSkills or its own `special`), with a short banner.
+local function useSkill(player: Player, state, index: number): boolean
+	local d = state.team[index]
+	local skill = d.skill
+	local up = targetable(state)
+	if #up == 0 then
+		return false
+	end
+	local hits, heals, shields = {}, nil, nil
+	if skill.target == "Heal" then
+		local weakest, ratio = nil, math.huge
+		for slot, m in state.team do
+			if m.hp > 0 and m.hp / m.maxHp < ratio then
+				weakest, ratio = slot, m.hp / m.maxHp
+			end
+		end
+		if not weakest or ratio >= 0.95 then
+			return false -- nobody needs it yet; keep it ready
+		end
+		local m = state.team[weakest]
+		m.hp = math.min(m.maxHp, m.hp + math.floor(m.maxHp * skill.multiplier))
+		heals = { [weakest] = m.hp }
+	elseif skill.target == "Taunt" then
+		d.tauntUntil = state.time + (skill.seconds or 5)
+		d.shield = math.max(d.shield, math.floor(d.maxHp * skill.multiplier))
+		d.shieldUntil = d.tauntUntil
+		shields = { [index] = d.shield }
+	else
+		local targets = if skill.target == "Single" then { up[1] } else up
+		for _, enemy in targets do
+			local damage, crit, element = hitEnemy(d, enemy, skill.multiplier)
+			table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp, element = element })
+		end
+	end
+	remote:FireClient(player, "Skill", {
+		dragon = index,
+		name = skill.name,
+		target = skill.target,
+		hits = hits,
+		heals = heals,
+		shields = shields,
+		taunt = if skill.target == "Taunt" then skill.seconds else nil,
 	})
 	for _, enemy in state.enemies do
 		checkKill(player, state, enemy)
@@ -456,7 +520,8 @@ local function aliveSlots(state): { number }
 	return list
 end
 
--- Which dragons an attack with this target rule hits.
+-- Which dragons an attack with this target rule hits. A taunting Guardian draws every
+-- single-target attack (design doc 4.3).
 local function pickTargets(state, rule: string): { number }
 	local alive = aliveSlots(state)
 	if #alive == 0 then
@@ -464,7 +529,13 @@ local function pickTargets(state, rule: string): { number }
 	end
 	if rule == "All" then
 		return alive
-	elseif rule == "Back" then
+	end
+	for _, slot in alive do
+		if (state.team[slot].tauntUntil or 0) > state.time then
+			return { slot }
+		end
+	end
+	if rule == "Back" then
 		return { alive[#alive] }
 	elseif rule == "Random" then
 		return { alive[math.random(1, #alive)] }
@@ -473,10 +544,17 @@ local function pickTargets(state, rule: string): { number }
 end
 
 -- Hurts one dragon; a shield soaks damage first. Returns (hit, blocked by shield).
-local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean?): (number, number)
+local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean?, element: string?): (number, number)
 	local d = state.team[slot]
 	if fromBoss then
 		damage = math.floor(damage * (1 - (d.bossGuard or 0)))
+	end
+	-- The element wheel works both ways: a Fire mob hits a Nature dragon harder.
+	if element then
+		damage = math.floor(damage * Dragons.elementMultiplier(element :: any, d.def.element))
+	end
+	if d.role == "Guardian" then
+		damage = math.floor(damage * (1 - Config.RoleTraits.guardianToughness))
 	end
 	damage = math.max(1, damage)
 	local soaked = 0
@@ -523,9 +601,123 @@ local function nextDue(due: number, interval: number, now: number): number
 	return nextTime
 end
 
+-- Effects on dragons (CombatConfig: Slow, Weaken, Stun, Burn), from enemy data.
+local function effectAmount(d, kind: string, now: number): number
+	local best = 0
+	for _, e in d.effects do
+		if e.kind == kind and now < e.untilT then
+			best = math.max(best, e.amount or 1)
+		end
+	end
+	return math.min(best, Config.EFFECT_MAX_AMOUNT)
+end
+
+local function isStunned(d, now: number): boolean
+	for _, e in d.effects or {} do
+		if e.kind == "Stun" and now < e.untilT then
+			return true
+		end
+	end
+	return false
+end
+stunCheck = isStunned
+
+local function applyEffect(player: Player, state, slot: number, effect, hitDamage: number)
+	local d = state.team[slot]
+	if not d or d.hp <= 0 then
+		return
+	end
+	local now = state.time
+	if effect.kind == "Stun" and now < (d.stunImmuneUntil or 0) and not isStunned(d, now) then
+		return -- just recovered from a stun: immune for a moment
+	end
+	-- The same kind never stacks: the newest hit refreshes the time, the stronger amount stays.
+	local existing
+	for _, e in d.effects do
+		if e.kind == effect.kind then
+			existing = e
+		end
+	end
+	local untilT = now + effect.seconds
+	if effect.kind == "Burn" then
+		local ticks = math.max(1, math.floor(effect.seconds / Config.BURN_TICK))
+		local perTick = math.max(1, math.floor(hitDamage * effect.amount / ticks))
+		if existing then
+			existing.perTick = math.max(existing.perTick, perTick)
+			existing.untilT = untilT
+		else
+			table.insert(d.effects, { kind = "Burn", untilT = untilT, perTick = perTick, nextTick = now + Config.BURN_TICK })
+		end
+	elseif existing then
+		existing.amount = math.max(existing.amount or 0, effect.amount or 0)
+		existing.untilT = untilT
+	else
+		table.insert(d.effects, { kind = effect.kind, amount = effect.amount, untilT = untilT })
+	end
+	if effect.kind == "Stun" then
+		d.stunImmuneUntil = untilT + Config.STUN_IMMUNE_SECONDS
+	end
+	remote:FireClient(player, "Effect", { dragon = slot, kind = effect.kind, seconds = effect.seconds })
+end
+
+-- Ticks burns, drops finished effects, and works out each dragon's slow and weaken.
+local function updateEffects(player: Player, state, now: number)
+	for slot, d in state.team do
+		local keep = {}
+		for _, e in d.effects do
+			if e.kind == "Burn" and d.hp > 0 then
+				while now + EPSILON >= e.nextTick and e.nextTick <= e.untilT + EPSILON do
+					e.nextTick += Config.BURN_TICK
+					d.hp = math.max(0, d.hp - e.perTick)
+					remote:FireClient(player, "DragonHit", {
+						dragon = slot,
+						damage = e.perTick,
+						blocked = 0,
+						burn = true,
+						hp = d.hp,
+						maxHp = d.maxHp,
+						shield = d.shield,
+						energy = d.energy,
+					})
+				end
+			end
+			if now < e.untilT then
+				table.insert(keep, e)
+			end
+		end
+		d.effects = keep
+		d.weaken = effectAmount(d, "Weaken", now)
+		d.slow = effectAmount(d, "Slow", now)
+	end
+end
+
+-- A boss skill lands: damage, its effect, and the banner event.
+local function landBossSkill(player: Player, state, enemy, skill, baseHit: number)
+	local struck = {}
+	for _, slot in pickTargets(state, skill.target) do
+		local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit * skill.multiplier), true, enemy.info.element)
+		local d = state.team[slot]
+		if skill.effect and dealt > blocked then -- a fully shielded hit applies nothing
+			applyEffect(player, state, slot, skill.effect, dealt - blocked)
+		end
+		table.insert(struck, { dragon = slot, damage = dealt, blocked = blocked, hp = d.hp, maxHp = d.maxHp, shield = d.shield, energy = d.energy })
+	end
+	remote:FireClient(player, "BossSkill", { id = enemy.id, name = skill.name, target = skill.target, hits = struck })
+end
+
 local function enemyActs(player: Player, state, enemy, now: number)
 	local curve = curveWave(state.data)
 	local baseHit = Config.enemyDamage(curve, enemy.kind) * bossRageMultiplier(state, enemy)
+
+	-- A wound-up boss skill lands when its warning time is over.
+	local pending = enemy.windingUp
+	if pending and now + EPSILON >= pending.landAt then
+		enemy.windingUp = nil
+		landBossSkill(player, state, enemy, pending.skill, baseHit)
+		return
+	elseif pending then
+		return -- busy winding up
+	end
 
 	-- Boss skills on cooldown, with a banner.
 	for s, skill in enemy.info.skills or {} do
@@ -535,13 +727,14 @@ local function enemyActs(player: Player, state, enemy, now: number)
 				cooldown /= enemy.info.enrageSpeed
 			end
 			enemy.skillReady[s] = now + cooldown
-			local struck = {}
-			for _, slot in pickTargets(state, skill.target) do
-				local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit * skill.multiplier), true)
-				local d = state.team[slot]
-				table.insert(struck, { dragon = slot, damage = dealt, blocked = blocked, hp = d.hp, maxHp = d.maxHp, shield = d.shield, energy = d.energy })
+			local windUp = (skill :: any).windUp
+			if windUp and windUp > 0 then
+				-- Optional warning first (`windUp` seconds), then the skill lands.
+				enemy.windingUp = { skill = skill, landAt = now + windUp }
+				remote:FireClient(player, "BossWarn", { id = enemy.id, name = skill.name, target = skill.target, seconds = windUp / state.speed })
+				return
 			end
-			remote:FireClient(player, "BossSkill", { id = enemy.id, name = skill.name, target = skill.target, hits = struck })
+			landBossSkill(player, state, enemy, skill, baseHit)
 			return
 		end
 	end
@@ -549,8 +742,11 @@ local function enemyActs(player: Player, state, enemy, now: number)
 	if now + EPSILON >= enemy.nextAttack then
 		enemy.nextAttack = nextDue(enemy.nextAttack, enemyAttackInterval(enemy), now)
 		for _, slot in pickTargets(state, enemy.info.target) do
-			local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit), enemy.info.tier ~= nil)
+			local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit), enemy.info.tier ~= nil, enemy.info.element)
 			local d = state.team[slot]
+			if enemy.info.effect and dealt > blocked then -- a fully shielded hit applies nothing
+				applyEffect(player, state, slot, enemy.info.effect, dealt - blocked)
+			end
 			remote:FireClient(player, "DragonHit", {
 				dragon = slot,
 				id = enemy.id,
@@ -754,18 +950,34 @@ local function step(player: Player, state)
 		end
 	end
 
+	updateEffects(player, state, now)
+
+	-- Normal skills on their cooldowns (design doc 4.5).
+	for i, d in state.team do
+		if d.skill and d.hp > 0 and now + EPSILON >= d.skillReady and not isStunned(d, now) then
+			if useSkill(player, state, i) then
+				d.skillReady = now + d.skill.cooldown
+			end
+		end
+	end
+
 	-- Dragons act.
 	for i, d in state.team do
 		if d.shield > 0 and now >= d.shieldUntil then
 			d.shield = 0
 		end
-		if d.hp > 0 and now + EPSILON >= d.nextAttack then
+		local stunned = isStunned(d, now)
+		if stunned and d.nextAttack < now then
+			d.nextAttack = now -- a stunned dragon just waits
+		end
+		local interval = d.interval / (1 - (d.slow or 0))
+		if d.hp > 0 and not stunned and now + EPSILON >= d.nextAttack then
 			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
-				d.nextAttack = nextDue(d.nextAttack, d.interval, now)
+				d.nextAttack = nextDue(d.nextAttack, interval, now)
 			else
 				local target = firstTarget(state)
 				if target then
-					d.nextAttack = nextDue(d.nextAttack, d.interval, now)
+					d.nextAttack = nextDue(d.nextAttack, interval, now)
 					local damage, crit, element = hitEnemy(d, target, 1)
 					gainEnergy(d, Config.ENERGY_PER_ATTACK)
 					remote:FireClient(player, "Hit", {
@@ -779,6 +991,26 @@ local function step(player: Player, state)
 						energy = d.energy,
 					})
 					checkKill(player, state, target)
+					-- Breath dragons' basic attacks wash over the whole enemy line.
+					if d.role == "Breath" then
+						for _, other in targetable(state) do
+							if other ~= target then
+								local dmg, c, el = hitEnemy(d, other, Config.RoleTraits.breathSplash)
+								remote:FireClient(player, "Hit", {
+									dragon = i,
+									id = other.id,
+									damage = dmg,
+									crit = c,
+									element = el,
+									splash = true,
+									hp = other.hp,
+									maxHp = other.maxHp,
+									energy = d.energy,
+								})
+								checkKill(player, state, other)
+							end
+						end
+					end
 				end
 			end
 		end
