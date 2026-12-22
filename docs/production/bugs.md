@@ -9,16 +9,9 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
-| BUG-049 | S3 | Logic | Three big dragons at high levels stand on top of each other and hide the rest | played |
-| BUG-051 | S3 | GUI | The login gift window opens by itself over a world boss fight | played |
 
 ### BUG-010: type checker errors
 - Rechecked 2026-12-22: most are in `Effects.luau` (103, one type that should have optional fields) and `CombatService` (83), then `Pets.luau`, `Collection` (16 each) and `Roster` (14). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
-
-### BUG-049 and BUG-051
-
-- **BUG-049:** Blazehorn, Goldenroot, Pyrecrest and Sproutwing at level 60. Pyrecrest is half hidden, and Sproutwing nearly disappears. Fix idea: wider spots, small dragons in front, or a cap on the drawn size.
-- **BUG-051:** seen when a new player started the fight before the gift opened. It covered the whole 60 seconds. Fix idea: wait until the special fight is over.
 
 ## Playtests
 
@@ -37,6 +30,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 - **2026-12-22, Studio at phone size, PRs 105, 110, 111 and 112:** a fight with four mobs, bosses 30, 40 and 50, a lost Boss Rush, a world boss fight to the end, the squad choice and a Secret hatch. The boss bar disappears after a win and a loss. No errors. Found BUG-048 to BUG-051. After the fix the world boss bar went from 98% to 80% without a jump. The text for a summoned copy was only seen in the GUI preview.
 - **2026-12-22, `tests/sim/newplayer` with PR 105, 8 runs per starter at 1x:** middle time to pass wave 10 is 1.1 min for Emberling, 2.5 for Frostnip and 1.9 for Sproutwing, slowest 2.7. Without a single tap on "level up all", Sproutwing needs 9.4 min and one of 8 was still below wave 15 after 20.
+- **2026-12-22, Studio at phone and PC size, PRs 113 and 115:** starters stay at full size on a phone, four big dragons at levels 60 and 100 are all visible, and heals land on the right dragon. The login gift stayed closed through a world boss fight and opened after the reward and gift scenes. No errors.
 
 ## Fixed
 
@@ -55,3 +49,4 @@ Each has a regular test now.
 - **2026-12-22, Studio at phone size, PRs 93, 96 and 103:** the Codex (pictures, silhouettes, drop chances, dragon rewards and the full gear reward), weekly quests with a full egg bag and with room, the weekly bonus, and the leaderboard screen without stores. No errors. The skill banner no longer slides under the World Boss button.
 - **2026-12-22, saving (PR 100), on the fake cloud:** failed autosaves, a load during an outage, shutdowns with 8 players through outages of up to 5 s and a store that takes 3 s, a long outage, and a late save from an old server. No save was lost or overwritten. Real stores still need the published place, see `published-tests.md`.
 - **PRs 105, 110, 111 and 112 (2026-12-22):** BUG-041 the first level only opened around wave 10. BUG-042 the Mythic gift left out of a full squad. BUG-043 boss health behind the buttons. BUG-044 merged health bars. BUG-045 a copy that didn't say so. BUG-046 a long egg in the only nest. BUG-047 the arrow over window titles. BUG-048 the boss bar showing a dragon's health, and BUG-050 the Bosses window over the Boss Rush, both found and fixed before the merge.
+- **PRs 113 and 115 (2026-12-22):** BUG-049 big dragons hiding the rest of the squad. BUG-051 the login gift over a world boss fight.
