@@ -25,6 +25,7 @@ local overrides = {
 		theme.GEAR_SHEET = "gear"
 	end,
 	Arenas = function(arenas)
+		arenas.WorldBoss.far, arenas.WorldBoss.near = "arena_worldboss_far", "arena_worldboss_near"
 		arenas.Backdrops = { Altar = "backdrop_altar", RareHatch = "backdrop_rarehatch" }
 	end,
 	Worlds = function(worlds) -- the config, not the screen of the same name
@@ -94,7 +95,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests", "Settings" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Quests", "Settings" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -203,6 +204,21 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	local visit = store.state.worldBoss
+	app.open("WorldBoss")
+	save(world, device, "worldboss")
+	store:patch({ worldBoss = { here = false, endsAt = -4500, nextAt = 2700, bossId = visit.bossId, canFight = false, board = {} } })
+	world.advance(0.3)
+	save(world, device, "worldboss_away")
+	app.close()
+	store:patch({ worldBoss = visit })
+	app.setFightTimer(30)
+	world.advance(2)
+	save(world, device, "worldboss_fight")
+	app.showWorldBoss({ rank = "Diamond", damage = 1243000, share = 0.273, bossId = visit.bossId, rewards = { { icon = "gem", text = "+35 GEMS" }, { icon = "chest", text = "LEGENDARY GEAR" }, { icon = "egg_epic", text = "EPIC EGG" } } })
+	world.advance(1)
+	save(world, device, "worldboss_result")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
 	app.open("Bosses", "Secret")
 	save(world, device, "secret_bosses")
 	app.close()
@@ -210,6 +226,13 @@ for _, device in DEVICES do
 	world.advance(1)
 	save(world, device, "secret_warning")
 	world.advance(3)
+	app.open("Worlds")
+	app.showWorld(2)
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "arriving should close the map")
+	world.advance(1)
+	save(world, device, "world_intro")
+	world.advance(5)
+	assert(not world.gui.GameUi:FindFirstChild("WorldIntro"), "the world intro should go away by itself")
 	app.showBoss({ id = "ForgemasterKragmaul", name = "Forgemaster Kragmaul", title = "Smith of the Pit", tier = "World", element = "Fire" })
 	world.advance(1)
 	save(world, device, "boss_warning")
