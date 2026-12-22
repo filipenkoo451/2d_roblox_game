@@ -205,4 +205,106 @@ return function()
 		first.advance(120)
 		assert(here.kicked, "the player keeps playing, and nothing they do is saved")
 	end)
+	test("the player hears when saving fails twice, plays on, and hears when it works again", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(70)
+		cloud.failing = true
+		world.advance(60)
+		assert(not player:GetAttribute("SaveFailing"), "one failed save is no reason to worry the player")
+		world.advance(60)
+		equal(player:GetAttribute("SaveFailing"), true, "after two failed saves")
+		equal(player.kicked, false, "kicked during the outage")
+		local gold = player:GetAttribute("Gold")
+		cloud.failing = false
+		world.advance(65)
+		equal(player:GetAttribute("SaveFailing"), false, "after saving works again")
+		assert(world.saved(player).data.gold >= gold, "the gold earned during the outage was not saved")
+	end)
+
+	test("a player who can't be let in reads the real reason", function()
+		local cloud = FakeRoblox.newCloud()
+		cloud.failing = true
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(60)
+		assert(string.find(tostring(player.kicked), "saving isn't working"), `during an outage: "{player.kicked}"`)
+		cloud.failing = false
+		play(world, "Other")
+		world.advance(5)
+		local second = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = 65 })
+		local there = play(second, "Other")
+		second.advance(60)
+		assert(string.find(tostring(there.kicked), "another server"), `while playing elsewhere: "{there.kicked}"`)
+	end)
+
+	test("a shutdown gets everyone's save through a short outage or a slow store", function()
+		for _, case in { { outage = 0, latency = 3 }, { outage = 2, latency = 0.2 }, { outage = 5, latency = 0.2 }, { outage = 4, latency = 2 } } do
+			local cloud = FakeRoblox.newCloud()
+			local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+			local list, gold = {}, {}
+			for i = 1, 8 do
+				list[i] = play(world, `Player{i}`)
+			end
+			-- Just before an autosave, so it is on its way while the server closes.
+			world.advance(58)
+			cloud.latency = case.latency
+			world.advance(2.1)
+			for i, player in list do
+				gold[i] = player:GetAttribute("Gold")
+			end
+			cloud.failing = case.outage > 0
+			local ended = world.now + case.outage
+			local real = cloud.failing
+			setmetatable(cloud, {
+				__index = function(_, key)
+					return if key == "failing" then real and world.now < ended else nil
+				end,
+			})
+			cloud.failing = nil :: any
+			world.shutdown()
+			for i, player in list do
+				local save = world.saved(player)
+				local label = `{player.Name}, outage {case.outage} s, store {case.latency} s`
+				assert(save, `{label}: not saved`)
+				assert(save.data.gold >= gold[i], `{label}: saved {save.data.gold} of {gold[i]} gold`)
+				equal(save.lock, nil, `{label}: lock`)
+			end
+		end
+	end)
+
+	test("a shutdown in a long outage keeps the last good save, and the player gets in later", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local player = play(world, "Tester")
+		world.advance(125)
+		local before = world.saved(player).data.gold
+		assert(before > 0, "nothing saved yet")
+		cloud.failing = true
+		world.shutdown()
+		cloud.failing = false
+		equal(world.saved(player).data.gold, before, "the last good save")
+		local second = FakeRoblox.start(2, { cloud = cloud, jobId = "B", startAt = world.now + 6 * 60 })
+		local again = play(second, "Tester")
+		assert(playing(second, again, 10), `not let in: "{again.kicked}"`)
+		assert(again:GetAttribute("Gold") >= before, "gold after coming back")
+	end)
+
+	test("a late save from the old server never overwrites the new one", function()
+		local cloud = FakeRoblox.newCloud()
+		local first = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
+		local here = play(first, "Tester")
+		first.advance(90)
+		cloud.failing = true
+		first.leave(here)
+		first.advance(2) -- the old server is still trying
+		local record = first.saved(here)
+		record.lock = { jobId = "B", time = 1_800_000_000 }
+		record.data.gold = 777_777
+		cloud.failing = false
+		first.advance(30)
+		equal(first.saved(here).data.gold, 777_777, "gold of the newer session")
+		equal(first.saved(here).lock.jobId, "B", "who holds the save")
+	end)
 end

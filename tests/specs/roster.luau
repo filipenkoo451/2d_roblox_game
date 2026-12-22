@@ -251,4 +251,20 @@ return function()
 		equal(uncommon, 1, "new pieces")
 		noErrors(world)
 	end)
+
+	test("fusing takes the three listed pieces and nothing hidden next to them", function()
+		local world, m = server()
+		local player = join(world, "Tester")
+		local data = m.Data.getData(player)
+		local slot = world.module("ReplicatedStorage", "Shared", "Config", "Gear").SlotOrder[1]
+		local request: { [any]: string } = {}
+		for i = 1, 3 do
+			request[i] = m.Gear.give(player, "Common", "Test", slot)
+		end
+		request.extra = m.Gear.give(player, "Common", "Test", slot)
+		equal(m.Gear.fuse(player, request), true, "fusing")
+		assert(data.gear[request.extra], "the piece hidden in the request is gone")
+		equal(count(data.gear), 2, "pieces left")
+		noErrors(world)
+	end)
 end
