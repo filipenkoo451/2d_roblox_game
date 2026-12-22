@@ -779,6 +779,20 @@ function handlers.LevelUp(data)
 	popText("LEVEL UP!", ENERGY, UDim2.fromScale(0.3, GROUND_Y - 0.22), 1.6)
 end
 
+-- Dragons bought levels with Gold: new stats (and maybe a bigger stage) mid-fight.
+function handlers.DragonLevel(data)
+	rebuildSquad(data.team)
+	SoundPlayer.play("LevelUp")
+	for i, d in data.team do
+		updateCard(i, d.hp, d.maxHp, d.energy)
+	end
+	local count = 0
+	for _, change in data.changes do
+		count += change.to - change.from
+	end
+	popText("+" .. tostring(count) .. (if count == 1 then " LEVEL" else " LEVELS"), ENERGY, UDim2.fromScale(0.3, GROUND_Y - 0.22), 1.2)
+end
+
 -- (OfflineEarnings: the HUD shows its own welcome-back popup.)
 
 function handlers.SecretBossAppears(data)

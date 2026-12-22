@@ -3,6 +3,7 @@
 -- While the server or the tutorial keeps the altar closed, it shows the "opening soon" scene.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
@@ -18,6 +19,9 @@ local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 	local kit = ctx.kit
 	local summon, tutorial = ctx.store.state.summon, ctx.store.state.tutorial
 	local scene = kit:image(root, "card", 0, 0, 570, 240)
+	if Arenas.Backdrops.Altar ~= "" then
+		kit:picture(scene, Arenas.Backdrops.Altar, nil, { Position = kit:at(0, 2, 0, 2), Size = kit:size(566, 236) })
+	end
 	local rays = kit:image(scene, "rays", 189, 4, 192, 192, C.purple, { ImageTransparency = 0.45 })
 	kit:text(scene, "THE ALTAR AWAKENS SOON", 0, 10, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
 
@@ -30,9 +34,13 @@ local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 		kit:text(scene, string.upper(rarity), x, 166, 98, 10, { align = "center", color = Theme.Rarity[rarity], outline = true })
 		shapes[i] = shape
 	end
-	kit:image(scene, "altar", 221, 38, 128, 128)
+	if Arenas.Backdrops.Altar ~= "" then
+		kit:image(scene, "orb", 237, 54, 96, 96) -- the picture has the altar itself
+	else
+		kit:image(scene, "altar", 221, 38, 128, 128)
+	end
 
-	kit:text(scene, if summon.open and tutorial then "BEAT THE FIRST BOSS TO WAKE THE ALTAR. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE." else "THE RAREST DRAGONS ARE STILL ON THEIR WAY HERE. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE.", 16, 192, 336, 38, { color = C.white, wrap = true })
+	kit:text(scene, if summon.open and tutorial then "BEAT THE FIRST BOSS TO WAKE THE ALTAR. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE." else "THE RAREST DRAGONS ARE STILL ON THEIR WAY HERE. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE.", 16, 192, 336, 38, { color = C.white, wrap = true, outline = true })
 	kit:button(scene, 364, 190, 196, 40, {
 		text = "GO TO HATCHERY",
 		icon = "egg_nest",

@@ -4,7 +4,8 @@
 -- random roll dressed up as luck. Steps finish on what the player actually does.
 --
 -- Save: data.counters.tutorial = step number (0 = not started, DONE = finished), plus
--- the one-time gift flags tutorialEgg5 / tutorialGear / tutorialEgg10 / tutorialMythic.
+-- the one-time gift flags tutorialEgg5 / tutorialGear / tutorialEgg10 / tutorialMythic,
+-- and tutorialVersion (2 since the LevelUp step was added).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -29,10 +30,14 @@ TutorialService.Steps = {
 	{ id = "Fight", hint = "Your dragons fight by themselves. Tap a glowing card to fire its ULTIMATE!" },
 	{ id = "FirstEgg", hint = "A gift: your first egg! Tap it to put it in the nest and watch it hatch." },
 	{ id = "FirstGear", hint = "A gift: a Saddle! Open GEAR and equip it on a dragon." },
+	{ id = "LevelUp", hint = "Tap TEAM and level up your dragons with Gold!" },
 	{ id = "MiniBoss", hint = "Beat the boss at wave 10 to open the Summon Altar." },
 	{ id = "NestThief", hint = "A thief stole an egg! Beat it at wave 15 to get it back." },
 }
 TutorialService.DONE = #TutorialService.Steps + 1
+TutorialService.VERSION = 2
+-- The LevelUp step comes as soon as a first level is affordable, even if earlier steps
+-- are still open, so nobody meets the wave 10 boss without knowing dragons level with Gold.
 
 local push: (Player) -> () = function() end
 local notify: (Player, string, any) -> () = function() end
@@ -40,12 +45,27 @@ function TutorialService.setNotifier(n: (Player, string, any) -> (), p: (Player)
 	notify, push = n, p
 end
 
+local LEVEL_UP_STEP = 5 -- index of "LevelUp" (checked below)
+
 local function stepOf(data): number
-	local step = data.counters.tutorial
+	local counters = data.counters
+	local step = counters.tutorial
 	if type(step) ~= "number" then
 		-- Old saves: anyone past the tutorial waves is done already.
 		step = if (data.bestWave or 1) > TutorialService.MYTHIC_WAVE then TutorialService.DONE else 1
-		data.counters.tutorial = step
+		counters.tutorial = step
+		counters.tutorialVersion = TutorialService.VERSION
+	elseif (counters.tutorialVersion or 1) < 2 then
+		-- Version 1 had no LevelUp step: steps from MiniBoss on move up by one. Anyone
+		-- still before the wave 10 gift who never bought a level goes to LevelUp.
+		if step >= LEVEL_UP_STEP then
+			step += 1
+		end
+		if step > LEVEL_UP_STEP and step < TutorialService.DONE and not counters.tutorialEgg10 and not counters.levelledDragon then
+			step = LEVEL_UP_STEP
+		end
+		counters.tutorial = step
+		counters.tutorialVersion = TutorialService.VERSION
 	end
 	return step
 end
@@ -56,7 +76,9 @@ local function stepIndex(id: string): number
 			return i
 		end
 	end
-	return TutorialService.DONE
+	assert(TutorialService.Steps[LEVEL_UP_STEP].id == "LevelUp", "LEVEL_UP_STEP is out of date")
+
+return TutorialService.DONE
 end
 
 local function anyGearWorn(data): boolean
@@ -68,19 +90,41 @@ local function anyGearWorn(data): boolean
 	return false
 end
 
--- Moves the tutorial past `id` (never backwards), and shows the next hint.
+-- Whether a step's goal is already met (then it is skipped when it comes up).
+local function alreadyDone(data, id: string?): boolean
+	local c = data.counters
+	if id == "FirstGear" then
+		return anyGearWorn(data)
+	elseif id == "LevelUp" then
+		return c.levelledDragon == true
+	elseif id == "MiniBoss" then
+		return c.tutorialEgg10 == true
+	elseif id == "NestThief" then
+		return c.tutorialMythic == true
+	end
+	return false
+end
+
+-- Moves the tutorial to `step` (never backwards), skips steps already done, and shows
+-- the next hint.
+local function moveTo(player: Player, data, step: number)
+	if stepOf(data) >= step then
+		return
+	end
+	while TutorialService.Steps[step] and alreadyDone(data, TutorialService.Steps[step].id) do
+		step += 1
+	end
+	data.counters.tutorial = step
+	local nextStep = TutorialService.Steps[step]
+	notify(player, "Tutorial", { step = step, id = nextStep and nextStep.id, hint = nextStep and nextStep.hint, done = nextStep == nil })
+	push(player)
+end
+
+-- Moves the tutorial past `id`.
 local function finish(player: Player, data, id: string)
 	local at = stepIndex(id)
 	if stepOf(data) <= at then
-		data.counters.tutorial = at + 1
-		-- Already wearing gear? Then the equip step is done at once.
-		if TutorialService.Steps[at + 1] and TutorialService.Steps[at + 1].id == "FirstGear" and anyGearWorn(data) then
-			data.counters.tutorial = at + 2
-			at += 1
-		end
-		local nextStep = TutorialService.Steps[at + 1]
-		notify(player, "Tutorial", { step = at + 1, hint = nextStep and nextStep.hint, done = nextStep == nil })
-		push(player)
+		moveTo(player, data, at + 1)
 	end
 end
 
@@ -120,6 +164,18 @@ function TutorialService.eggHatched(player: Player)
 	end
 end
 
+-- Any dragon bought a level with Gold.
+function TutorialService.dragonLevelled(player: Player)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
+	data.counters.levelledDragon = true
+	if stepOf(data) == stepIndex("LevelUp") then
+		finish(player, data, "LevelUp")
+	end
+end
+
 function TutorialService.gearEquipped(player: Player)
 	local data = DataService.getData(player)
 	if data and stepOf(data) == stepIndex("FirstGear") then
@@ -152,6 +208,13 @@ function TutorialService.waveCleared(player: Player, world: number, clearedWave:
 			local def = Dragons.List[fighter]
 			gift(player, "Your first egg!", "COMMON EGG: " .. string.upper(if def then def.displayName else fighter))
 		end
+	end
+	-- Levelling comes once a level is affordable, even if earlier steps are still open.
+	if stepOf(data) < stepIndex("LevelUp") and not flags.levelledDragon and Roster.levelAllPreview(data).levels > 0 then
+		data.counters.tutorial = stepIndex("LevelUp")
+		local s = TutorialService.Steps[stepIndex("LevelUp")]
+		notify(player, "Tutorial", { step = stepIndex("LevelUp"), id = s.id, hint = s.hint, done = false })
+		push(player)
 	end
 	if clearedWave >= TutorialService.GEAR_WAVE and not flags.tutorialGear then
 		if GearService.give(player, "Common", "Tutorial", "Saddle") then
@@ -209,5 +272,7 @@ function TutorialService.snapshot(data): any
 		altarOpen = TutorialService.altarOpenFor(data),
 	}
 end
+
+assert(TutorialService.Steps[LEVEL_UP_STEP].id == "LevelUp", "LEVEL_UP_STEP is out of date")
 
 return TutorialService

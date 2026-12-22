@@ -1,7 +1,7 @@
 --!strict
 -- The tutorial guide on the HUD: a short hint, and an arrow at the button to tap. It reads
--- `state.tutorial` and never decides anything itself. (The Gear screen draws its own arrow at
--- the Equip button.)
+-- `state.tutorial` and never decides anything itself. (The Gear and Dragons
+-- screens draw their own arrows at the buttons to tap.)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
@@ -111,6 +111,11 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 				return "PUT GEAR ON A DRAGON TO MAKE IT STRONGER!", spots.menu("Gear")
 			end
 			return COMING, nil
+		elseif step.id == "LevelUp" then
+			if state.levelAll and state.levelAll.levels > 0 then
+				return "LEVEL UP YOUR DRAGONS!", spots.menu("Dragons")
+			end
+			return "WIN WAVES TO EARN GOLD. YOU NEED IT TO LEVEL UP YOUR DRAGONS!", nil
 		elseif step.altarOpen and state.summon.open and not altarSeen then
 			return "THE SUMMON ALTAR IS OPEN. TAKE A LOOK!", spots.menu("Summon")
 		end
