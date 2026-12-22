@@ -9,8 +9,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local UI = script.Parent
 local App = require(UI:WaitForChild("App"))
+local Format = require(UI:WaitForChild("Format"))
 local LiveState = require(UI:WaitForChild("LiveState"))
 local Purchases = require(UI:WaitForChild("Purchases"))
 local Store = require(UI:WaitForChild("Store"))
@@ -35,6 +37,24 @@ function Hud.app(): App.App
 	return app
 end
 
+-- The parts of the fight that only the UI cares about.
+local function listenToFight()
+	local combat = ReplicatedStorage:WaitForChild("CombatEvent", math.huge) :: RemoteEvent
+	combat.OnClientEvent:Connect(function(kind: string, data: any)
+		if kind == "WaveStart" then
+			-- Squad changes join at the next wave, so the cards follow the fight, not the team.
+			local fighting = {}
+			for i, fighter in data.team do
+				fighting[i] = fighter.uid
+			end
+			store:patch({ fighting = fighting })
+		elseif kind == "OfflineEarnings" and data.gold >= 1 then
+			local hours, minutes = data.seconds // 3600, data.seconds % 3600 // 60
+			Hud.app().showWelcome("+" .. Format.short(data.gold), (if hours > 0 then hours .. "H " else "") .. minutes .. "M")
+		end
+	end)
+end
+
 -- Battle view --------------------------------------------------------------------------------
 
 function Hud.init(send: (kind: string, value: any?) -> ())
@@ -54,13 +74,17 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	app = App.mount(store, Hud.actions)
 
-	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "StarDust", "Wave", "BestWave" } do
+	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "StarDust", "World", "WorldsOpened", "Wave", "BestWave" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			store:patch(LiveState.fromAttributes(player, store.state))
 		end)
 	end
 	Purchases.start(store, Hud.actions, app :: App.App)
+	task.spawn(listenToFight)
 
+	player:GetAttributeChangedSignal("Pass_AutoHatch"):Connect(function()
+		store:patch({ autoNest = player:GetAttribute("Pass_AutoHatch") == true })
+	end)
 	local function countPlayers()
 		store:patch({ social = { online = #Players:GetPlayers(), friendsBoost = store.state.social.friendsBoost } })
 	end
@@ -92,7 +116,20 @@ end
 
 function Hud.showSkillBanner(index: number)
 	local def = CombatConfig.Team[index]
-	Hud.app().showSkill(def.ultimate.name, def.name, def.ultimate.target, def.color, def.name)
+	Hud.showSkill({ name = def.ultimate.name, by = def.name, target = def.ultimate.target, color = def.color })
+end
+
+local TARGETS = { Single = "One target", AOE = "All enemies", Heal = "Heals the squad", Shield = "Shields the squad" } :: { [string]: string }
+
+-- `by` is a dragon's name, or "BOSS" for a boss skill.
+function Hud.showSkill(info: { name: string, by: string, target: string, color: Color3 })
+	local art, element: string? = nil, nil
+	for id, dragon in Dragons.List :: any do
+		if dragon.displayName == info.by or id == info.by then
+			art, element = id, dragon.element
+		end
+	end
+	Hud.app().showSkill(info.name, info.by, if art then TARGETS[info.target] or "" else "", info.color, art, element)
 end
 
 function Hud.showToast(text: string)

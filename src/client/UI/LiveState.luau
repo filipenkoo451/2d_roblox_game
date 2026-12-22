@@ -7,9 +7,27 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
+local Waves = require(Shared:WaitForChild("Config"):WaitForChild("Waves"))
+local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
 local LiveState = {}
+
+-- The server shares the best wave of the current world only; beaten worlds are at their last wave.
+local function worldList(current: number, opened: number, best: number): { Types.World }
+	local list: { Types.World } = {}
+	for id, world in Worlds.List do
+		list[id] = {
+			id = id,
+			name = world.name,
+			element = world.elements[1],
+			unlocked = id <= opened,
+			best = if id == current then best elseif id < opened then Waves.PER_WORLD else 0,
+			lockText = `Beat the boss of world {id - 1}`,
+		}
+	end
+	return list
+end
 
 -- The prototype squad uses older element and role names than Config/Dragons.
 local ELEMENT = { Earth = "Nature", Wind = "Storm", Water = "Frost" } :: { [string]: string }
@@ -26,10 +44,9 @@ local function gearUnlock(): { string }
 	return unlock
 end
 
-local function squad(level: number): ({ Types.Dragon }, { string }, number)
+local function squad(level: number): ({ Types.Dragon }, { string })
 	local dragons: { Types.Dragon } = {}
 	local team = {}
-	local power = 0
 	for i, def in CombatConfig.Team do
 		local stats = CombatConfig.dragonStats(i, level)
 		local info = (Dragons.List :: any)[def.name]
@@ -50,9 +67,8 @@ local function squad(level: number): ({ Types.Dragon }, { string }, number)
 			gearSlots = (Dragons.Rarity :: any)[rarity].gearSlots,
 		}
 		team[i] = "squad" .. i
-		power += stats.power
 	end
-	return dragons, team, power
+	return dragons, team
 end
 
 -- The parts of the state that come from the player's attributes.
@@ -62,11 +78,11 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 	end
 	local level = read("Level", 1)
 	local parts: { [string]: any } = {}
-	local power = if old then old.player.power else 0
 	-- Once real dragon data is patched in, leave it alone.
 	local prototype = not old or (old.team[1] ~= nil and string.sub(old.team[1], 1, 5) == "squad")
 	if prototype and (not old or old.player.level ~= level) then
-		parts.dragons, parts.team, power = squad(level)
+		parts.dragons, parts.team = squad(level)
+		parts.fighting = parts.team
 	end
 	parts.player = {
 		level = level,
@@ -76,33 +92,38 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 		gems = read("Gems", 0),
 		essence = if old then old.player.essence else 0,
 		starDust = read("StarDust", 0),
-		power = power,
 	}
 	local wave = read("Wave", 1)
+	local world = read("World", 1)
 	parts.wave = {
-		world = if old then old.wave.world else 1,
-		worldName = if old then old.wave.worldName else "Greenvale Meadows",
+		world = world,
+		worldName = Worlds.get(world).name,
 		wave = wave,
 		best = read("BestWave", 1),
 		boss = CombatConfig.isBossWave(wave),
 	}
+	local opened = math.max(world, read("WorldsOpened", 1))
+	if not old or old.wave.best ~= parts.wave.best or old.wave.world ~= world or not old.worlds[opened].unlocked then
+		parts.worlds = worldList(world, opened, parts.wave.best)
+	end
 	return parts
 end
 
 function LiveState.initial(player: Player): Types.State
 	local parts = LiveState.fromAttributes(player, nil)
-	local best = parts.wave.best
 	return {
 		player = parts.player,
 		wave = parts.wave,
 		dragons = parts.dragons,
 		team = parts.team,
+		fighting = parts.team,
 		teamSize = 4,
 		controls = { paused = false, speed = 1, auto = true },
 		social = { online = 1, friendsBoost = 0 },
 		gear = {},
 		gearUnlock = gearUnlock(),
 		eggs = {},
+		autoNest = player:GetAttribute("Pass_AutoHatch") == true,
 		nests = {
 			{ unlocked = true },
 			{ unlocked = false, unlockText = "REACH WAVE 30" },
@@ -115,8 +136,9 @@ function LiveState.initial(player: Player): Types.State
 		petSlots = 1,
 		petEgg = { cost = 0, odds = {} },
 		petMerge = 5,
-		worlds = { { id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = best } },
+		worlds = parts.worlds,
 		shop = {},
+		needsStarter = false,
 		badges = {},
 	}
 end

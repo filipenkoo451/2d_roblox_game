@@ -183,7 +183,7 @@ return function()
 		assert(saved.gold >= 0 and saved.lastSeen > 0, "the rest of the save is missing")
 	end)
 
-	knownBug("BUG-018", "leaving at the moment of an autosave still frees the save", function()
+	test("leaving at the moment of an autosave still frees the save", function()
 		for offset = 0, 20 do
 			local cloud = FakeRoblox.newCloud()
 			local world = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
@@ -196,7 +196,7 @@ return function()
 		end
 	end)
 
-	knownBug("BUG-019", "a server that lost a save stops playing it", function()
+	test("a server that lost a save stops playing it", function()
 		local cloud = FakeRoblox.newCloud()
 		local first = FakeRoblox.start(1, { cloud = cloud, jobId = "A" })
 		local here = play(first, "Tester")

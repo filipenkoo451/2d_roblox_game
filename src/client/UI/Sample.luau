@@ -2,6 +2,8 @@
 -- Made-up data and a pretend server, so every screen can be opened and tapped before the real
 -- systems exist. Used by the preview tool and by tests; never by the live game.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
@@ -19,7 +21,7 @@ end
 local function gear(uid: string, name: string, slot: string, rarity: string, level: number, stat: string, bonuses: { string }, wornBy: string?, ability: string?, abilityText: string?): Types.Gear
 	return {
 		uid = uid, name = name, slot = slot, rarity = rarity, level = level, maxLevel = 15, stat = stat, bonuses = bonuses,
-		wornBy = wornBy, ability = ability, abilityText = abilityText, upgradeCost = 200 * (level + 1), salvage = 5 * (level + 1),
+		wornBy = wornBy, ability = ability, abilityText = abilityText, upgradeCost = 200 * (level + 1), upgradeEssence = 3 * (level + 1), salvage = 5 * (level + 1),
 	}
 end
 
@@ -29,7 +31,7 @@ end
 
 function Sample.state(now: number): Types.State
 	return {
-		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214, power = 18400 },
+		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214 },
 		wave = { world = 1, worldName = "Greenvale Meadows", wave = 34, best = 41, boss = false },
 		controls = { paused = false, speed = 2, auto = true },
 		social = { online = 6, friendsBoost = 0.1 },
@@ -45,24 +47,29 @@ function Sample.state(now: number): Types.State
 			dragon("d8", "Clovertail", "Uncommon", "Nature", "Mystic", 8, 3, 1),
 			dragon("d9", "Cinderpup", "Common", "Fire", "Striker", 14, 5, 1),
 			dragon("d10", "Mossling", "Common", "Nature", "Guardian", 6, 2, 1),
-			dragon("d11", "Voltwhisk", "Mythic", "Storm", "Breath", 1, 0, 6),
+			dragon("d11", "Pyrecrest", "Mythic", "Fire", "Mystic", 1, 0, 6),
+			dragon("d13", "Goldenroot", "Secret", "Nature", "Breath", 1, 0, 7),
 			dragon("d12", "Gloomfin", "Uncommon", "Shadow", "Breath", 3, 0, 1),
 		},
 		team = { "d1", "d2", "d3", "d4" },
 		teamSize = 4,
+		fighting = { "d1", "d2", "d3", "d4" },
+		autoNest = false,
 		gear = {
-			gear("g1", "Magma Claws", "Claws", "Legendary", 6, "+184 POWER", { "+8% CRIT", "+12% FIRE", "+5% SPEED" }, "d3", "Lava Rend", "Three fire slashes every 12 seconds"),
-			gear("g2", "Wildgrowth Saddle", "Saddle", "Epic", 4, "+620 HEALTH", { "+6% HEALTH", "+4% GOLD" }, "d3"),
-			gear("g3", "Bronze Plate", "Armor", "Rare", 3, "+210 HEALTH", { "+3% HEALTH" }, "d3"),
-			gear("g4", "Trail Saddle", "Saddle", "Rare", 5, "+340 HEALTH", { "+2% GOLD" }, "d2"),
-			gear("g5", "Halo Crown", "Helm", "Mythic", 0, "+240 POWER", { "+15% HEALING", "+9% CRIT", "+7% POWER" }, nil, "Judgement Ray", "A beam of light across the whole screen"),
-			gear("g6", "Old Saddle", "Saddle", "Common", 0, "+40 HEALTH", {}),
-			gear("g7", "Thorn Tail", "Tail", "Uncommon", 1, "+6% SPEED", { "+2% POWER" }),
-			gear("g8", "Gale Guards", "Wings", "Epic", 0, "+18% ENERGY", { "+5% SPEED", "+4% CRIT" }),
-			gear("g9", "Lucky Clover", "Charm", "Rare", 2, "+8% GEAR FIND", { "+3% GOLD" }),
-			gear("g10", "Iron Helm", "Helm", "Uncommon", 0, "+32 POWER", { "+1% CRIT" }),
-			gear("g11", "Moss Mail", "Armor", "Common", 0, "+55 HEALTH", {}),
-			gear("g12", "Bone Claws", "Claws", "Rare", 0, "+66 POWER", { "+3% CRIT" }),
+			gear("g1", "Legendary Claws", "Claws", "Legendary", 6, "+184 POWER", { "+8% CRIT", "+12% FIRE", "+5% SPEED" }, "d3", "Lava Rend", "Three fire slashes every 12 seconds"),
+			gear("g2", "Epic Saddle", "Saddle", "Epic", 4, "+620 HEALTH", { "+6% HEALTH", "+4% GOLD" }, "d3"),
+			gear("g3", "Rare Armor", "Armor", "Rare", 3, "+210 HEALTH", { "+3% HEALTH" }, "d3"),
+			gear("g4", "Rare Saddle", "Saddle", "Rare", 5, "+340 HEALTH", { "+2% GOLD" }, "d2"),
+			gear("g5", "Mythic Helm", "Helm", "Mythic", 0, "+24% HEALTH +12% DEFENSE", { "+15% GEAR FIND", "+9% ATK SPEED", "+7% GOLD FIND" }, nil, "Judgement Ray", "A beam of light across the whole screen"),
+			gear("g6", "Common Saddle", "Saddle", "Common", 0, "+40 HEALTH", {}),
+			gear("g7", "Uncommon Tail", "Tail", "Uncommon", 1, "+6% SPEED", { "+2% POWER" }),
+			gear("g8", "Epic Wings", "Wings", "Epic", 0, "+18% ENERGY", { "+5% SPEED", "+4% CRIT" }),
+			gear("g9", "Rare Charm", "Charm", "Rare", 2, "+8% GEAR FIND", { "+3% GOLD" }),
+			gear("g10", "Uncommon Helm", "Helm", "Uncommon", 0, "+32 POWER", { "+1% CRIT" }),
+			gear("g11", "Common Armor", "Armor", "Common", 0, "+55 HEALTH", {}),
+			gear("g13", "Common Saddle", "Saddle", "Common", 0, "+6% HEALTH", {}),
+			gear("g14", "Common Saddle", "Saddle", "Common", 2, "+7% HEALTH", {}),
+			gear("g12", "Rare Claws", "Claws", "Rare", 0, "+66 POWER", { "+3% CRIT" }),
 		},
 		gearUnlock = { "Common", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Secret" },
 		eggs = {
@@ -143,7 +150,7 @@ function Sample.state(now: number): Types.State
 		petMerge = 5,
 		worlds = {
 			{ id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = 41 },
-			{ id = 2, name = "Frostfang Peaks", element = "Frost", unlocked = false, best = 0, lockText = "Beat the boss of world 1" },
+			{ id = 2, name = "Frostfang Peaks", element = "Frost", unlocked = true, best = 12, lockText = "Beat the boss of world 1" },
 			{ id = 3, name = "Emberforge Hell", element = "Fire", unlocked = false, best = 0, lockText = "Beat the boss of world 2" },
 			{ id = 4, name = "Tidecrown Depths", element = "Frost", unlocked = false, best = 0, lockText = "Beat the boss of world 3" },
 			{ id = 5, name = "Crystal Fae Woods", element = "Nature", unlocked = false, best = 0, lockText = "Beat the boss of world 4" },
@@ -163,6 +170,7 @@ function Sample.state(now: number): Types.State
 			{ key = "Speed3x", section = "Passes", name = "3x Speed Early", text = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.", icon = "storm", price = 99 },
 			{ key = "AutoHatch", section = "Passes", name = "Auto-Hatch", text = "Eggs from your bag go into free nests on their own.", icon = "egg_nest", price = 199 },
 		},
+		needsStarter = false,
 		badges = { Eggs = true, Shop = true },
 	}
 end
@@ -201,6 +209,9 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 		end,
 		setAuto = function(on)
 			store:patch({ controls = { paused = state.controls.paused, speed = state.controls.speed, auto = on } })
+		end,
+		chooseStarter = function()
+			store:patch({ needsStarter = false })
 		end,
 		levelDragon = function(uid)
 			local d, i = find(state.dragons, uid)
@@ -253,6 +264,18 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				store:patch({ gear = state.gear })
 			end
 		end,
+		fuseGear = function(uids)
+			local first = find(state.gear, uids[1])
+			local nextRarity = first and Theme.RarityOrder[(table.find(Theme.RarityOrder, first.rarity) or 7) + 1]
+			if first and nextRarity then
+				for _, uid in uids do
+					local _, i = find(state.gear, uid)
+					table.remove(state.gear, i)
+				end
+				table.insert(state.gear, gear("fused" .. first.uid, nextRarity .. " " .. first.slot, first.slot, nextRarity, 0, first.stat, {}))
+				store:patch({ gear = state.gear })
+			end
+		end,
 		placeEgg = function(uid)
 			local egg, i = find(state.eggs, uid)
 			for _, nest in state.nests do
@@ -275,16 +298,6 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			if with ~= "Gems" or spend("gems", 60) then
 				state.nests[i].readyAt = now()
 				store:patch({ nests = state.nests })
-			end
-		end,
-		hatchNest = function(i)
-			local egg = state.nests[i].egg
-			if egg then
-				state.nests[i].egg = nil
-				store:patch({ nests = state.nests })
-				local result = prize(state.dragons[5], true)
-				result.rarity = egg.rarity
-				getApp().showHatch(result)
 			end
 		end,
 		summon = function(count, free)

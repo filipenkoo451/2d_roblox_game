@@ -169,8 +169,37 @@ function Kit.icon(self: Kit, parent: Instance, name: string, x: number, y: numbe
 	return self:image(parent, name, x, y, entry.w * s, entry.h * s, tint, props)
 end
 
+-- Roblox measures TextSize over the whole line, and the pixel font's letters fill only 4/7 of it.
+-- 14 therefore draws the font's own 8 px letters, and multiples of 14 keep them crisp.
+local LINE_PER_LETTER = 14 / 8
+local MAX_TEXT_SIZE = 98 -- Roblox stops at 100
+local LETTERS_LOW = 0.09 -- letters sit this share of TextSize below the middle of the line
+local LINE_STEP = 11 -- art pixels from one line of a paragraph to the next, at size 1
+
+-- Splits at spaces. Every letter is equally wide, so counting letters is exact.
+local function splitLines(text: string, letters: number): { string }
+	local lines: { string } = {}
+	local line = ""
+	for _, word in string.split(text, " ") do
+		if #line == 0 then
+			line = word
+		elseif #line + 1 + #word <= letters then
+			line ..= " " .. word
+		else
+			table.insert(lines, line)
+			line = word
+		end
+	end
+	table.insert(lines, line)
+	return lines
+end
+
+-- `wrap` makes a paragraph: the returned label holds the text and colour, and draws it as one
+-- label per line, because Roblox's own line spacing is too wide for this font.
 function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: number, w: number, h: number, options: TextOptions?, props: Props?): TextLabel
 	local o: TextOptions = options or {}
+	local size = o.size or 1
+	local textSize = math.min(MAX_TEXT_SIZE, math.round(self:px(Theme.TEXT * size) * LINE_PER_LETTER))
 	local label = make("TextLabel", merge({
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -178,19 +207,45 @@ function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: numbe
 		Size = self:size(w, h),
 		Font = Theme.FONT,
 		Text = text,
-		TextSize = self:px(Theme.TEXT * (o.size or 1)),
+		TextSize = textSize,
 		TextColor3 = o.color or C.white,
 		TextXAlignment = ALIGN[o.align or "left"],
-		TextYAlignment = if o.top then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
-		TextWrapped = o.wrap == true,
-		LineHeight = if o.wrap then 1.35 else 1,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		TextTransparency = if o.wrap then 1 else 0,
 	}, props), nil)
-	if o.outline then
-		make("UIStroke", {
-			Color = C.ink,
-			Thickness = math.max(1, self:px(o.size or 1)),
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, label)
+	if o.wrap then
+		local letters = math.max(1, math.floor((w + 1) / (Theme.TEXT * size)))
+		local step = LINE_STEP * size
+		local lines: { TextLabel } = {}
+		local function layout()
+			local texts = splitLines(label.Text, letters)
+			local top = if o.top then 0 else (h - #texts * step) / 2
+			for i, line in texts do
+				local child = lines[i]
+				if not child then
+					child = self:text(label, "", 0, 0, w, step, { size = size, align = o.align, outline = o.outline })
+					lines[i] = child
+				end
+				child.Position = self:at(0, 0, 0, top + (i - 1) * step)
+				child.Text = line
+				child.TextColor3 = label.TextColor3
+			end
+			for i = #texts + 1, #lines do
+				lines[i].Text = ""
+			end
+		end
+		layout()
+		label:GetPropertyChangedSignal("Text"):Connect(layout)
+		label:GetPropertyChangedSignal("TextColor3"):Connect(layout)
+	else
+		make("UIPadding", { PaddingBottom = UDim.new(0, math.round(textSize * LETTERS_LOW * 2)) }, label)
+		if o.outline then
+			make("UIStroke", {
+				Color = C.ink,
+				Thickness = math.max(1, self:px(size)),
+				LineJoinMode = Enum.LineJoinMode.Miter,
+			}, label)
+		end
 	end
 	label.Parent = parent
 	return label
@@ -338,35 +393,68 @@ function Kit.grid(self: Kit, parent: Instance, x: number, y: number, w: number, 
 	}
 end
 
+-- Frame size of a dragon's sprite: 128 for the small ones, 192 for Legendary and up.
+function Kit.dragonSize(art: string): number
+	local sheet = (SpriteSheets :: any)[art]
+	return if sheet then sheet.size else 128
+end
+
 -- A dragon picture that can be pointed at another dragon later. "full" fits the whole sprite in
--- the square; "bust" zooms in on the head and chest.
+-- the square; "bust" zooms in on the head and chest. Epic and better dragons glow: the picture
+-- itself holds the aura and the dragon sits on top of it, so both move and grow together.
 function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string) -> ())
-	local image = make("ImageLabel", merge({
+	local holder = make("ImageLabel", merge({
 		Name = "Dragon",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Position = self:at(0, x, 0, y),
 		Size = self:size(size, size),
-		ResampleMode = Enum.ResamplerMode.Pixelated,
 	}, props), parent)
-	return image, function(art: string, element: string)
+	local image = make("ImageLabel", {
+		Name = "Sprite",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+	}, holder)
+	local pulse: Tween? = nil
+	return holder, function(art: string, element: string)
 		local sheet = (SpriteSheets :: any)[art]
+		local aura = if sheet then sheet.aura else nil
 		if sheet then
 			local px = sheet.size
+			local offset, rect
+			if mode == "bust" then
+				-- Grown dragons carry their head in the top right corner of the frame.
+				offset = if px > 128 then Vector2.new(0.48, 0.02) elseif aura then Vector2.new(0.38, 0.14) else Vector2.new(0.38, 0.3)
+				offset = Vector2.new(math.floor(px * offset.X), math.floor(px * offset.Y))
+				rect = math.floor(px * (if px > 128 then 0.52 else 0.56))
+			else
+				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
+				local trim = if px <= 128 and not aura then math.floor(px / 7) else 0
+				offset, rect = Vector2.new(trim // 2, trim), px - trim
+			end
+			for _, layer in { holder, image } do
+				layer.ImageRectOffset = offset
+				layer.ImageRectSize = Vector2.new(rect, rect)
+				-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
+				layer.ResampleMode = if self:px(size) >= rect then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+			end
 			image.Image = sheet.image
 			image.ImageColor3 = C.white
 			image.ScaleType = Enum.ScaleType.Stretch
-			if mode == "bust" then
-				image.ImageRectOffset = Vector2.new(math.floor(px * 0.38), math.floor(px * 0.3))
-				image.ImageRectSize = Vector2.new(math.floor(px * 0.56), math.floor(px * 0.56))
-			else
-				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
-				local trim = if px <= 128 then math.floor(px / 7) else 0
-				image.ImageRectOffset = Vector2.new(trim // 2, trim)
-				image.ImageRectSize = Vector2.new(px - trim, px - trim)
-			end
 		else
 			self:setSprite(image, "dragon_shadow", Theme.Element[element] or C.muted)
+		end
+		holder.Image = aura or ""
+		holder.ImageTransparency = 0.2
+		-- The glow breathes where the dragon is shown big; small cards keep it still.
+		if aura and size >= 88 and not pulse then
+			local tween = TweenService:Create(holder, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.6 })
+			pulse = tween
+			tween:Play()
+			holder.Destroying:Once(function()
+				tween:Cancel()
+			end)
 		end
 	end
 end

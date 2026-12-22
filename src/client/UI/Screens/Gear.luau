@@ -13,6 +13,8 @@ local C = Theme.Colors
 
 local SLOT_AT = { { 6, 30 }, { 6, 76 }, { 6, 122 }, { 6, 168 }, { 200, 30 }, { 200, 76 }, { 200, 122 } }
 
+local FUSE_COUNT = 3
+
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
 	local dragonUid: string? = if typeof(ctx.arg) == "string" then ctx.arg else state.team[1]
@@ -57,6 +59,8 @@ local function build(ctx: Context.Context, content: Frame)
 	local hpText = kit:text(left, "", 73, 180, 50, 9)
 	kit:image(left, "swords", 126, 176, 16, 16)
 	local powerText = kit:text(left, "", 145, 180, 50, 9)
+	kit:image(left, "essence", 60, 196, 14, 14)
+	local essenceText = kit:text(left, "", 78, 199, 120, 9, { color = C.muted })
 	local hint = kit:text(left, "", 6, 215, 238, 22, { align = "center", color = C.muted, wrap = true })
 
 	type Slot = { root: ImageButton, icon: ImageLabel, lock: ImageLabel, level: TextLabel, ring: ImageLabel }
@@ -133,12 +137,12 @@ local function build(ctx: Context.Context, content: Frame)
 	local detail = kit:image(content, "card", 256, 131, 314, 109)
 	local detailIcon = kit:image(detail, "slot", 6, 6, 44, 44)
 	local detailPicture = kit:image(detailIcon, "saddle", 6, 6, 32, 32)
-	local gearName = kit:text(detail, "", 56, 8, 250, 9, { outline = true })
-	local gearRarity = kit:text(detail, "", 56, 22, 116, 9)
-	local gearStat = kit:text(detail, "", 170, 22, 136, 9, { color = C.good, align = "right" })
-	local gearBonus = kit:text(detail, "", 56, 35, 250, 9, { color = C.muted })
-	local gearAbility = kit:text(detail, "", 6, 52, 302, 22, { color = C.gold, wrap = true, top = true })
-	local wear = kit:button(detail, 6, 76, 98, 28, {
+	local gearName = kit:text(detail, "", 56, 7, 250, 9, { outline = true })
+	local gearStat = kit:text(detail, "", 56, 19, 250, 9, { color = C.good })
+	local gearBonus = kit:text(detail, "", 56, 30, 250, 22, { color = C.muted, wrap = true, top = true })
+	local gearAbility = kit:text(detail, "", 6, 53, 302, 22, { color = C.gold, wrap = true, top = true })
+
+	local wear = kit:button(detail, 6, 77, 70, 28, {
 		color = C.green,
 		onTap = function()
 			local gear = findGear(selected)
@@ -149,30 +153,82 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end,
 	})
-	local upgrade = kit:button(detail, 108, 76, 98, 28, {
+	local upgrade = kit:button(detail, 79, 77, 100, 28, {
 		color = C.blue,
 		onTap = function()
 			ctx.act("upgradeGear", selected)
 		end,
 	})
-	kit:text(upgrade.root, "UPGRADE", 0, 3, 98, 9, { align = "center", outline = true })
-	local setUpgrade = Parts.price(kit, upgrade, "coin", 98, 12, 10)
+	local upgradeLabel = kit:text(upgrade.root, "UPGRADE", 0, 3, 100, 9, { align = "center", outline = true })
+	local upgradeGold = kit:image(upgrade.root, "coin", 4, 12, 10, 10)
+	local upgradeGoldText = kit:text(upgrade.root, "", 16, 13, 44, 9, { outline = true })
+	local upgradeEssence = kit:image(upgrade.root, "essence", 60, 12, 10, 10)
+	local upgradeEssenceText = kit:text(upgrade.root, "", 71, 13, 28, 9, { outline = true })
+
+	-- Fusing and salvaging can't be undone, so they take a second tap.
 	local confirming: string? = nil
-	local salvage = kit:button(detail, 210, 76, 98, 28, {
-		color = C.red,
-		onTap = function()
-			-- Salvage can't be undone, so it takes a second tap.
-			if confirming == selected then
-				confirming = nil
-				ctx.act("salvageGear", selected)
-			else
-				confirming = selected
-				refresh()
+	local confirmingFor: string? = nil
+	local function twoTaps(what: string, run: () -> ())
+		if confirming == what then
+			confirming = nil
+			run()
+		else
+			confirming = what
+			refresh()
+		end
+	end
+
+	-- Three spare pieces of one slot and rarity make one of the next rarity. The chosen piece
+	-- goes first, then the least upgraded ones. Worn pieces are never used.
+	local function fuseSet(gear: Types.Gear): { string }
+		local spare: { Types.Gear } = {}
+		for _, other in state.gear do
+			if other.slot == gear.slot and other.rarity == gear.rarity and not other.wornBy and other.uid ~= gear.uid then
+				table.insert(spare, other)
 			end
+		end
+		table.sort(spare, function(a: Types.Gear, b: Types.Gear)
+			return if a.level ~= b.level then a.level < b.level else a.uid < b.uid
+		end)
+		local uids = if gear.wornBy then {} else { gear.uid }
+		for _, other in spare do
+			if #uids < FUSE_COUNT then
+				table.insert(uids, other.uid)
+			end
+		end
+		return uids
+	end
+	local known: { [string]: boolean }? = nil -- pieces before a fuse, to spot the new one
+	local fuse = kit:button(detail, 182, 77, 58, 28, {
+		color = C.amber,
+		onTap = function()
+			twoTaps("fuse", function()
+				local gear = findGear(selected)
+				if gear then
+					local before = {}
+					for _, other in state.gear do
+						before[other.uid] = true
+					end
+					known = before
+					ctx.act("fuseGear", fuseSet(gear))
+				end
+				refresh()
+			end)
 		end,
 	})
-	local salvageLabel = kit:text(salvage.root, "", 0, 3, 98, 9, { align = "center", outline = true })
-	local setSalvage = Parts.price(kit, salvage, "essence", 98, 12, 10)
+	local fuseLabel = kit:text(fuse.root, "", 0, 3, 58, 9, { align = "center", outline = true })
+	local fuseCount = kit:text(fuse.root, "", 0, 13, 58, 9, { align = "center", outline = true })
+	local salvage = kit:button(detail, 243, 77, 65, 28, {
+		color = C.red,
+		onTap = function()
+			twoTaps("salvage", function()
+				ctx.act("salvageGear", selected)
+				refresh()
+			end)
+		end,
+	})
+	local salvageLabel = kit:text(salvage.root, "", 0, 3, 65, 9, { align = "center", outline = true })
+	local setSalvage = Parts.price(kit, salvage, "essence", 65, 12, 10)
 
 	function refresh()
 		local dragon = ctx.findDragon(dragonUid) or state.dragons[1]
@@ -186,6 +242,7 @@ local function build(ctx: Context.Context, content: Frame)
 		draw(dragon.art, dragon.element)
 		hpText.Text = Format.short(dragon.hp)
 		powerText.Text = Format.short(dragon.power)
+		essenceText.Text = Format.short(state.player.essence) .. " ESSENCE"
 		hint.TextColor3 = C.muted
 		hint.Text = if dragon.gearSlots < #slots then "RARER DRAGONS HAVE MORE SLOTS" else ""
 
@@ -217,10 +274,19 @@ local function build(ctx: Context.Context, content: Frame)
 				table.insert(list, gear)
 			end
 		end
+		-- A fused piece shows itself as soon as it arrives.
+		if known and not findGear(selected) then
+			for _, other in list do
+				if not known[other.uid] then
+					selected = other.uid
+				end
+			end
+			known = nil
+		end
 		local gear: Types.Gear? = findGear(selected) or list[1]
 		selected = if gear then gear.uid else nil
-		if confirming ~= selected then
-			confirming = nil
+		if confirmingFor ~= selected then
+			confirming, confirmingFor = nil, selected
 		end
 		grid.set(list)
 		empty.Visible = #list == 0
@@ -236,8 +302,7 @@ local function build(ctx: Context.Context, content: Frame)
 		kit:setSprite(detailIcon, "slot", color)
 		kit:setGear(detailPicture, gear.slot, gear.rarity)
 		gearName.Text = string.upper(gear.name) .. (if gear.level > 0 then " +" .. gear.level else "")
-		gearRarity.Text = string.upper(gear.rarity)
-		gearRarity.TextColor3 = color
+		gearName.TextColor3 = color
 		gearStat.Text = gear.stat
 		gearBonus.Text = table.concat(gear.bonuses, " ")
 
@@ -259,13 +324,23 @@ local function build(ctx: Context.Context, content: Frame)
 			gearAbility.Text = if gear.ability then string.upper(gear.ability) .. ": " .. string.upper(gear.abilityText or "") else ""
 			gearAbility.TextColor3 = C.gold
 		end
-		wear.setText(if wearing then "TAKE OFF" elseif gear.wornBy then "MOVE HERE" else "EQUIP")
+		wear.setText(if wearing then "TAKE OFF" elseif gear.wornBy then "MOVE" else "EQUIP")
 		wear.setColor(if wearing then C.grey else C.green)
 		wear.setEnabled(wearing or fits)
 		local maxed = gear.level >= gear.maxLevel
-		setUpgrade(if maxed then "MAX" else Format.short(gear.upgradeCost))
-		upgrade.setEnabled(not maxed and state.player.gold >= gear.upgradeCost)
-		salvageLabel.Text = if confirming then "SURE?" else "SALVAGE"
+		local essence = gear.upgradeEssence or 0
+		upgradeLabel.Text = if maxed then "MAX LEVEL" else "UPGRADE"
+		upgradeGold.Visible, upgradeGoldText.Visible = not maxed, not maxed
+		upgradeEssence.Visible, upgradeEssenceText.Visible = not maxed and essence > 0, not maxed and essence > 0
+		upgradeGoldText.Text = Format.short(gear.upgradeCost)
+		upgradeEssenceText.Text = Format.short(essence)
+		upgrade.setEnabled(not maxed and state.player.gold >= gear.upgradeCost and state.player.essence >= essence)
+		local top = Parts.rank(gear.rarity) >= #Theme.RarityOrder
+		local ready = #fuseSet(gear)
+		fuseLabel.Text = if confirming == "fuse" then "SURE?" else "FUSE"
+		fuseCount.Text = if top then "MAX" else ready .. "/" .. FUSE_COUNT
+		fuse.setEnabled(not top and ready >= FUSE_COUNT)
+		salvageLabel.Text = if confirming == "salvage" then "SURE?" else "SALVAGE"
 		setSalvage("+" .. Format.short(gear.salvage))
 		salvage.setEnabled(gear.wornBy == nil)
 	end

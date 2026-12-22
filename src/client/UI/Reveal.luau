@@ -10,6 +10,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
+local AWAY_SECONDS = 8
 local Reveal = {}
 
 export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean? }
@@ -68,7 +69,7 @@ local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string
 	return rays
 end
 
-function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?)
+function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	local size = if eggIcon then 96 else 128
 	local egg = kit:image(layer, eggIcon or "egg_common", 0, 0, size, size, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
@@ -105,14 +106,17 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		end
 		egg:Destroy()
 
-		sunburst(kit, layer, -10, prize.rarity, 3)
-		local picture, draw = kit:dragon(layer, 0, 0, 128, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14) })
+		-- Every dragon is drawn at its own size, so the big ones tower over the cubs.
+		local size = Kit.dragonSize(prize.art)
+		local lift = (size - 128) / 2
+		sunburst(kit, layer, -10 - lift, prize.rarity, 3)
+		local picture, draw = kit:dragon(layer, 0, 0, size, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14 - lift) })
 		draw(prize.art, prize.element)
 		kit:pop(picture, 0.5)
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", -104, 2, C.white)
+		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
 
@@ -122,13 +126,18 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		if layer.Parent then
 			allowClose()
 		end
+		-- Eggs hatch by themselves, so don't hold up a player who is away.
+		if not eggIcon then
+			task.wait(AWAY_SECONDS)
+			layer:Destroy()
+		end
 	end)
+	return layer
 end
 
-function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize })
+function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObject
 	if #prizes == 1 then
-		Reveal.hatch(kit, gui, prizes[1], "orb")
-		return
+		return Reveal.hatch(kit, gui, prizes[1], "orb")
 	end
 	local layer, allowClose = backdrop(kit, gui)
 	local best = 1
@@ -165,6 +174,24 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize })
 			allowClose()
 		end
 	end)
+	return layer
+end
+
+-- What the squad earned while the player was away.
+function Reveal.welcome(kit: Kit.Kit, gui: ScreenGui, gold: string, away: string): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	sunburst(kit, layer, 0, "Legendary", 3)
+	local card = kit:image(layer, "panel", 0, 0, 340, 210, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+	kit:text(card, "WELCOME BACK!", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	kit:image(card, "chest", 122, 42, 96, 96)
+	kit:text(card, "YOUR DRAGONS KEPT FIGHTING FOR " .. away, 20, 142, 300, 24, { align = "center", wrap = true })
+	local width = #gold * Theme.TEXT * 2
+	local left = (340 - width - 30) / 2
+	kit:image(card, "coin", left, 171, 24, 24)
+	kit:text(card, gold, left + 30, 174, width + 4, 18, { size = 2, color = C.gold, outline = true })
+	kit:pop(card, 0.8)
+	allowClose()
+	return layer
 end
 
 return Reveal

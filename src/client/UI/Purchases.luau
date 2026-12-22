@@ -48,9 +48,9 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "Common" }
 end
 
-local function prize(id: string)
+local function prize(id: string, isNew: boolean?)
 	local info = dragonInfo(id)
-	return { name = info.displayName, art = id, rarity = info.rarity, element = info.element }
+	return { name = info.displayName, art = id, rarity = info.rarity, element = info.element, isNew = isNew }
 end
 
 local function dragonOdds(list: { any }, tenthList: { any }?): { Types.DragonOdds }
@@ -233,13 +233,18 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 
 	local function connectActions()
 		actions.summon = function(count: number, free: boolean)
+			local owned: { [string]: boolean } = {}
+			for _, dragon in store.state.dragons do
+				owned[dragon.art] = true
+			end
 			pay("Summon", { bannerId = BANNER, count = count, free = free }, function(reply)
 				local summon = store.state.summon
 				local left = if free then summon.free - 1 else summon.free
 				setSummon(reply.banner, left, summon.balance) -- new odds and pity for the next one
 				local prizes = {}
 				for i, result in reply.results do
-					prizes[i] = prize(result.dragonId)
+					prizes[i] = prize(result.dragonId, not owned[result.dragonId])
+					owned[result.dragonId] = true
 				end
 				app.showSummon(prizes)
 				refresh()

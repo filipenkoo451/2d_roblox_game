@@ -113,7 +113,7 @@ local function buildAltar(ctx: Context.Context, root: Frame): Refresh
 	}, { Name = "Summon10" })
 	kit:text(ten.root, "SUMMON X10", 0, 13, 194, 18, { size = 2, align = "center", outline = true })
 	local setTen = Parts.price(kit, ten, "gem", 194, 34, 18)
-	local guarantee = kit:text(root, "", 376, 142, 194, 20, { align = "center", color = C.good, wrap = true })
+	local guarantee = kit:text(root, "", 373, 141, 200, 22, { align = "center", color = C.good, wrap = true })
 	local note = kit:image(root, "card", 376, 168, 194, 72)
 	local noteText = kit:text(note, "", 8, 6, 178, 60, { wrap = true, align = "center" })
 

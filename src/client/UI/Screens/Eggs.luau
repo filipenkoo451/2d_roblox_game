@@ -41,16 +41,18 @@ local function build(ctx: Context.Context, content: Frame)
 			onTap = function()
 				local nest = state.nests[i]
 				local inside = nest and nest.egg
-				if not inside then
-					return
-				elseif ctx.now() >= (nest.readyAt or 0) then
-					ctx.act("hatchNest", i)
-				else
+				if inside then
 					ctx.act("quoteSkip", i, function(quote: Types.SkipQuote)
 						if content.Parent then -- the window may have closed while the server answered
 							Popups.skip(ctx, i, inside, quote)
 						end
 					end)
+				else
+					-- One tap fills the nest with the rarest egg; the bag below lets players choose.
+					local best = Parts.byRarity(state.eggs)[1]
+					if best then
+						ctx.act("placeEgg", best.uid)
+					end
 				end
 			end,
 		})
@@ -73,13 +75,17 @@ local function build(ctx: Context.Context, content: Frame)
 		}
 	end
 
+	local icons: { ImageLabel } = {}
 	local bagText = kit:text(content, "", 2, 162, 560, 9, { color = C.gold })
 	local bag = kit:grid(content, 0, 174, 570, 66, 60, 60, function(cell)
 		local uid = ""
 		local root = kit:tap(cell, "slot", 0, 0, 60, 60, nil, function()
-			ctx.act("placeEgg", uid)
+			if not state.autoNest then
+				ctx.act("placeEgg", uid)
+			end
 		end)
 		local icon = kit:image(root, "egg_common", 14, 4, 32, 32)
+		icons[#icons + 1] = icon
 		local time = kit:text(root, "", 0, 46, 60, 9, { align = "center" })
 		kit:image(root, "hourglass", 24, 34, 12, 12)
 		return function(egg: Types.Egg)
@@ -91,8 +97,25 @@ local function build(ctx: Context.Context, content: Frame)
 	end, { ScrollingDirection = Enum.ScrollingDirection.X })
 	local empty = Parts.empty(kit, content, "NO EGGS YET. WAVES DROP THEM, AND BOSSES ALWAYS DO.", 60, 180, 450, 44)
 
+	local function canPlace(): boolean
+		if #state.eggs == 0 or state.autoNest then
+			return false
+		end
+		for _, nest in state.nests do
+			if nest.unlocked and not nest.egg then
+				return true
+			end
+		end
+		return false
+	end
+
 	-- Only what moves with the clock.
 	local function tick()
+		-- Eggs hop while a nest is waiting for one.
+		local hop = canPlace()
+		for i, icon in icons do
+			icon.Position = kit:at(0, 14, 0, if hop and (math.floor(ctx.now() * 4) + i) % 4 == 0 then 1 else 4)
+		end
 		for i, view in nests do
 			local nest = state.nests[i]
 			local egg = nest and nest.egg
@@ -100,10 +123,8 @@ local function build(ctx: Context.Context, content: Frame)
 				local left = (nest.readyAt or 0) - ctx.now()
 				local ready = left <= 0
 				view.bar.set(1 - left / math.max(1, egg.hatchTime), if ready then C.good else C.orange)
-				view.bar.label.Text = if ready then "READY!" else Format.time(left)
-				view.button.setText(if ready then "HATCH!" else "")
-				view.button.setColor(if ready then C.green else C.purple)
-				view.price.Visible = not ready
+				view.bar.label.Text = if ready then "HATCHING!" else Format.time(left)
+				view.button.root.Visible = not ready -- a finished egg hatches by itself
 				view.setPrice(Format.short(skipCost(left)))
 				kit:setEgg(view.egg, egg.rarity, if ready then 2 else 1)
 				-- A ready egg wobbles to be noticed.
@@ -113,32 +134,32 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 
 	local function refresh()
-		local free = 0
 		for i, view in nests do
 			local nest = state.nests[i]
 			local open = nest ~= nil and nest.unlocked
 			local egg = nest and nest.egg
-			if open and not egg then
-				free += 1
-			end
 			view.egg.Visible = egg ~= nil
 			view.bar.root.Visible = egg ~= nil
-			view.button.root.Visible = egg ~= nil
+			local place = open and not egg and #state.eggs > 0 and not state.autoNest
+			view.button.root.Visible = egg ~= nil or place
+			view.button.setText(if place then "PLACE EGG" else "")
+			view.button.setColor(if place then C.green else C.purple)
+			view.price.Visible = egg ~= nil
 			view.lock.Visible = not open
-			view.info.Visible = egg == nil
-			view.info.Text = if open then "TAP AN EGG BELOW" else (nest and nest.unlockText or "LOCKED")
+			view.info.Visible = egg == nil and not place
+			view.info.Text = if open then "WAITING FOR AN EGG" else (nest and nest.unlockText or "LOCKED")
 			view.title.Text = if egg then string.upper(egg.rarity) else "NEST " .. i
 			view.title.TextColor3 = if egg then Theme.Rarity[egg.rarity] else C.muted
 		end
 		bag.set(Parts.byRarity(state.eggs))
 		empty.Visible = #state.eggs == 0
-		bagText.Text = "EGG BAG " .. #state.eggs .. (if #state.eggs > 0 and free > 0 then "   TAP ONE TO START HATCHING" elseif #state.eggs > 0 then "   ALL NESTS ARE BUSY" else "")
+		bagText.Text = "EGG BAG " .. #state.eggs .. (if #state.eggs > 0 and canPlace() then "   TAP ONE TO START HATCHING" elseif #state.eggs > 0 and state.autoNest then "   THE NEXT FREE NEST TAKES ONE" elseif #state.eggs > 0 then "   ALL NESTS ARE BUSY" else "")
 		tick()
 	end
 	refresh()
 	ctx.onTick(tick)
 	return function(changed: Context.Changed?)
-		if not changed or changed.eggs or changed.nests then
+		if not changed or changed.eggs or changed.nests or changed.autoNest then
 			refresh()
 		end
 	end
