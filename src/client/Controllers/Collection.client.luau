@@ -367,6 +367,7 @@ local function result(r, okText: string?)
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
 	}
+	SoundPlayer.play("Deny") -- the server said no
 	Hud.showToast(messages[r.error] or "That didn't work")
 end
 
@@ -480,6 +481,7 @@ Hud.actions.toggleTeam = function(uid: string)
 	local at = table.find(team, uid)
 	if at then
 		if #team <= 1 then
+			SoundPlayer.play("Deny")
 			Hud.showToast("Your squad needs at least one dragon")
 			return
 		end
@@ -487,6 +489,7 @@ Hud.actions.toggleTeam = function(uid: string)
 	elseif #team < CombatConfig.SQUAD_SIZE then
 		table.insert(team, uid)
 	else
+		SoundPlayer.play("Deny")
 		Hud.showToast("The squad is full: take a dragon out first")
 		return
 	end
@@ -500,6 +503,7 @@ end
 Hud.actions.placeEgg = function(eggUid: string)
 	local result = ask("PlaceEgg", { eggUid = eggUid })
 	if not result.ok then
+		SoundPlayer.play("Deny")
 		Hud.showToast(if result.error == "NoFreeNest" then "All nests are busy" else "That egg can't go in a nest")
 	end
 end
@@ -508,6 +512,7 @@ end
 Hud.actions.chooseStarter = function(dragonId: string)
 	local result = ask("ChooseStarter", { dragonId = dragonId })
 	if not result.ok then
+		SoundPlayer.play("Deny")
 		Hud.showToast("The starter can't be changed any more")
 	end
 end
