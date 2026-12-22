@@ -21,9 +21,11 @@ Roster.MAX_STARS = 5
 Roster.MAX_STORED_EGGS = 40
 Roster.STARTER = "Ember" -- given right away so the fight can start; swappable early
 Roster.STARTER_SWAP_UNTIL_WAVE = 3
+Roster.TUTORIAL_EGG_WAVE = 2 -- the first guaranteed egg (BUG-021)
 
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
+local PetService = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
 
 -- Server -> client: ("State", snapshot), ("EggDropped", ...), ("EggHatched", ...), ("DragonsGranted", ...)
 local collectionEvent = Instance.new("RemoteEvent")
@@ -171,7 +173,12 @@ function Roster.snapshot(player: Player): any
 		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
+		pets = PetService.snapshot(data),
 		canChooseStarter = Roster.canChooseStarter(data),
+		world = data.world or 1,
+		worldsOpened = data.worldsOpened or 1,
+		wave = data.wave,
+		bestByWorld = table.clone(data.bestByWorld or {}),
 	}
 end
 
@@ -183,6 +190,7 @@ function Roster.push(player: Player)
 end
 
 GearService.setNotifier(deps.notify, Roster.push)
+PetService.setNotifier(deps.notify, Roster.push)
 
 -- Starter choice (design doc 3.1): Ember is given at once; it can be swapped for
 -- another starter until wave 3.
@@ -209,6 +217,29 @@ function Roster.chooseStarter(player: Player, dragonId: any): boolean
 		task.spawn(fn, player)
 	end
 	return true
+end
+
+-- Travel to an opened world (the world map). Starts it from wave 1, and the current
+-- fight restarts there at once.
+function Roster.travel(player: Player, world: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(world) ~= "number" or world ~= math.floor(world) then
+		return false, "BadRequest"
+	end
+	if world < 1 or world > (data.worldsOpened or 1) then
+		return false, "Locked"
+	end
+	if world == (data.world or 1) then
+		return true, nil
+	end
+	data.world = world
+	data.wave = 1
+	data.bestByWorld[tostring(world)] = math.max(data.bestByWorld[tostring(world)] or 0, 1)
+	Roster.push(player)
+	for _, fn in starterListeners do
+		task.spawn(fn, player)
+	end
+	return true, nil
 end
 
 -- Squad order, front to back. 1 to 4 owned, different dragons.
@@ -319,8 +350,8 @@ end
 
 -- Keeps the nest list dense (DataStores dislike holes in arrays), and fills empty
 -- nests. Free players place each egg with one tap (Roster.placeEgg); with the
--- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Story eggs that
--- hatch at once always go in by themselves.
+-- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Tutorial eggs always
+-- go in by themselves, so a new player sees their first hatch.
 local function fillNests(player: Player, data)
 	for i = #data.nests + 1, Roster.nestCount(player) do
 		data.nests[i] = data.nests[i] or false
@@ -331,7 +362,7 @@ local function fillNests(player: Player, data)
 		if not data.nests[i] then
 			local pick, pickAt = nil, math.huge
 			for uid, egg in data.eggs do
-				if not inNest[uid] and (auto or egg.instant) and egg.gotAt < pickAt then
+				if not inNest[uid] and (auto or egg.instant or egg.source == "Tutorial") and egg.gotAt < pickAt then
 					pick, pickAt = uid, egg.gotAt
 				end
 			end
@@ -488,7 +519,7 @@ function Roster.rollKillDrops(player: Player, world: number, bossTier: string?):
 				end
 			end
 		end
-	elseif math.random() * 100 < Waves.EGG_CHANCE then
+	elseif math.random() * 100 < Waves.EGG_CHANCE * PetService.buffs(deps.getData(player)).EggFind then
 		local rarity = Waves.pickRarity(world, math.random())
 		local uid = Roster.giveEgg(player, rarity, world, "Wave")
 		if uid then
@@ -505,7 +536,7 @@ function Roster.tutorialReward(player: Player, world: number, clearedWave: numbe
 		return
 	end
 	local flags = data.counters
-	if clearedWave == 5 and not flags.tutorialEgg5 then
+	if clearedWave == Roster.TUTORIAL_EGG_WAVE and not flags.tutorialEgg5 then
 		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
 			flags.tutorialEgg5 = true -- only once it is really stored
 		end

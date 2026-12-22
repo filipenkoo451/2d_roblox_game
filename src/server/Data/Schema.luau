@@ -30,6 +30,8 @@ local function defaults()
 		eggs = {}, -- [uid] = { rarity, dragonId, source, gotAt }
 		nests = {}, -- [nestIndex] = { eggUid, startedAt, readyAt } or false
 		gear = {}, -- [uid] = { id, slot, rarity, level, bonuses }
+		pets = {}, -- [petId] = { count, golden }
+		petTeam = {}, -- equipped pet ids
 		counters = {}, -- pity counters, tutorial flags, first-time rewards
 		settings = { speed = 1, auto = true },
 		monetization = nil :: any,

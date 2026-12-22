@@ -133,9 +133,38 @@ function GearService.slotsFor(dragonRarity: string): { string }
 	return list
 end
 
--- Everything a dragon's equipped gear adds.
-function GearService.totalsFor(data, dragonUid: string): Totals
-	local totals = emptyTotals()
+-- The ability a piece has at its rarity, scaled, or nil. `kind` = "passive" or "active".
+function GearService.ability(item, kind: string): any
+	local from = (Gear.ABILITY_FROM :: any)[kind]
+	if rarityIndex(item.rarity) < rarityIndex(from) then
+		return nil
+	end
+	local def = Gear.Abilities[item.slot]
+	local base = def and def[kind]
+	if not base then
+		return nil
+	end
+	local scale = Gear.AbilityScale[item.rarity] or 1
+	local out = table.clone(base)
+	if kind == "passive" then
+		out.value = base.value * scale
+	else
+		out.multiplier = base.multiplier * scale
+	end
+	return out
+end
+
+-- Abilities work only when the gear isn't rarer than its dragon (design doc 5.3).
+local function abilityUnlocked(item, dragon): boolean
+	return rarityIndex(item.rarity) <= rarityIndex(dragon.rarity)
+end
+
+-- Everything a dragon's equipped gear adds, passives included. BossDamage and
+-- BossGuard are extra fields next to the stats.
+function GearService.totalsFor(data, dragonUid: string): any
+	local totals: any = emptyTotals()
+	totals.BossDamage = 0
+	totals.BossGuard = 0
 	local dragon = data.dragons[dragonUid]
 	if not dragon then
 		return totals
@@ -145,11 +174,37 @@ function GearService.totalsFor(data, dragonUid: string): Totals
 		if item then
 			local strength = GearService.attunement(item.rarity, dragon.rarity)
 			for stat, value in GearService.itemStats(item) do
-				(totals :: any)[stat] = ((totals :: any)[stat] or 0) + value * strength
+				totals[stat] = (totals[stat] or 0) + value * strength
+			end
+			local passive = abilityUnlocked(item, dragon) and GearService.ability(item, "passive")
+			if passive then
+				totals[passive.kind] = (totals[passive.kind] or 0) + passive.value
 			end
 		end
 	end
 	return totals
+end
+
+-- Timed attacks from a dragon's gear (Legendary and up, attuned).
+function GearService.activesFor(data, dragonUid: string): { any }
+	local list = {}
+	local dragon = data.dragons[dragonUid]
+	if not dragon then
+		return list
+	end
+	for slot, gearUid in dragon.gear or {} do
+		local item = data.gear[gearUid]
+		local active = item and abilityUnlocked(item, dragon) and GearService.ability(item, "active")
+		if active then
+			active.slot = slot
+			active.rarity = item.rarity
+			table.insert(list, active)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.slot < b.slot
+	end)
+	return list
 end
 
 -- Gold find and gear find of the whole squad (they help the team).
@@ -279,7 +334,8 @@ function GearService.unequip(player: Player, gearUid: any): (boolean, string?)
 end
 
 function GearService.upgradeCost(data, item): (number, number)
-	local wave = (data.world and (data.world - 1) * 50 or 0) + (data.wave or 1)
+	-- The best wave ever reached, so travelling back to an early world never makes it cheaper (BUG-022).
+	local wave = math.max(1, data.bestWave or 1)
 	local r = rarityIndex(item.rarity)
 	return Gear.upgradeGold(item.level, r, wave), Gear.upgradeEssence(item.level, r)
 end
@@ -381,6 +437,9 @@ function GearService.snapshot(data): any
 			main = main, -- [stat] = value, 0.12 = +12%
 			bonuses = bonuses, -- { { stat, value } }
 			stats = GearService.itemStats(item),
+			passive = GearService.ability(item, "passive"), -- { name, text, ... } from Epic
+			active = GearService.ability(item, "active"), -- { name, text, cooldown, ... } from Legendary
+			abilityLocked = who ~= nil and data.dragons[who] ~= nil and not abilityUnlocked(item, data.dragons[who]) or nil,
 			wornBy = who,
 			upgradeGold = gold,
 			upgradeEssence = essence,

@@ -11,6 +11,22 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
+local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
+local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
+
+-- Atlas icons until the pet sheet is uploaded (Pets.SHEET is empty until then).
+local function petIcon(name: string): string
+	if name:find("Fairy") or name:find("Queen") then
+		return "pet_fairy"
+	elseif name:find("Sprite") or name:find("Kitten") or name:find("Phoenix") then
+		return "pet_sprite"
+	elseif name:find("Cloud") or name:find("Moth") or name:find("Owlet") then
+		return "pet_cloud"
+	elseif name:find("Beetle") or name:find("Newt") then
+		return "pet_beetle"
+	end
+	return "pet_wyvern"
+end
 local Client = script.Parent.Parent
 local Hud = require(Client:WaitForChild("UI"):WaitForChild("Hud")) :: any
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
@@ -78,6 +94,30 @@ local function statText(stat: string, value: number): string
 	return string.format("+%d%% %s", math.floor(value * 100 + 0.5), STAT_TEXT[stat] or string.upper(stat))
 end
 
+-- Ability name and text for the gear card (about 72 letters together).
+local function abilityName(item): string?
+	local a = item.active or item.passive
+	return a and a.name
+end
+
+local function abilityText(item): string?
+	local parts = {}
+	if item.passive then
+		table.insert(parts, item.passive.text)
+	end
+	if item.active then
+		table.insert(parts, string.format("%s EVERY %dS", item.active.text, item.active.cooldown))
+	end
+	if #parts == 0 then
+		return nil
+	end
+	local text = table.concat(parts, ". ")
+	if item.abilityLocked then
+		text ..= ". LOCKED: NEEDS A " .. string.upper(item.rarity) .. " DRAGON"
+	end
+	return text
+end
+
 local function toGear(uid: string, item)
 	local slotInfo = (Gear.Slots :: any)[item.slot]
 	local mainLines = {}
@@ -98,8 +138,9 @@ local function toGear(uid: string, item)
 		maxLevel = item.maxLevel or Gear.MAX_LEVEL,
 		stat = table.concat(mainLines, " "),
 		bonuses = bonuses,
-		ability = nil,
-		abilityText = nil,
+		ability = abilityName(item),
+		abilityText = abilityText(item),
+		upgradeEssence = item.upgradeEssence,
 		wornBy = item.wornBy,
 		upgradeCost = item.upgradeGold,
 		salvage = item.salvage,
@@ -190,6 +231,40 @@ local function apply(state)
 		return (player:GetAttribute(name) or default) :: number
 	end
 
+	-- Pets: one card per pet owned (uid = the pet id).
+	local petInfo = state.pets or {}
+	local pets = {}
+	for _, pet in Pets.List do
+		local owned = (petInfo.pets or {})[pet.id]
+		if owned then
+			table.insert(pets, {
+				uid = pet.id,
+				name = pet.name,
+				icon = petIcon(pet.name),
+				rarity = pet.rarity,
+				buff = Pets.buffText(pet, owned.golden),
+				count = owned.count,
+				golden = owned.golden,
+				equipped = owned.equipped,
+			})
+		end
+	end
+
+	-- The world map.
+	local currentWorld = state.world or 1
+	local opened = state.worldsOpened or 1
+	local worlds = {}
+	for i, w in Worlds.List do
+		table.insert(worlds, {
+			id = i,
+			name = w.name,
+			element = w.elements[1],
+			unlocked = i <= opened,
+			best = (state.bestByWorld or {})[tostring(i)] or 0,
+			lockText = if i > opened then "BEAT WORLD " .. tostring(i - 1) .. "'S BOSS" else nil,
+		})
+	end
+
 	Hud.patch({
 		dragons = dragons,
 		team = state.team,
@@ -197,6 +272,18 @@ local function apply(state)
 		eggs = eggs,
 		nests = nests,
 		gear = gear,
+		worlds = worlds,
+		pets = pets,
+		petSlots = petInfo.petSlots or 0,
+		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
+		petMerge = Pets.MERGE_COUNT,
+		wave = {
+			world = currentWorld,
+			worldName = Worlds.List[currentWorld] and Worlds.List[currentWorld].name or "",
+			wave = state.wave or read("Wave", 1),
+			best = (state.bestByWorld or {})[tostring(currentWorld)] or read("BestWave", 1),
+			boss = CombatConfig.isBossWave(state.wave or 1),
+		},
 		needsStarter = state.canChooseStarter == true,
 		player = {
 			level = level,
@@ -225,6 +312,12 @@ local function result(r, okText: string?)
 		MaxLevel = "Already at the top level",
 		NotWorn = "Nobody is wearing that",
 		Full = "Your gear bag is full",
+		Mismatch = "Fuse needs three of the same slot and rarity",
+		MaxRarity = "That's already the rarest kind",
+		Locked = "Not open yet",
+		SlotsFull = "All pet slots are in use",
+		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
+		AlreadyGolden = "This pet is already golden",
 	}
 	Hud.showToast(messages[r.error] or "That didn't work")
 end
@@ -238,6 +331,28 @@ end
 Hud.actions.upgradeGear = function(gearUid: string)
 	result(ask("UpgradeGear", { gearUid = gearUid }))
 end
+Hud.actions.fuseGear = function(uids: { string })
+	result(ask("FuseGear", { gearUids = uids }), "Fused into a rarer piece!")
+end
+
+-- The world map: travel to any opened world (the server checks it).
+Hud.actions.travel = function(worldId: number)
+	result(ask("Travel", { world = worldId }))
+end
+
+Hud.actions.buyPetEgg = function()
+	local r = ask("BuyPetEgg")
+	if not r.ok then
+		result(r)
+	end -- the hatch scene plays from the PetHatched push
+end
+Hud.actions.togglePet = function(petId: string)
+	result(ask("TogglePet", { petId = petId }))
+end
+Hud.actions.mergePet = function(petId: string)
+	result(ask("MergePet", { petId = petId }), "Your pet turned golden!")
+end
+
 Hud.actions.salvageGear = function(gearUid: string)
 	result(ask("SalvageGear", { gearUid = gearUid }), "Salvaged into essence")
 end
@@ -298,6 +413,10 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
 		})
+	elseif kind == "PetHatched" then
+		pcall(function()
+			Hud.app().showPet(data.petId, data.isNew)
+		end)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end
