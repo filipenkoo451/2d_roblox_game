@@ -232,14 +232,25 @@ end
 CombatConfig.DragonLevels = {
 	goldShare = 0.4,
 	split = 4,
-	-- Caps rise with stars (design doc 4.4): 150 with no stars, +50 a star, 400 at 5.
-	capBase = 150,
+	-- Caps start by rarity and rise with stars (design doc 4.4), so the best new dragons
+	-- can follow the player far: the base for 0 stars, +50 a star.
+	capByRarity = {
+		Common = 150,
+		Uncommon = 150,
+		Rare = 200,
+		Epic = 250,
+		Legendary = 300,
+		Mythic = 350,
+		Secret = 400,
+	} :: { [string]: number },
 	capPerStar = 50,
 }
--- The highest level a dragon with this many stars can reach (the player level caps it too).
-function CombatConfig.dragonMaxLevel(stars: number): number
+-- The highest level a dragon of this rarity with this many stars can reach (the player
+-- level caps it too).
+function CombatConfig.dragonMaxLevel(stars: number, rarity: string?): number
 	local d = CombatConfig.DragonLevels
-	return d.capBase + d.capPerStar * math.max(0, stars or 0)
+	local base = d.capByRarity[rarity or "Common"] or d.capByRarity.Common
+	return base + d.capPerStar * math.max(0, stars or 0)
 end
 function CombatConfig.dragonLevelCost(level: number): number
 	local d = CombatConfig.DragonLevels
