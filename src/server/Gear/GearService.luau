@@ -270,7 +270,8 @@ function GearService.rollKillDrops(player: Player, world: number, bossTier: stri
 		end
 	else
 		local _, gearFind = GearService.squadFind(data)
-		if math.random() * 100 < Waves.GEAR_CHANCE * (1 + gearFind) then
+		local chance = if (Waves :: any).gearChance then (Waves :: any).gearChance(world) else Waves.GEAR_CHANCE
+		if math.random() * 100 < chance * (1 + gearFind) then
 			local rarity = Waves.pickRarity(world, math.random())
 			if GearService.give(player, rarity, "Wave") then
 				table.insert(drops, { kind = "gear", rarity = rarity })
