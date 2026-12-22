@@ -88,6 +88,15 @@ local actions: { [string]: (Player, any) -> any } = {
 		data.settings.effectsVolume = clamp(payload.effects, data.settings.effectsVolume or 0.6)
 		return { ok = true }
 	end,
+	-- Moving worlds on or off (the low setting). nil in the save = never chose.
+	SetAmbient = function(player, payload)
+		local data = DataService.getData(player)
+		if not data or type(payload) ~= "table" or type(payload.on) ~= "boolean" then
+			return { ok = false, error = "BadRequest" }
+		end
+		data.settings.ambient = payload.on
+		return { ok = true }
+	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
 		return if ok then { ok = true } else { ok = false, error = err }

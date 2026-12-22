@@ -213,6 +213,9 @@ function Roster.snapshot(player: Player): any
 			music = data.settings.musicVolume or 0.5,
 			effects = data.settings.effectsVolume or 0.6,
 		},
+		settings = {
+			ambient = data.settings.ambient, -- moving worlds; nil = never chose (the client picks)
+		},
 		world = data.world or 1,
 		worldsOpened = data.worldsOpened or 1,
 		wave = data.wave,
