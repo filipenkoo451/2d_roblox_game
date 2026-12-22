@@ -31,24 +31,33 @@ local function progress(player): string
 	return table.concat(parts, " ")
 end
 
--- Game seconds between one dragon's attacks inside a wave, at a given speed.
+-- Game seconds between one dragon's attacks inside a wave, at a given speed. Skips the
+-- time it is slowed or stunned, and the extra hits of a Breath attack.
 local function averageAttackGap(speed: number, dragon: number): number
 	local world, player = begin(3)
 	world.send(player, REMOTE, "SetSpeed", speed)
-	world.advance(120)
-	local total, count, last = 0, 0, nil
+	world.advance(240)
+	local total, count, last, slowedUntil = 0, 0, nil, 0
 	for _, event in world.events do
 		if event.kind == "Hit" and event.data.dragon == dragon then
-			if last then
+			if event.data.splash then
+				continue
+			end
+			if last and last >= slowedUntil then
 				total += (event.at - last) * speed
 				count += 1
 			end
 			last = event.at
-		elseif event.kind ~= "Hit" and event.kind ~= "DragonHit" then
+		elseif event.kind == "Effect" then
+			if event.data.dragon == dragon and (event.data.kind == "Slow" or event.data.kind == "Stun") then
+				last = nil
+				slowedUntil = event.at + event.data.seconds / speed
+			end
+		elseif event.kind ~= "Hit" and event.kind ~= "DragonHit" and event.kind ~= "Skill" then
 			last = nil -- a kill, ultimate or new wave breaks the rhythm
 		end
 	end
-	assert(count > 20, "not enough attacks to measure")
+	assert(count > 20, `only {count} attacks to measure`)
 	return total / count
 end
 

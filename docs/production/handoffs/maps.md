@@ -6,7 +6,7 @@ New: `src/shared/Config/Worlds.luau`, and `src/client/Background.luau` now draws
 
 1. The backgrounds are uploaded and their ids are in `Worlds.luau`.
 2. **`Background.create(world)`** no longer takes `GROUND_Y`. The ground starts at 69% of the screen height, just above where the squad's feet are now. An extra argument does no harm.
-3. **`Background.setWorld(id)`** switches worlds behind a short fade. Call it when the server says the player is in another world. Calling it again with the same id does nothing, so it's safe on every state update.
+3. **`Background.setWorld(id)`** switches worlds behind a short curtain. Call it when the server says the player is in another world. Calling it again with the same id does nothing, so it's safe on every state update.
 4. **Unlocking:** `Worlds.isUnlocked(world, bossesBeaten)`, where `bossesBeaten` is a set of boss ids from `Bosses.luau`. Check it on the server before moving a player.
 
 ### Pets (after gear)
@@ -37,6 +37,10 @@ New: `src/shared/Config/Worlds.luau`, and `src/client/Background.luau` now draws
 
 **Save:** two numbers from 0 to 1, `musicVolume` and `effectsVolume` (default 1), next to the player's other settings. Clamp them on the server.
 
+### Moving worlds
+
+Nothing to call: `CombatView` already does it. **Save:** one boolean, `ambient` (default nil, meaning the player never chose), next to the player's other settings.
+
 ## To GUI
 
 For a world map, arrival banner or world name in the top bar, read `Worlds.get(id)`: `name`, `tagline`, `elements`, `accent` (that world's colour), and `far` or `near` as a picture for the card. The mentor's lines are `intro` and `victory`.
@@ -50,10 +54,10 @@ For a world map, arrival banner or world name in the top bar, read `Worlds.get(i
 - **Hatching:** `"EggWobble"` on each wobble and `"EggCrack"` when the shell cracks. Also call `SoundPlayer.hatch(rarity, revealIn)` once, when the egg starts to shake. `revealIn` is the seconds until the dragon shows, so the build-up peaks right then. `Reveal.hatch` takes 1.65 s, plus 0.6 s when the hatchling peeks out. Use the same call for pets and single summons, and for a 10-pull use the best rarity in it.
 - **Settings:** two sliders, music and effects, from 0 to 1: `SoundPlayer.setMusicVolume(v)`, `SoundPlayer.setEffectsVolume(v)`, and `SoundPlayer.getVolumes()` for where they stand. Set them once from the save when the game starts.
 
+**Moving worlds:** one switch in the settings, "World effects": `Background.setAmbient(on)`, and `Background.getAmbient()` for where it stands. When the game starts, call `setAmbient` only if the save has a choice. Otherwise leave it, because it already follows the player's own reduced-motion setting.
+
 ## To Testing
 
-**Sound:** no id has been confirmed in Studio yet. In a play test, run this in the client command bar. It prints the ids that didn't load within 30 seconds:
+**Moving worlds:** please upload `assets/backgrounds/ambient/ambient.png` (256 x 128) and send me the id for `Ambient.SHEET`. Until then the worlds show plain pixels and no clouds. When it's in: visit all 8 worlds, travel twice quickly, and compare the frame rate with `Background.setAmbient(false)`.
 
-`print(table.concat(require(game.Players.LocalPlayer.PlayerScripts.Client.SoundPlayer).findBroken(), ", "))`
-
-An empty line means that they all loaded. Send me the list, or tell me that it was empty, and I'll fill in `Sounds.Confirmed`. If you can hear the game, also tell me about sounds that are too loud, too quiet or don't fit: nobody has listened to them.
+**Sound:** all 56 ids loaded in Studio on 2026-12-22. Nobody has listened yet, so tell me about sounds that are too loud, too quiet or don't fit.

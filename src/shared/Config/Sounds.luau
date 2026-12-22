@@ -29,9 +29,24 @@ export type Effect = {
 
 local Sounds = {}
 
--- Ids that were heard playing inside Studio. An id that isn't here loaded in the Creator
--- Store, but nobody has confirmed it plays in the game yet.
-Sounds.Confirmed = {} :: { [number]: boolean }
+-- Ids that loaded inside Studio (SoundPlayer.findBroken, 2026-12-22). A new id that isn't
+-- here has only been checked in the Creator Store.
+Sounds.Confirmed = {
+	[1837768494] = true, [1837769280] = true, [1843361046] = true, [1843361288] = true,
+	[1843396932] = true, [1843397155] = true, [1843501478] = true, [1843501635] = true,
+	[1843501951] = true, [1843502303] = true, [1843502663] = true, [1843503172] = true,
+	[1843533302] = true, [9113958649] = true, [9113958797] = true, [9113959071] = true,
+	[9113959332] = true, [9113959343] = true, [9113980319] = true, [9113987603] = true,
+	[9114428740] = true, [9114428742] = true, [9114856016] = true, [9114856300] = true,
+	[9116384473] = true, [9116384485] = true, [9116384757] = true, [9116384762] = true,
+	[9116384799] = true, [9116385087] = true, [9117969584] = true, [9117969687] = true,
+	[9117969717] = true, [9117969878] = true, [9117969892] = true, [9117969990] = true,
+	[9117970193] = true, [9117970227] = true, [9119743392] = true, [9119743543] = true,
+	[9119744718] = true, [9120016241] = true, [9120412339] = true, [9120412379] = true,
+	[9125444505] = true, [9125444677] = true, [9125445376] = true, [9125445715] = true,
+	[9125445719] = true, [9125805579] = true, [9125806383] = true, [9125806397] = true,
+	[9126073026] = true, [9126073302] = true, [9126073318] = true, [9126082854] = true,
+} :: { [number]: boolean }
 
 Sounds.DEFAULT_MUSIC_VOLUME = 1 -- player settings, 0 to 1
 Sounds.DEFAULT_EFFECTS_VOLUME = 1

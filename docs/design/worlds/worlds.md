@@ -21,16 +21,16 @@ The dragons vanished one night, and only eggs were left. Each world gives one pi
 
 Every world has the same layout, so fights read the same everywhere: open sky at the top (the HUD sits there), three or four big landmarks in the middle, and plain ground from 68% of the height down, where the squad stands. Something in every scene points back to the dragons: an egg, a statue or their bones.
 
-| # | World | Landmarks | Drifting pixels |
+| # | World | Landmarks | What moves |
 |---|---|---|---|
-| 1 | Greenvale Meadows | windmill, hatchery barn, cottages; sleeping stone dragons on the hills | pollen |
+| 1 | Greenvale Meadows | windmill, hatchery barn, cottages; sleeping stone dragons on the hills | petals, leaves, slow clouds |
 | 2 | Frostfang Peaks | keeper lodge, frozen egg arch, watchtower; aurora | snow |
-| 3 | Emberforge Hell | great forge, giant anvil, chained pillars, dragon-rib gate; lava rivers | rising embers |
-| 4 | Tidecrown Depths | sunken temple, clam with a pearl egg, coral tower | bubbles |
-| 5 | Crystal Fae Woods | mushroom house, crystal cluster, hollow nest tree | fairy lights |
-| 6 | Storm Spires | copper lightning tower, wind temple, dragon-head statue | rain, lightning flashes |
-| 7 | Skyhaven Heaven | golden gates, domed egg shrine, fountain | gold motes |
-| 8 | The Void Rift | broken rune gate, stone dragon skull, cracked egg altar | void sparks |
+| 3 | Emberforge Hell | great forge, giant anvil, chained pillars, dragon-rib gate; lava rivers | rising embers and ash |
+| 4 | Tidecrown Depths | sunken temple, clam with a pearl egg, coral tower | bubbles, passing fish |
+| 5 | Crystal Fae Woods | mushroom house, crystal cluster, hollow nest tree | fairy lights, petals |
+| 6 | Storm Spires | copper lightning tower, wind temple, dragon-head statue | rain, dark clouds, lightning flashes |
+| 7 | Skyhaven Heaven | golden gates, domed egg shrine, fountain | feathers, gold sparkles, slow clouds |
+| 8 | The Void Rift | broken rune gate, stone dragon skull, cracked egg altar | rising crystal shards, void sparks |
 
 ## How a background is built
 
@@ -40,6 +40,20 @@ Every world has the same layout, so fights read the same everywhere: open sky at
 
 The far layer scrolls at 12 to 20% of the ground's speed. Pictures are never re-coloured or smoothed, and always drawn with `ResampleMode = Pixelated`.
 
+## What moves
+
+`src/shared/Config/Ambient.luau` says what is in the air of each world. `src/client/Background.luau` draws it.
+
+- **Small things** (petals, snow, embers, bubbles): at most 30 per world. Every third one is drawn twice as big, so it looks closer.
+- **Drifters** (clouds, fish): at most 5 per world, between the far and the near layer, so they pass behind the buildings.
+- **Travelling:** 12 columns in the new world's colour rise over the screen and carry on upwards, about 1.2 seconds in all. The world a player joins in just appears.
+- **Cost:** labels are reused from world to world, and things move in whole art pixels, so most of them don't change on most frames.
+- **Low setting:** `Background.setAmbient(false)` turns off the small things, the drifters, the lightning and the columns. Travelling is then a plain fade. It starts off for players who asked their device for less motion.
+
+The pictures are one sheet, `assets/backgrounds/ambient/ambient.png`, made by `build_ambient.py` in the same folder. They are white and grey, and each world tints them. Until `Ambient.SHEET` has an id, plain pixels stand in and there are no drifters.
+
+After a change, run `lune run docs/design/worlds/ambient-check`.
+
 ## Adding a world
 
-Add the three source pictures, a line in `build_backgrounds.py`, an entry in `Worlds.luau`, and the mobs and bosses with the same world number.
+Add the three source pictures, a line in `build_backgrounds.py`, an entry in `Worlds.luau` and one in `Ambient.luau`, and the mobs and bosses with the same world number.

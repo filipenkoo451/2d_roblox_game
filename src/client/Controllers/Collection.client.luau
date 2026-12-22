@@ -13,6 +13,8 @@ local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
+local volumesApplied = false
 
 -- Atlas icons until the pet sheet is uploaded (Pets.SHEET is empty until then).
 local function petIcon(name: string): string
@@ -78,6 +80,7 @@ local function toDragon(uid: string, dragon, level: number, cap: number)
 		power = math.floor(stats.power),
 		levelCost = 0, -- dragons level with the player for now
 		gearSlots = if rarityInfo then rarityInfo.gearSlots else 1,
+		stage = CombatConfig.evolutionOf(level).name, -- Hatchling, Juvenile, Adult, Elder
 	}
 end
 
@@ -135,7 +138,9 @@ local function toGear(uid: string, item)
 	end
 	return {
 		uid = uid,
-		name = string.upper(item.rarity .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		-- World-set gear is named after its set ("HELLFORGED HELM"); the card shows the rarity too.
+		name = string.upper((item.set or item.rarity) .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		set = item.set,
 		slot = item.slot,
 		rarity = item.rarity,
 		level = item.level,
@@ -180,6 +185,12 @@ end
 
 local function apply(state)
 	latest = state
+	-- The saved volumes, once per session (the sliders change them after that).
+	if not volumesApplied and state.volumes then
+		volumesApplied = true
+		SoundPlayer.setMusicVolume(state.volumes.music)
+		SoundPlayer.setEffectsVolume(state.volumes.effects)
+	end
 	-- Server os.time() -> the clock the UI counts down with.
 	local offset = workspace:GetServerTimeNow() - state.now
 	local level = (player:GetAttribute("Level") or 1) :: number
@@ -341,7 +352,7 @@ local function result(r, okText: string?)
 		return
 	end
 	local messages = {
-		SlotLocked = "This dragon's rarity can't use that slot yet",
+		SlotLocked = if r.needs then "That slot needs a " .. r.needs .. " dragon or rarer" else "This dragon's rarity can't use that slot yet",
 		NotEnoughGold = "Not enough gold",
 		NotEnoughEssence = "Not enough essence: salvage gear for more",
 		MaxLevel = "Already at the top level",
@@ -358,6 +369,7 @@ local function result(r, okText: string?)
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
 	}
+	SoundPlayer.play("Deny") -- the server said no
 	Hud.showToast(messages[r.error] or "That didn't work")
 end
 
@@ -450,6 +462,13 @@ Hud.actions.claimDailyBonus = function()
 	end
 end
 
+-- Settings sliders: music and effects volume, 0 to 1, saved on the server.
+Hud.actions.setVolumes = function(music: number, effects: number)
+	SoundPlayer.setMusicVolume(music)
+	SoundPlayer.setEffectsVolume(effects)
+	ask("SetVolumes", { music = music, effects = effects })
+end
+
 Hud.actions.salvageGear = function(gearUid: string)
 	result(ask("SalvageGear", { gearUid = gearUid }), "Salvaged into essence")
 end
@@ -464,6 +483,7 @@ Hud.actions.toggleTeam = function(uid: string)
 	local at = table.find(team, uid)
 	if at then
 		if #team <= 1 then
+			SoundPlayer.play("Deny")
 			Hud.showToast("Your squad needs at least one dragon")
 			return
 		end
@@ -471,6 +491,7 @@ Hud.actions.toggleTeam = function(uid: string)
 	elseif #team < CombatConfig.SQUAD_SIZE then
 		table.insert(team, uid)
 	else
+		SoundPlayer.play("Deny")
 		Hud.showToast("The squad is full: take a dragon out first")
 		return
 	end
@@ -484,6 +505,7 @@ end
 Hud.actions.placeEgg = function(eggUid: string)
 	local result = ask("PlaceEgg", { eggUid = eggUid })
 	if not result.ok then
+		SoundPlayer.play("Deny")
 		Hud.showToast(if result.error == "NoFreeNest" then "All nests are busy" else "That egg can't go in a nest")
 	end
 end
@@ -492,6 +514,7 @@ end
 Hud.actions.chooseStarter = function(dragonId: string)
 	local result = ask("ChooseStarter", { dragonId = dragonId })
 	if not result.ok then
+		SoundPlayer.play("Deny")
 		Hud.showToast("The starter can't be changed any more")
 	end
 end
@@ -511,11 +534,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			isNew = data.outcome == "new",
 		})
 	-- (PetHatched: the UI plays the pet hatch scene by itself.)
-	elseif kind == "Gift" then
-		-- A tutorial gift: always shown as a gift with exactly what it is, never as luck.
-		Hud.showToast(data.title .. " " .. data.item)
-	elseif kind == "Tutorial" and data.hint then
-		Hud.showToast(data.hint)
+	-- (Gift, Tutorial, EggDropped and GearDropped: the HUD shows its own guide and gift scene.)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end

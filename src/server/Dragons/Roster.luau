@@ -182,7 +182,13 @@ function Roster.snapshot(player: Player): any
 	end
 	local dragons = {}
 	for uid, dragon in data.dragons do
-		dragons[uid] = { id = dragon.id, rarity = dragon.rarity, stars = dragon.stars, gear = table.clone(dragon.gear) }
+		dragons[uid] = {
+			id = dragon.id,
+			rarity = dragon.rarity,
+			stars = dragon.stars,
+			gear = table.clone(dragon.gear),
+			setBonuses = GearService.setBonusesFor(data, uid), -- { { set, pieces, stats, text } }
+		}
 	end
 	return {
 		now = now,
@@ -203,6 +209,10 @@ function Roster.snapshot(player: Player): any
 			needed = CombatConfig.FRAGMENTS_TO_HATCH,
 		},
 		canChooseStarter = Roster.canChooseStarter(data),
+		volumes = {
+			music = data.settings.musicVolume or 0.5,
+			effects = data.settings.effectsVolume or 0.6,
+		},
 		world = data.world or 1,
 		worldsOpened = data.worldsOpened or 1,
 		wave = data.wave,

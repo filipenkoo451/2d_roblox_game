@@ -15,7 +15,8 @@ local CombatConfig = {}
 
 CombatConfig.WAVE_BREAK = 2.0 -- seconds between a cleared wave and the next one
 CombatConfig.KO_PAUSE = 2.5 -- seconds before retrying after the whole squad faints
-CombatConfig.SPEEDS = { 1, 2 } -- 3x unlocks at world 3 (design doc, section 11)
+CombatConfig.SPEEDS = { 1, 2, 3 } -- 3x needs world 3 opened or the 3x pass (design doc 11)
+CombatConfig.SPEED3_WORLD = 3
 CombatConfig.CRIT_CHANCE = 0.1
 CombatConfig.CRIT_MULTIPLIER = 2
 CombatConfig.SQUAD_SIZE = 4
@@ -46,11 +47,37 @@ CombatConfig.Enemy = {
 
 -- The first waves are gentler, so every starter clears them alone in about two minutes and
 -- reaches the tutorial egg (BUG-021). Multiplies enemy HP and damage on curve waves 1, 2, 3...
-CombatConfig.EARLY_EASE = { 0.35, 0.42, 0.5, 0.6, 0.72, 0.85 }
+CombatConfig.EARLY_EASE = { 0.35, 0.42, 0.5, 0.55, 0.6, 0.65, 0.68, 0.7, 0.72, 0.75, 0.8, 0.85, 0.9, 0.95 }
 
 local function ease(wave: number): number
 	return CombatConfig.EARLY_EASE[wave] or 1
 end
+
+-- Normal skills (design doc 4.5): every dragon fires one on a cooldown, with a short
+-- banner. A dragon's own `special` in Config/Dragons wins; otherwise its role's.
+--   target: "Single" (front enemy), "AOE" (every enemy), "Heal" (weakest ally,
+--   multiplier x its max HP), "Taunt" (enemies hit this dragon for `seconds`, and it gets
+--   a shield of multiplier x its max HP).
+CombatConfig.RoleSkills = {
+	Striker = { name = "PIERCING BITE", target = "Single", multiplier = 2.5, cooldown = 6 },
+	Breath = { name = "SWEEPING BREATH", target = "AOE", multiplier = 1.2, cooldown = 7 },
+	Guardian = { name = "STAND GUARD", target = "Taunt", multiplier = 0.1, seconds = 5, cooldown = 9 },
+	Mystic = { name = "MENDING SONG", target = "Heal", multiplier = 0.15, cooldown = 8 },
+}
+CombatConfig.SKILL_FIRST_DELAY = 2 -- seconds into a wave before skills can start
+
+-- Role traits (design doc 4.3).
+CombatConfig.RoleTraits = {
+	breathSplash = 0.35, -- Breath basic attacks also hit every other enemy for this share
+	guardianToughness = 0.15, -- Guardians take this much less damage
+}
+
+-- Effects enemies and boss skills can put on dragons (from Enemies / Bosses data).
+--   Slow: attack speed -amount. Weaken: damage dealt -amount. Stun: can't act.
+--   Burn: amount x the hit's damage, spread over `seconds` in ticks of BURN_TICK.
+CombatConfig.EFFECT_MAX_AMOUNT = 0.6 -- Slow and Weaken never go past this
+CombatConfig.BURN_TICK = 1
+CombatConfig.STUN_IMMUNE_SECONDS = 3 -- after a stun ends, no new stun for this long
 
 -- Boss side (design doc section 10).
 CombatConfig.BossRush = {
@@ -229,15 +256,37 @@ for _, id in Dragons.StarterIds do
 	})
 end
 
+-- Evolution stages (design doc 4.4): visual growth plus a stat bump. `size` scales the
+-- dragon's sprite on screen; `statBonus` multiplies its HP and Power.
+CombatConfig.Evolution = {
+	{ name = "Hatchling", level = 1, statBonus = 0, size = 1 },
+	{ name = "Juvenile", level = 20, statBonus = 0.1, size = 1.15 },
+	{ name = "Adult", level = 50, statBonus = 0.25, size = 1.3 },
+	{ name = "Elder", level = 100, statBonus = 0.45, size = 1.45 },
+}
+
+-- The stage for a level, and its index.
+function CombatConfig.evolutionOf(level: number): any
+	local stage = CombatConfig.Evolution[1]
+	for _, s in CombatConfig.Evolution do
+		if level >= s.level then
+			stage = s
+		end
+	end
+	return stage
+end
+
 -- A dragon's fighting stats. `dragon` is an id (or an index into Team, for old callers).
 function CombatConfig.dragonStats(dragon: string | number, level: number, stars: number?)
 	local id: string = if type(dragon) == "number" then CombatConfig.Team[dragon].name else dragon :: string
 	local baseHp, basePower = Dragons.baseStats(id)
 	local starBonus = 1 + CombatConfig.STAR_BONUS * (stars or 0)
+	local stage = CombatConfig.evolutionOf(level)
+	local bump = 1 + stage.statBonus
 	return {
-		maxHp = math.floor(baseHp * starBonus * CombatConfig.HP_GROWTH ^ (level - 1)),
+		maxHp = math.floor(baseHp * starBonus * bump * CombatConfig.HP_GROWTH ^ (level - 1)),
 		-- Kept as a decimal so every level counts; damage is rounded when dealt.
-		power = basePower * starBonus * CombatConfig.POWER_GROWTH ^ (level - 1),
+		power = basePower * starBonus * bump * CombatConfig.POWER_GROWTH ^ (level - 1),
 	}
 end
 

@@ -2,21 +2,11 @@
 -- The 8 worlds: names, elements, story lines, unlocks and how each one looks.
 -- Mobs, bosses and drops live in Enemies, Bosses and Waves, keyed by the same
 -- world number. Design notes: docs/design/worlds/worlds.md.
--- Art: assets/backgrounds/world<N>_far.png and world<N>_near.png.
+-- Art: assets/backgrounds/world<N>_far.png and world<N>_near.png. What drifts through
+-- the air is in Ambient, by world key.
 
 local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local Enemies = require(script.Parent:WaitForChild("Enemies"))
-
--- Small drifting pixels in front of the background.
-export type Ambient = {
-	colors: { Color3 },
-	count: number, -- how many are on screen at once
-	size: number, -- art pixels (1 art pixel = screen height / 270)
-	rise: number, -- screen heights per second, negative falls
-	drift: number, -- screen heights per second, positive goes right
-	sway: number, -- side-to-side swing, in screen heights
-	twinkle: boolean, -- fade in and out
-}
 
 export type World = {
 	key: string,
@@ -32,8 +22,6 @@ export type World = {
 	far: string, -- image ids, 960 x 270, repeat sideways
 	near: string,
 	farSpeed: number, -- far layer scroll, as a share of the ground's speed
-	ambient: Ambient,
-	lightning: boolean?, -- now and then the sky flashes
 }
 
 local Worlds = {}
@@ -58,7 +46,6 @@ Worlds.List = {
 		far = "rbxassetid://91134780948338",
 		near = "rbxassetid://79403308538276",
 		farSpeed = 0.2,
-		ambient = { colors = { rgb(255, 236, 120), rgb(255, 255, 255) }, count = 14, size = 1, rise = -0.03, drift = -0.05, sway = 0.02, twinkle = false },
 	},
 	{
 		key = "Frostfang",
@@ -74,7 +61,6 @@ Worlds.List = {
 		far = "rbxassetid://92596679298965",
 		near = "rbxassetid://108448802998516",
 		farSpeed = 0.2,
-		ambient = { colors = { rgb(255, 255, 255), rgb(205, 232, 250) }, count = 40, size = 1, rise = -0.12, drift = -0.06, sway = 0.02, twinkle = false },
 	},
 	{
 		key = "Emberforge",
@@ -90,7 +76,6 @@ Worlds.List = {
 		far = "rbxassetid://82109073228995",
 		near = "rbxassetid://108050083855066",
 		farSpeed = 0.18,
-		ambient = { colors = { rgb(255, 150, 50), rgb(255, 214, 90) }, count = 26, size = 1, rise = 0.14, drift = 0.03, sway = 0.02, twinkle = true },
 	},
 	{
 		key = "Tidecrown",
@@ -106,7 +91,6 @@ Worlds.List = {
 		far = "rbxassetid://120796397912061",
 		near = "rbxassetid://85239882220461",
 		farSpeed = 0.18,
-		ambient = { colors = { rgb(190, 240, 255), rgb(255, 255, 255) }, count = 22, size = 2, rise = 0.09, drift = 0, sway = 0.015, twinkle = false },
 	},
 	{
 		key = "CrystalFae",
@@ -122,7 +106,6 @@ Worlds.List = {
 		far = "rbxassetid://87209225688939",
 		near = "rbxassetid://88149988333597",
 		farSpeed = 0.2,
-		ambient = { colors = { rgb(255, 240, 150), rgb(160, 255, 240), rgb(255, 180, 240) }, count = 24, size = 1, rise = 0.02, drift = 0.02, sway = 0.04, twinkle = true },
 	},
 	{
 		key = "StormSpires",
@@ -138,8 +121,6 @@ Worlds.List = {
 		far = "rbxassetid://129074316415589",
 		near = "rbxassetid://92972405335770",
 		farSpeed = 0.15,
-		ambient = { colors = { rgb(170, 195, 230) }, count = 44, size = 1, rise = -0.9, drift = -0.3, sway = 0, twinkle = false },
-		lightning = true,
 	},
 	{
 		key = "Skyhaven",
@@ -155,7 +136,6 @@ Worlds.List = {
 		far = "rbxassetid://133064298615613",
 		near = "rbxassetid://82893157771435",
 		farSpeed = 0.15,
-		ambient = { colors = { rgb(255, 226, 130), rgb(255, 255, 255) }, count = 20, size = 1, rise = 0.03, drift = 0.02, sway = 0.02, twinkle = true },
 	},
 	{
 		key = "VoidRift",
@@ -171,7 +151,6 @@ Worlds.List = {
 		far = "rbxassetid://126598412230421",
 		near = "rbxassetid://71448983691919",
 		farSpeed = 0.12,
-		ambient = { colors = { rgb(120, 240, 255), rgb(190, 150, 255) }, count = 24, size = 1, rise = 0.05, drift = -0.02, sway = 0.01, twinkle = true },
 	},
 } :: { World }
 
