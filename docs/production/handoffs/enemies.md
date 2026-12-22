@@ -12,6 +12,33 @@ New config: `src/shared/Config/Enemies.luau`, `Bosses.luau`, `Waves.luau`. Pleas
 6. **Sprites:** the `sprite` field is the file name. Mobs are 128 px, the same scale as the dragons. Every boss is 256 px. All face left. Read `Enemies.FRAME_SIZE` and `Bosses.statsOf(id).frameSize`. `flying` ones need a hover offset.
 7. **Balance check (rough simulation, not Studio):** with player levels only, the current 4 dragons beat the bosses at waves 10, 15, 20 and 30, slow down hard around wave 30 to 40, and can't beat the world 1 boss. With gear and Gold levels adding about 2x power every 12 waves, they reach and beat it without a single loss. So world 1 needs something in between, and the first 15 waves take only about 2 minutes, which is much faster than the plan's 20.
 
+## To Logic: attack effects
+
+`src/client/EffectPlayer.luau` plays every projectile, hit burst, ultimate and boss special from `src/shared/Config/Effects.luau`. Please call it from `CombatView`. It works before the art is uploaded: missing pictures show as soft glowing shapes in the element's colour.
+
+1. **Create one player** after `stage`, `flash` and `shake` exist:
+   ```lua
+   local effects = EffectPlayer.new({
+   	parent = stage, groundY = GROUND_Y,
+   	behindZ = 2, frontZ = 13, -- fighters sit at 5 to 9, damage text at 15
+   	flash = function(color, strength) ... end, -- screenFlash, starting at transparency 1 - strength
+   	shake = shake,
+   	speed = function() return currentSpeed end, -- from the Controls event, 0 while paused
+   })
+   ```
+2. **`Hit`:** replace `projectile(...)` with `effects:shot(element, from, to, data.crit, onHit)`. `element` is the dragon's, from `Dragons.List`. `from` and `to` are `{ x, y }`, the fighters' centres as shares of the screen. The burst plays by itself.
+3. **`Ultimate`:** keep the banner and lunge where they are. Drop `screenFlash` and `shake`, because the recipe does both. Call `effects:ultimate(element, data.target, { caster, targets, squad }, onImpact)` and move the HP bars, numbers, heals and shields into `onImpact`.
+4. **`BossSkill`:** the same with `effects:bossSkill(boss.element, boss.tier, data.target, { caster, targets, squad }, onImpact)`, where `targets` are the dragons hit.
+5. **Deaths wait for the impact.** `EnemyDied` arrives in the same moment as the `Ultimate` that caused it, and today it waits a fixed 0.2 s. An ultimate lands after 0.15 to 0.9 s, so hold `EnemyDied` for those enemies until `onImpact` has run. `onImpact` always runs, also after `clear()`.
+6. **`WaveRestart`:** call `effects:clear()`.
+7. **Mob attacks (`DragonHit`):** `effects:burst(mobElement, dragonCentre)`. Casters look best with `effects:shot`.
+
+The recipes scale with game speed. Only one full-screen ultimate plays every 4 seconds (`Effects.FULL_GAP`), and the ones in between get a short version, because a full squad fires about every 1.5 seconds.
+
+## To Testing
+
+Once the effect pictures are drawn they go in `assets/sprites/effects/`. After uploading, please send me the ids and I'll put them in `Effects.luau`.
+
 ## To Dragon design
 
 - Each secret boss is a lost ancient dragon, and its fragments hatch into the Secret dragon of the same name: Goldenroot, Borealyx, Vulkarra, Thalassor, Prismara, Voltharion, Lumenara, Oblivyx. Please use these 8 as the launch Secret dragons, or tell me your names and I'll rename the bosses.
