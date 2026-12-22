@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Server = ServerScriptService:WaitForChild("Server")
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
 local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
+local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearService"))
 
 DataService.start()
 
@@ -32,6 +33,27 @@ local actions: { [string]: (Player, any) -> any } = {
 	SetTeam = function(player, payload)
 		local ok = Roster.setTeam(player, type(payload) == "table" and payload.team)
 		return if ok then { ok = true } else { ok = false, error = "BadTeam" }
+	end,
+	EquipGear = function(player, payload)
+		local p = if type(payload) == "table" then payload else {}
+		local ok, err = GearService.equip(player, p.dragonUid, p.gearUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	UnequipGear = function(player, payload)
+		local ok, err = GearService.unequip(player, type(payload) == "table" and payload.gearUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	UpgradeGear = function(player, payload)
+		local ok, err = GearService.upgrade(player, type(payload) == "table" and payload.gearUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	SalvageGear = function(player, payload)
+		local ok, err = GearService.salvage(player, type(payload) == "table" and payload.gearUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	FuseGear = function(player, payload)
+		local ok, err = GearService.fuse(player, type(payload) == "table" and payload.gearUids)
+		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 }
 

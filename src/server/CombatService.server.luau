@@ -17,6 +17,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
 local DataService = require(script.Parent:WaitForChild("Data"):WaitForChild("DataService"))
+local GearService = require(script.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
@@ -77,6 +78,34 @@ local function sendControls(player: Player, state)
 	remote:FireClient(player, "Controls", { speed = state.speed, auto = state.auto, paused = state.paused })
 end
 
+local MAX_DEFENSE = 0.6
+
+-- A dragon's fighting numbers: level, stars and equipped gear (design doc 4 and 5).
+local function memberStats(data, uid: string, id: string)
+	local dragon = data.dragons[uid]
+	local stats = Config.dragonStats(id, data.level, dragon and dragon.stars or 0)
+	local gear = GearService.totalsFor(data, uid)
+	return {
+		maxHp = math.floor(stats.maxHp * (1 + gear.Health)),
+		power = stats.power * (1 + gear.Power),
+		interval = Dragons.List[id].attackInterval / (1 + gear.AttackSpeed),
+		critChance = Config.CRIT_CHANCE + gear.CritChance,
+		critMultiplier = Config.CRIT_MULTIPLIER + gear.CritDamage,
+		energyGain = 1 + gear.Energy,
+		defense = math.min(MAX_DEFENSE, gear.Defense),
+	}
+end
+
+local function applyStats(d, s)
+	d.maxHp = s.maxHp
+	d.power = s.power
+	d.interval = s.interval
+	d.critChance = s.critChance
+	d.critMultiplier = s.critMultiplier
+	d.energyGain = s.energyGain
+	d.defense = s.defense
+end
+
 -- Fresh HP each wave from the saved squad; energy carries over between waves.
 local function buildTeam(state)
 	local data = state.data
@@ -86,22 +115,21 @@ local function buildTeam(state)
 	end
 	local team = {}
 	for i, member in Roster.squad(data) do
-		local def = Dragons.List[member.id]
-		local stats = Config.dragonStats(member.id, data.level, member.stars)
-		team[i] = {
+		local d: any = {
 			uid = member.uid,
 			id = member.id,
-			def = def,
-			hp = stats.maxHp,
-			maxHp = stats.maxHp,
-			power = stats.power,
+			def = Dragons.List[member.id],
 			energy = energyByUid[member.uid] or 0,
 			shield = 0,
 			shieldUntil = 0,
 			nextAttack = state.time + 0.3 + i * 0.15,
 		}
+		applyStats(d, memberStats(data, member.uid, member.id))
+		d.hp = d.maxHp
+		team[i] = d
 	end
 	state.team = team
+	state.goldFind = GearService.squadFind(data)
 end
 
 local function startWave(player: Player, state)
@@ -166,14 +194,14 @@ local function startWave(player: Player, state)
 	})
 end
 
-local function roll(power: number, multiplier: number): (number, boolean)
-	local crit = math.random() < Config.CRIT_CHANCE
-	local damage = power * multiplier * (0.9 + math.random() * 0.2) * (if crit then Config.CRIT_MULTIPLIER else 1)
+local function rollWith(power: number, multiplier: number, critChance: number, critMultiplier: number): (number, boolean)
+	local crit = math.random() < critChance
+	local damage = power * multiplier * (0.9 + math.random() * 0.2) * (if crit then critMultiplier else 1)
 	return math.max(1, math.floor(damage)), crit
 end
 
 local function gainEnergy(dragon, amount: number)
-	dragon.energy = math.min(Config.ENERGY_MAX, dragon.energy + amount)
+	dragon.energy = math.min(Config.ENERGY_MAX, dragon.energy + amount * (dragon.energyGain or 1))
 end
 
 local function targetable(state)
@@ -198,7 +226,7 @@ end
 -- Damage a dragon deals to an enemy, with the element wheel (design doc 4.2).
 local function hitEnemy(dragon, enemy, multiplier: number): (number, boolean, number)
 	local element = Dragons.elementMultiplier(dragon.def.element, enemy.info.element)
-	local damage, crit = roll(dragon.power * element, multiplier)
+	local damage, crit = rollWith(dragon.power * element, multiplier, dragon.critChance, dragon.critMultiplier)
 	enemy.hp = math.max(0, enemy.hp - damage)
 	return damage, crit, element
 end
@@ -221,12 +249,11 @@ local function addXp(player: Player, state, amount: number)
 	end
 	if leveled then
 		for _, d in state.team do
-			local stats = Config.dragonStats(d.id, data.level, data.dragons[d.uid] and data.dragons[d.uid].stars or 0)
+			local stats = memberStats(data, d.uid, d.id)
 			if d.hp > 0 then
 				d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
 			end
-			d.maxHp = stats.maxHp
-			d.power = stats.power
+			applyStats(d, stats)
 		end
 		remote:FireClient(player, "LevelUp", { level = data.level, team = teamSnapshot(state) })
 	end
@@ -239,10 +266,13 @@ local function checkKill(player: Player, state, enemy)
 	enemy.dead = true
 	local data = state.data
 	local curve = curveWave(data)
-	local gold = Config.enemyGold(curve, enemy.kind)
+	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)))
 	data.gold += gold
 	addXp(player, state, Config.enemyXp(curve, enemy.kind))
 	local drops = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
+	for _, drop in GearService.rollKillDrops(player, data.world or 1, enemy.info.tier) do
+		table.insert(drops, drop)
+	end
 	publishStats(player, state)
 	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold, drops = drops })
 end
@@ -336,7 +366,8 @@ local function hurtDragon(state, slot: number, damage: number): (number, number)
 	else
 		d.shield = 0
 	end
-	d.hp = math.max(0, d.hp - (damage - soaked))
+	local taken = math.floor((damage - soaked) * (1 - (d.defense or 0)))
+	d.hp = math.max(0, d.hp - taken)
 	gainEnergy(d, Config.ENERGY_PER_HIT_TAKEN)
 	return damage, soaked
 end
@@ -485,11 +516,11 @@ local function step(player: Player, state)
 		end
 		if d.hp > 0 and now + EPSILON >= d.nextAttack then
 			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
-				d.nextAttack = nextDue(d.nextAttack, d.def.attackInterval, now)
+				d.nextAttack = nextDue(d.nextAttack, d.interval, now)
 			else
 				local target = firstTarget(state)
 				if target then
-					d.nextAttack = nextDue(d.nextAttack, d.def.attackInterval, now)
+					d.nextAttack = nextDue(d.nextAttack, d.interval, now)
 					local damage, crit, element = hitEnemy(d, target, 1)
 					gainEnergy(d, Config.ENERGY_PER_ATTACK)
 					remote:FireClient(player, "Hit", {

@@ -23,6 +23,7 @@ Roster.STARTER = "Ember" -- given right away so the fight can start; swappable e
 Roster.STARTER_SWAP_UNTIL_WAVE = 3
 
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
+local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
 
 -- Server -> client: ("State", snapshot), ("EggDropped", ...), ("EggHatched", ...), ("DragonsGranted", ...)
 local collectionEvent = Instance.new("RemoteEvent")
@@ -151,6 +152,8 @@ function Roster.snapshot(player: Player): any
 		eggs = eggs,
 		nests = nests,
 		essence = data.counters.essence or 0,
+		gear = GearService.snapshot(data),
+		gearEssence = data.counters.gearEssence or 0,
 		canChooseStarter = Roster.canChooseStarter(data),
 	}
 end
@@ -161,6 +164,8 @@ function Roster.push(player: Player)
 		deps.notify(player, "State", snapshot)
 	end
 end
+
+GearService.setNotifier(deps.notify, Roster.push)
 
 -- Starter choice (design doc 3.1): Ember is given at once; it can be swapped for
 -- another starter until wave 3.
