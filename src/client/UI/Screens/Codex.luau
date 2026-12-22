@@ -158,7 +158,7 @@ local function build(ctx: Context.Context, content: Frame)
 			kindText.Text = string.upper(dragon.rarity)
 			kindText.TextColor3 = Theme.Rarity[dragon.rarity]
 			if table.find(Dragons.StarterIds, entry.key) then
-				note.Text = "ONE OF THE THREE STARTER DRAGONS."
+				note.Text = "THE STARTER DRAGON YOU CHOSE."
 			elseif dragon.rarity == "Secret" then
 				note.Text = "HATCHES FROM THE SHARDS OF THIS WORLD'S SECRET BOSS."
 			else
@@ -205,7 +205,12 @@ local function build(ctx: Context.Context, content: Frame)
 			return
 		end
 
-		local dragons, gear = entriesOf(Codex.dragonsOf(world), page.dragons), entriesOf(Codex.gearOf(world), page.gear)
+		-- Only the starter this player chose counts, and that one is always owned.
+		local starter: string? = nil
+		for _, id in Dragons.StarterIds do
+			starter = if table.find(page.dragons.owned, id) then id else starter
+		end
+		local dragons, gear = entriesOf(Codex.dragonsOf(world, starter), page.dragons), entriesOf(Codex.gearOf(world), page.gear)
 		soon.Visible = #dragons == 0
 		if selected == "" then
 			local first = dragons[1] or gear[1]

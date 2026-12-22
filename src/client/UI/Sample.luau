@@ -36,7 +36,7 @@ end
 local function codex(): { Types.CodexWorld }
 	local worlds = {}
 	for w = 1, 8 do
-		local dragons, gear = Codex.dragonsOf(w), Codex.gearOf(w)
+		local dragons, gear = Codex.dragonsOf(w, "Ember"), Codex.gearOf(w)
 		local haveD, haveG = ({ 8, 3 })[w] or 0, ({ 7, 2 })[w] or 0
 		local rewards: { Types.CodexReward } = {}
 		for _, kind in { "dragons", "gear" } do
