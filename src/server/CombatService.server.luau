@@ -913,6 +913,7 @@ end)
 Roster.onStarterChosen(function(player: Player)
 	local state = states[player]
 	if state then
+		state.farmUntilLevel = nil -- a new world or starter starts fresh (BUG-026)
 		state.restUntil = state.time
 		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
 	end
