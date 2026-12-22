@@ -13,6 +13,8 @@ local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
+local volumesApplied = false
 
 -- Atlas icons until the pet sheet is uploaded (Pets.SHEET is empty until then).
 local function petIcon(name: string): string
@@ -180,6 +182,12 @@ end
 
 local function apply(state)
 	latest = state
+	-- The saved volumes, once per session (the sliders change them after that).
+	if not volumesApplied and state.volumes then
+		volumesApplied = true
+		SoundPlayer.setMusicVolume(state.volumes.music)
+		SoundPlayer.setEffectsVolume(state.volumes.effects)
+	end
 	-- Server os.time() -> the clock the UI counts down with.
 	local offset = workspace:GetServerTimeNow() - state.now
 	local level = (player:GetAttribute("Level") or 1) :: number
@@ -447,6 +455,13 @@ Hud.actions.claimDailyBonus = function()
 	else
 		result(r)
 	end
+end
+
+-- Settings sliders: music and effects volume, 0 to 1, saved on the server.
+Hud.actions.setVolumes = function(music: number, effects: number)
+	SoundPlayer.setMusicVolume(music)
+	SoundPlayer.setEffectsVolume(effects)
+	ask("SetVolumes", { music = music, effects = effects })
 end
 
 Hud.actions.salvageGear = function(gearUid: string)
