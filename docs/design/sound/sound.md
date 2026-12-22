@@ -6,7 +6,7 @@ The list is `src/shared/Config/Sounds.luau`, the player is `src/client/SoundPlay
 
 Everything is from the audio section of Roblox's Creator Store, uploaded by **APMOfficial** (music) and **ProSoundEffects** (effects). Roblox's [audio docs](https://create.roblox.com/docs/audio/assets) describe that audio as free to use. We use the ids and upload nothing. Uploads by other users are off limits, because many are ripped from games or anime.
 
-**Not checked yet:** nobody has listened to these in the game. They were picked by title, description and measurements (loudness, length, how the sound rises and falls), and each file loaded in the Creator Store. Ids that were confirmed in Studio go into `Sounds.Confirmed`.
+**Checked in Studio on 2026-12-22:** all 56 files load. **Not checked yet:** nobody has listened to them in the game. They were picked by title, description and measurements (loudness, length, how the sound rises and falls), and each file loaded in the Creator Store. Ids that loaded in Studio go into `Sounds.Confirmed`.
 
 ## Music
 
