@@ -12,6 +12,7 @@ export type Pet = {
 	buff: Buff,
 	blurb: string,
 	cell: number, -- place in the sprite sheet, 1 to 16, left to right and top to bottom
+	size: number, -- the pet fits in a square this big, at the bottom middle of its cell
 }
 
 export type Equipped = { id: string, golden: boolean }
@@ -50,11 +51,16 @@ Pets.SLOT_WAVES = { 20, 51, 151 }
 -- A pet egg costs as much Gold as this many normal kills at the player's best wave.
 Pets.EGG_COST_KILLS = 100
 
--- 4 x 4 pictures of 64 px, facing right. Same layout in both sheets. "" = not uploaded yet.
-Pets.FRAME_SIZE = 64
+-- 4 x 4 cells of 128 px, pets facing right, same pixel scale as the dragons. Same layout in
+-- both sheets. "" = not uploaded yet. Pets.frame gives the part to show.
+Pets.CELL_SIZE = 128
 Pets.SHEET_COLUMNS = 4
 Pets.SHEET = ""
 Pets.SHEET_GOLDEN = ""
+
+-- Rarer pets are bigger. Must match SIZES in assets/sprites/pets/build_pets.py.
+local SMALL, LARGE = 80, 128
+local SIZES: { [string]: number } = { LanternMoth = 96 }
 
 local BUFF_TEXT = { Power = "POWER", AttackSpeed = "SPEED", Gold = "GOLD", EggFind = "EGG FIND" }
 
@@ -81,6 +87,7 @@ local byId: { [string]: Pet } = {}
 local byRarity: { [string]: { Pet } } = {}
 for cell, pet in Pets.List do
 	pet.cell = cell
+	pet.size = SIZES[pet.id] or if cell <= 8 then SMALL else LARGE
 	byId[pet.id] = pet
 	byRarity[pet.rarity] = byRarity[pet.rarity] or {}
 	table.insert(byRarity[pet.rarity], pet)
@@ -88,6 +95,15 @@ end
 
 function Pets.get(id: string): Pet?
 	return byId[id]
+end
+
+-- ImageRectOffset and ImageRectSize for a pet, cropped to its own square.
+function Pets.frame(pet: Pet): (Vector2, Vector2)
+	local column = (pet.cell - 1) % Pets.SHEET_COLUMNS
+	local row = (pet.cell - 1) // Pets.SHEET_COLUMNS
+	local x = column * Pets.CELL_SIZE + (Pets.CELL_SIZE - pet.size) / 2
+	local y = (row + 1) * Pets.CELL_SIZE - pet.size
+	return Vector2.new(x, y), Vector2.new(pet.size, pet.size)
 end
 
 -- Odds for the pet egg screen, 0 to 1, in rarity order. Pets of one rarity share its chance equally.
