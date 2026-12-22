@@ -170,6 +170,18 @@ for _, device in DEVICES do
 	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
+	app.open("Pets")
+	tap(world, "SHOW CHANCES")
+	save(world, device, "pet_odds")
+	app.close()
+	app.showPet("StormWyvern", true)
+	world.advance(1.5)
+	save(world, device, "pet_hatch")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
 	app.open("Shop", "Gems")
 	save(world, device, "gems")
 	app.open("Summon")

@@ -45,6 +45,7 @@ export type App = {
 	showWave: (text: string, color: Color3?) -> (),
 	toast: (text: string, color: Color3?) -> (),
 	showHatch: (dragon: Reveal.Prize) -> (),
+	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
 	showWelcome: (gold: string, away: string) -> (),
 	destroy: () -> (),
@@ -366,6 +367,11 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			hud.toast(...)
 		end,
 		showHatch = showHatch,
+		showPet = function(id, isNew)
+			queueReveal(function()
+				return Reveal.pet(kit, gui, id, isNew)
+			end)
+		end,
 		showSummon = function(prizes)
 			queueReveal(function()
 				return Reveal.summon(kit, gui, prizes)

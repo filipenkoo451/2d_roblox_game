@@ -46,13 +46,10 @@ export type Nest = {
 	readyAt: number?, -- server time (workspace:GetServerTimeNow)
 }
 
+-- Everything else about a pet comes from Config/Pets.
 export type Pet = {
-	uid: string,
-	name: string,
-	icon: string, -- atlas name
-	rarity: string,
-	buff: string, -- "+8% GOLD"
-	count: number,
+	uid: string, -- the pet's id in Config/Pets; players own each kind once, with a count
+	count: number, -- spare copies, used for the golden version
 	golden: boolean,
 	equipped: boolean,
 }
@@ -122,9 +119,8 @@ export type State = {
 		balance: number?, -- gems this player may summon with, when bought gems are not allowed
 	},
 	pets: { Pet },
-	petSlots: number,
-	petEgg: { cost: number, odds: Odds },
-	petMerge: number, -- how many of one pet make a golden one
+	petSlots: number, -- how many pets may come along; 0 until the first slot opens
+	petEgg: { cost: number }, -- Gold; 0 while the server sells none
 	worlds: { World },
 	shop: { Product },
 	needsStarter: boolean, -- true until the player has picked their first dragon

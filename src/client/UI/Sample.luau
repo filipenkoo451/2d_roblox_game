@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
@@ -130,24 +131,15 @@ function Sample.state(now: number): Types.State
 			dustNeeded = 600,
 		},
 		pets = {
-			{ uid = "p1", name = "Leaf Fairy", icon = "pet_fairy", rarity = "Epic", buff = "+12% GOLD", count = 1, golden = false, equipped = true },
-			{ uid = "p2", name = "Fire Sprite", icon = "pet_sprite", rarity = "Rare", buff = "+8% POWER", count = 5, golden = false, equipped = false },
-			{ uid = "p3", name = "Cloud Puff", icon = "pet_cloud", rarity = "Common", buff = "+3% SPEED", count = 2, golden = true, equipped = false },
-			{ uid = "p4", name = "Baby Wyvern", icon = "pet_wyvern", rarity = "Legendary", buff = "+20% POWER", count = 1, golden = false, equipped = false },
-			{ uid = "p5", name = "Crystal Beetle", icon = "pet_beetle", rarity = "Uncommon", buff = "+5% EGG FIND", count = 3, golden = false, equipped = false },
+			{ uid = "LeafFairy", count = 1, golden = false, equipped = true },
+			{ uid = "FireSprite", count = 5, golden = false, equipped = false },
+			{ uid = "CloudPuff", count = 2, golden = true, equipped = false },
+			{ uid = "StormWyvern", count = 1, golden = false, equipped = false },
+			{ uid = "CrystalBeetle", count = 3, golden = false, equipped = true },
+			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
-		petEgg = {
-			cost = 5000,
-			odds = {
-				{ rarity = "Common", chance = 0.6 },
-				{ rarity = "Uncommon", chance = 0.25 },
-				{ rarity = "Rare", chance = 0.1 },
-				{ rarity = "Epic", chance = 0.04 },
-				{ rarity = "Legendary", chance = 0.01 },
-			},
-		},
-		petMerge = 5,
+		petEgg = { cost = 5000 },
 		worlds = {
 			{ id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = 41 },
 			{ id = 2, name = "Frostfang Peaks", element = "Frost", unlocked = true, best = 12, lockText = "Beat the boss of world 1" },
@@ -322,7 +314,7 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 		end,
 		mergePet = function(uid)
 			local pet = find(state.pets, uid)
-			pet.count -= state.petMerge - 1
+			pet.count -= Pets.MERGE_COUNT
 			pet.golden = true
 			store:patch({ pets = state.pets })
 		end,

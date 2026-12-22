@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local C = Theme.Colors
@@ -169,6 +170,44 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 			end
 			task.wait(0.09)
 		end
+		task.wait(0.2)
+		if layer.Parent then
+			allowClose()
+		end
+	end)
+	return layer
+end
+
+-- A pet egg: one quick wobble, because players open many in a row.
+function Reveal.pet(kit: Kit.Kit, gui: ScreenGui, id: string, isNew: boolean): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	local pet = Pets.get(id)
+	if not pet then
+		allowClose()
+		return layer
+	end
+	local egg = kit:image(layer, "egg_pet", 0, 0, 128, 128, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
+	task.spawn(function()
+		task.wait(0.15)
+		for _, angle in { -8, 8, -12, 12, 0 } do
+			if not layer.Parent then
+				return
+			end
+			egg.Rotation = angle
+			task.wait(0.06)
+		end
+		egg:Destroy()
+		sunburst(kit, layer, -10, pet.rarity, 2)
+		local picture = kit:image(layer, "pet", 0, 0, 128, 128, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14) })
+		kit:setPet(picture, id)
+		kit:pop(picture, 0.5)
+		local function line(text: string, y: number, size: number, color: Color3)
+			kit:text(layer, text, 0, 0, 440, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+		end
+		line(if isNew then "NEW PET!" else "ONE MORE!", -100, 2, C.white)
+		line(string.upper(pet.name), 72, 2, C.white)
+		line(string.upper(pet.rarity), 92, 2, colorOf(pet.rarity))
+		line(string.upper(Pets.buffText(pet, false)), 112, 1, C.good)
 		task.wait(0.2)
 		if layer.Parent then
 			allowClose()
