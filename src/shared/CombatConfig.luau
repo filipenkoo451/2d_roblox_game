@@ -255,15 +255,37 @@ for _, id in Dragons.StarterIds do
 	})
 end
 
+-- Evolution stages (design doc 4.4): visual growth plus a stat bump. `size` scales the
+-- dragon's sprite on screen; `statBonus` multiplies its HP and Power.
+CombatConfig.Evolution = {
+	{ name = "Hatchling", level = 1, statBonus = 0, size = 1 },
+	{ name = "Juvenile", level = 20, statBonus = 0.1, size = 1.15 },
+	{ name = "Adult", level = 50, statBonus = 0.25, size = 1.3 },
+	{ name = "Elder", level = 100, statBonus = 0.45, size = 1.45 },
+}
+
+-- The stage for a level, and its index.
+function CombatConfig.evolutionOf(level: number): any
+	local stage = CombatConfig.Evolution[1]
+	for _, s in CombatConfig.Evolution do
+		if level >= s.level then
+			stage = s
+		end
+	end
+	return stage
+end
+
 -- A dragon's fighting stats. `dragon` is an id (or an index into Team, for old callers).
 function CombatConfig.dragonStats(dragon: string | number, level: number, stars: number?)
 	local id: string = if type(dragon) == "number" then CombatConfig.Team[dragon].name else dragon :: string
 	local baseHp, basePower = Dragons.baseStats(id)
 	local starBonus = 1 + CombatConfig.STAR_BONUS * (stars or 0)
+	local stage = CombatConfig.evolutionOf(level)
+	local bump = 1 + stage.statBonus
 	return {
-		maxHp = math.floor(baseHp * starBonus * CombatConfig.HP_GROWTH ^ (level - 1)),
+		maxHp = math.floor(baseHp * starBonus * bump * CombatConfig.HP_GROWTH ^ (level - 1)),
 		-- Kept as a decimal so every level counts; damage is rounded when dealt.
-		power = basePower * starBonus * CombatConfig.POWER_GROWTH ^ (level - 1),
+		power = basePower * starBonus * bump * CombatConfig.POWER_GROWTH ^ (level - 1),
 	}
 end
 

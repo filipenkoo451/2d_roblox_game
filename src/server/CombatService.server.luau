@@ -65,10 +65,13 @@ end
 
 local function teamSnapshot(state)
 	local snapshot = {}
+	local stage = Config.evolutionOf(state.data.level)
 	for i, d in state.team do
 		snapshot[i] = {
 			uid = d.uid,
 			id = d.id,
+			stage = stage.name, -- evolution stage (design doc 4.4)
+			size = stage.size, -- sprite scale for that stage
 			hp = d.hp,
 			maxHp = d.maxHp,
 			energy = d.energy,
@@ -283,6 +286,7 @@ local function addXp(player: Player, state, amount: number)
 		return
 	end
 	data.xp += amount
+	local levelBefore = data.level
 	local leveled = false
 	while data.level < cap and data.xp >= Config.xpToNext(data.level) do
 		data.xp -= Config.xpToNext(data.level)
@@ -301,6 +305,11 @@ local function addXp(player: Player, state, amount: number)
 			applyStats(d, stats)
 		end
 		remote:FireClient(player, "LevelUp", { level = data.level, team = teamSnapshot(state) })
+		local before = Config.evolutionOf(levelBefore)
+		local after = Config.evolutionOf(data.level)
+		if after.name ~= before.name then
+			remote:FireClient(player, "Evolved", { stage = after.name, size = after.size, level = data.level })
+		end
 	end
 end
 

@@ -153,7 +153,7 @@ local squad: { Member } = {}
 local function squadKey(team): string
 	local parts = {}
 	for _, d in team do
-		table.insert(parts, d.uid .. ":" .. d.id)
+		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage))
 	end
 	return table.concat(parts, "|")
 end
@@ -179,12 +179,13 @@ local function rebuildSquad(team)
 		local sprite = image or PixelSprites.build("Dragon", d.id)
 		sprite.AnchorPoint = Vector2.new(0.5, 1)
 		sprite.Position = UDim2.fromScale(spot.x, spot.y)
-		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE)
+		local grow = d.size or 1 -- evolution stage: bigger as the dragon grows up
+		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE * grow)
 		sprite.ZIndex = 10 - i -- front dragons draw on top
 		sprite.Parent = stage
 		if image then
-			imageSprites[image] = 1
-			fitImage(image, 1)
+			imageSprites[image] = grow
+			fitImage(image, grow)
 			breathe(image, 1.1)
 		end
 		TweenService:Create(
@@ -723,7 +724,13 @@ function handlers.TeamDown(data)
 	Hud.showWaveText("Squad fainted! Back to wave " .. tostring(data.wave), RED)
 end
 
+function handlers.Evolved(data)
+	popText("EVOLVED: " .. string.upper(data.stage) .. "!", GOLD, UDim2.fromScale(0.3, GROUND_Y - 0.3), 1.8)
+	shake(8, 0.4)
+end
+
 function handlers.LevelUp(data)
+	rebuildSquad(data.team) -- a new stage makes the dragons bigger
 	for i, d in data.team do
 		updateCard(i, d.hp, d.maxHp, d.energy)
 	end
