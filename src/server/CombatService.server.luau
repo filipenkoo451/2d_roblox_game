@@ -265,13 +265,15 @@ local function startWave(player: Player, state: State)
 	local special = state.special
 	local bossId, curve
 	if special and special.kind == "rush" then
-		-- Boss Rush: past world bosses back to back, each at its own world's wave 50.
+		-- Boss Rush: past world bosses back to back, strength from the enemies chat's
+		-- rule in Waves.rushCurve (BUG-054).
 		bossId = special.list[special.index]
-		curve = Config.curveWave(Bosses.List[bossId].world, Waves.PER_WORLD)
+		curve = Waves.rushCurve(bossId, special.index, #special.list, data.bestWave or 1)
 	elseif special and special.kind == "secret" then
-		-- At least as strong as where it normally appears: its world's wave 41 (BUG-027).
+		-- Always at its own strength (Waves.secretCurve), never at the player's higher wave,
+		-- where it can't be beaten (BUG-053).
 		bossId = special.bossId
-		curve = math.max(curveWave(data), Config.curveWave(Bosses.List[bossId].world, Waves.SECRET_FROM_WAVE))
+		curve = Waves.secretCurve(bossId)
 	elseif special and special.kind == "worldBoss" then
 		-- Server world boss: at the player's best wave, so every player can reach every rank.
 		bossId = special.bossId
@@ -978,7 +980,7 @@ local function useSecretKey(player: Player, state: State, bossId: any)
 		return
 	end
 	data.counters.secretKeys -= 1
-	state.special = { kind = "secret", bossId = bossId }
+	state.special = { kind = "secret", bossId = bossId, fromKey = true }
 	state.restUntil = state.time
 	remote:FireClient(player, "WaveRestart", { wave = data.wave })
 	Roster.push(player)
@@ -1218,8 +1220,16 @@ local function step(player: Player, state: State)
 		if state.special.kind == "rush" then
 			endRush(player, state, state.special.index - 1)
 		else
+			-- A Secret Key fight that is lost gives the key back (BUG-053).
+			local refunded = state.special.kind == "secret" and state.special.fromKey == true
+			if refunded then
+				state.data.counters.secretKeys = (state.data.counters.secretKeys or 0) + 1
+			end
 			state.special = nil
-			remote:FireClient(player, "SecretBossEscaped", {})
+			remote:FireClient(player, "SecretBossEscaped", { keyReturned = refunded or nil })
+			if refunded then
+				task.defer(Roster.push, player) -- the key count on the Boss screen
+			end
 		end
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
