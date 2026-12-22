@@ -354,6 +354,7 @@ local function result(r, okText: string?)
 		SlotsFull = "All pet slots are in use",
 		AlreadyClaimed = "Already claimed today",
 		NotDone = "Not finished yet",
+		EggsFull = "Your egg storage is full: hatch or place some eggs first",
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
 	}

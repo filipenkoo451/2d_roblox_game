@@ -22,6 +22,19 @@ end
 local giveGems: (Player, number, string) -> boolean = function()
 	return false
 end
+local eggRoom: (Player) -> boolean = function()
+	return true
+end
+
+-- Main wires this to the roster's egg storage check.
+function DailyService.setEggRoom(fn: (Player) -> boolean)
+	eggRoom = fn
+end
+
+-- A reward that gives an egg can only be claimed while there is room for it.
+local function roomFor(player: Player, reward): boolean
+	return reward.egg == nil or eggRoom(player)
+end
 
 -- Main wires these: the State push, eggs (Roster) and earned gems (monetization).
 function DailyService.setHooks(p: (Player) -> (), egg: (Player, string, string) -> any, gems: (Player, number, string) -> boolean)
@@ -141,6 +154,11 @@ function DailyService.claimLogin(player: Player): (boolean, string?, any)
 		return false, "AlreadyClaimed", nil
 	end
 	local index = data.login.claims % #Daily.Calendar + 1
+	-- With a full egg bag the gift waits (BUG-031): nothing is recorded, so it can be
+	-- claimed later today, and on a later day the calendar is still on this gift.
+	if not roomFor(player, Daily.Calendar[index]) then
+		return false, "EggsFull", nil
+	end
 	-- Record first, then pay: a second tap in the same moment finds it claimed.
 	data.login.lastDay = today()
 	data.login.claims += 1
@@ -162,6 +180,9 @@ function DailyService.claimQuest(player: Player, questId: any): (boolean, string
 			end
 			if quest.progress < quest.goal then
 				return false, "NotDone", nil
+			end
+			if not roomFor(player, questDef(quest.id).reward) then
+				return false, "EggsFull", nil
 			end
 			quest.claimed = true
 			local given = pay(player, data, questDef(quest.id).reward, "DailyQuest")
@@ -185,6 +206,9 @@ function DailyService.claimAllDone(player: Player): (boolean, string?, any)
 		if not quest.claimed then
 			return false, "NotDone", nil
 		end
+	end
+	if not roomFor(player, Daily.AllDoneReward) then
+		return false, "EggsFull", nil
 	end
 	data.daily.allClaimed = true
 	local given = pay(player, data, Daily.AllDoneReward, "DailyQuestsAll")

@@ -142,6 +142,8 @@ end, function(player, amount, source)
 	return if earnedGems then earnedGems(player, amount, source) == true else false
 end)
 
+DailyService.setEggRoom(Roster.hasEggRoom)
+
 -- Monetization (owned by the monetization area) plugs into saves and dragons here.
 local monetizationFolder = Server:FindFirstChild("Monetization")
 local monetizationModule = monetizationFolder and monetizationFolder:FindFirstChild("MonetizationService")
