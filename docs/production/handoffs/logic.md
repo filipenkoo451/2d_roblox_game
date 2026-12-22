@@ -36,7 +36,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 
 ## Player attributes the HUD can read
 
-`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization.
+`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization. `FriendsHere` (Roblox friends in this server) and `FriendBoost` (0 to 0.3) come from `src/server/Social/FriendsService.luau`: +10% damage per friend here, at most +30% (`CombatConfig.FriendsBoost`). It applies at once, also mid-fight. `Controllers/Collection` patches it into `social.friendsBoost`.
 
 ## Dragons and eggs (`src/server/Dragons/Roster.luau`)
 
@@ -88,7 +88,7 @@ The squad changes take effect at the next wave.
 
 - **Nests.** 1 to start, plus 1 at wave 30, 1 at world 3, plus the pass bonus (4 at most). Free players tap a waiting egg to put it in a free nest (`PlaceEgg`). With the Auto-Hatch pass (`passEffect autoHatch`), waiting eggs go in by themselves, oldest first. The instant tutorial Mythic always goes in by itself. They hatch when `readyAt` passes, also while the player is offline. Hatch times are `Dragons.Rarity[rarity].hatchSeconds`.
 - **Duplicates.** A duplicate adds a star, up to 5. After that it turns into Essence.
-- **Dragon levels (design doc 4.4).** The squad's XP level is the player level; it only raises the cap. Each dragon has its own `level`, bought with Gold: `CombatConfig.dragonLevelCost(level)` = `ceil(levelCost(Enemy.baseGold x DragonLevels.goldShare, level) / 4)`, with `goldShare = 0.4`. A dragon stops at the lower of the player level and its star cap `dragonMaxLevel(stars)` = 150 + 50 a star (400 at 5 stars). New dragons start at level 1; dragons in saves from before start at the player level. Evolution stages follow the dragon's own level. The server checks the cost and both caps. After a purchase the fight refreshes the squad's stats at once and sends `CombatEvent` `DragonLevel { changes = { { uid, from, to } }, team }`, plus `Evolved { uid, stage, size, level }` when a stage changes.
+- **Dragon levels (design doc 4.4).** The squad's XP level is the player level; it only raises the cap. Each dragon has its own `level`, bought with Gold: `CombatConfig.dragonLevelCost(level)` = `ceil(levelCost(Enemy.baseGold x DragonLevels.goldShare, level) / 4)`, with `goldShare = 0.4`. A dragon stops at the lower of the player level and its cap `dragonMaxLevel(stars, rarity)`: a base by rarity (Common and Uncommon 150, Rare 200, Epic 250, Legendary 300, Mythic 350, Secret 400) + 50 a star. New dragons start at level 1; dragons in saves from before start at the player level. Evolution stages follow the dragon's own level. The server checks the cost and both caps. After a purchase the fight refreshes the squad's stats at once and sends `CombatEvent` `DragonLevel { changes = { { uid, from, to } }, team }`, plus `Evolved { uid, stage, size, level }` when a stage changes.
 - **Eggs** are stored up to 40. Past that, drops are skipped.
 - **Tutorial step `LevelUp`** (`Tap TEAM and level up your dragons with Gold!`) sits between `FirstGear` and `MiniBoss`. It opens as soon as a first level is affordable, even if earlier steps are still open, and closes on any `LevelDragon` or `LevelAll`. It is skipped for anyone who already bought a level. Old saves move over (`counters.tutorialVersion = 2`): finished players stay finished, and anyone before the wave 10 gift who never bought a level lands on it.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
@@ -98,7 +98,7 @@ The squad changes take effect at the next wave.
 
 This controller turns every `State` push into `Hud.patch` parts with the shapes in `src/client/UI/Types.luau`:
 
-- `dragons`: every owned dragon as `Types.Dragon`. `art` is the dragon id. `level` is the dragon's own level, and HP and power come from it and the stars. `levelCost` is the Gold for the next level, `maxLevel` the cap from stars (the screen also compares with `player.level`).
+- `dragons`: every owned dragon as `Types.Dragon`. `art` is the dragon id. `level` is the dragon's own level, and HP and power come from it and the stars. `levelCost` is the Gold for the next level, `maxLevel` the cap from rarity and stars (the screen also compares with `player.level`).
 - `levelAll`: `{ levels, gold }` for the Level-all button; `levels = 0` means nothing to buy.
 - `team`: the squad uids, front to back. `teamSize = 4`.
 - `eggs`: eggs waiting for a nest. `nests`: 4 entries, either locked (`unlockText`), empty, or holding an egg. `readyAt` is already converted to `workspace:GetServerTimeNow()` time.
@@ -164,6 +164,14 @@ Requests (`CollectionRequest`):
 - **Events:** `WaveStart` carries `mode = "rush" | "secret"`, `rushStage` and `rushTotal`. Other events: `SecretBossAppears { bossId, name }`, `SecretBossBeaten`, `SecretBossEscaped`, `RushEnd { beaten, total, best, rewards = { gold, drops } }`. `EnemyDied.drops` can hold `{ kind = "fragments", dragonId, count }`. Push: `Fragments { dragonId, have, need }`.
 - `State` adds `rush = { tickets, nextTicketAt?, lineup, best }` and `secret = { keys, fragments, needed }`.
 - **HUD** (`Controllers/Collection`): patches `rush` (with `stage` during a run, and `nextTicketAt` on the UI clock) and `secret`. It fills `startRush`, `useSecretKey` and `hatchFragments`, and calls `Hud.app().showRush(beaten, total, rewards)` on `RushEnd`.
+## Leaderboards (`src/server/Social/LeaderboardService.luau`)
+
+- **Boards:** `Wave1` to `Wave8` (the best wave in each world, from `bestByWorld`) and `WorldBoss` (the best damage in one world boss fight, `counters.wbBestDamage`). There is one OrderedDataStore each (`LB_v1_<board>`, plus `Studio_` in Studio), keyed by user id.
+- **Writes** are batched: once a minute, when leaving and at shutdown, only when a score went up, and only while there is write budget. A failed write is tried again at the next flush.
+- **Reads:** the top 50, cached and re-read every 2 minutes, only for boards asked for in the last 10 minutes.
+- **Request:** `GetLeaderboard { board }` gives back `{ ok, leaderboard = { board, entries = { { rank, userId, name, value } }, mine = { value, rank? }, enabled } }`, or `BadRequest`. `enabled = false` means ordered stores are off (for example in tests).
+- **HUD:** `Hud.actions.loadLeaderboard(board)` asks and patches `leaderboard`.
+- `WaveStart` also carries `lineupName` (`Waves.lineupName`, for example "Dewblob Parade") on normal waves.
 ## Daily login and daily quests (`src/server/Daily/DailyService.luau`, numbers in `Config/Daily.luau`)
 
 `Config/Daily.luau` is a first version by Logic, aimed at the free-player gem targets in `docs/design/monetization/plan.md`. Days change at 00:00 UTC on the server clock.

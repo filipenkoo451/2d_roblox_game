@@ -12,6 +12,7 @@ local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearServic
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+local LeaderboardService = require(Server:WaitForChild("Social"):WaitForChild("LeaderboardService"))
 
 -- The guided first ten minutes.
 TutorialService.setNotifier(Roster.notify, Roster.push)
@@ -107,6 +108,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		end
 		data.settings.ambient = payload.on
 		return { ok = true }
+	end,
+	GetLeaderboard = function(player, payload)
+		local board, err = LeaderboardService.get(player, type(payload) == "table" and payload.board)
+		return if board then { ok = true, leaderboard = board } else { ok = false, error = err }
 	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)

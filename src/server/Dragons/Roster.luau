@@ -164,7 +164,7 @@ end
 -- How far a dragon may level now: its star cap and the player level, whichever is lower.
 function Roster.levelCapOf(data, uid: string): number
 	local dragon = data.dragons[uid]
-	local starCap = CombatConfig.dragonMaxLevel(if dragon then dragon.stars else 0)
+	local starCap = CombatConfig.dragonMaxLevel(if dragon then dragon.stars else 0, if dragon then dragon.rarity else nil)
 	return math.min(starCap, math.max(1, data.level or 1))
 end
 
@@ -200,7 +200,7 @@ function Roster.levelDragon(player: Player, uid: any): (boolean, string?)
 		return false, "NotOwned"
 	end
 	local level = Roster.levelOf(data, uid)
-	if level >= CombatConfig.dragonMaxLevel(data.dragons[uid].stars) then
+	if level >= CombatConfig.dragonMaxLevel(data.dragons[uid].stars, data.dragons[uid].rarity) then
 		return false, "NeedsStars"
 	end
 	if level >= (data.level or 1) then
@@ -311,7 +311,7 @@ function Roster.snapshot(player: Player): any
 			stars = dragon.stars,
 			level = Roster.levelOf(data, uid), -- its own level, capped by the player level
 			levelCost = CombatConfig.dragonLevelCost(Roster.levelOf(data, uid)), -- Gold for the next level
-			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars), -- the cap from stars (the player level caps it too)
+			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars, dragon.rarity), -- the cap from rarity and stars (the player level caps it too)
 			stage = CombatConfig.evolutionOf(Roster.levelOf(data, uid)).name,
 			gear = table.clone(dragon.gear),
 			setBonuses = GearService.setBonusesFor(data, uid), -- { { set, pieces, stats, text } }
