@@ -536,6 +536,16 @@ do
 	push("CombatEvent", "WaveStart", { wave = 34, world = 1, team = { { uid = "d1" }, { uid = "d2" }, { uid = "d3" }, { uid = "d4" } }, enemies = { { id = 1, name = "Grumblemill", tier = "World", element = "Nature" } } })
 	push("CombatEvent", "Hit", { id = 1, dragon = 1, hp = 90, maxHp = 100 })
 	push("CombatEvent", "Ultimate", { dragon = 1, hits = { { id = 1, hp = 62, maxHp = 100 } } })
+	push("CombatEvent", "DragonHit", { id = 1, dragon = 1, hp = 200, maxHp = 200 }) -- the boss hits back
+	local function shows(inst, text)
+		for _, child in inst.children do
+			if child.props.Text == text or shows(child, text) then
+				return true
+			end
+		end
+		return false
+	end
+	assert(shows(world.gui, "62%"), "the boss bar should keep the boss's own health")
 	world.advance(5)
 	push("CombatEvent", "BossWarn", { id = 1, name = "Quake", target = "Front", seconds = 2 })
 	push("CombatEvent", "Effect", { dragon = 1, kind = "Stun", seconds = 2 }) -- one second at 2x
