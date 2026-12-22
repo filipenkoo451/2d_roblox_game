@@ -1,42 +1,65 @@
 --!strict
--- World map: travel to any world you have unlocked.
+-- World map: a window into every world. Travel to any you have unlocked.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Theme = require(Config:WaitForChild("UiTheme"))
+local Waves = require(Config:WaitForChild("Waves"))
+local Worlds = require(Config:WaitForChild("Worlds"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
+local Kit = require(UI:WaitForChild("Kit"))
 local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
 
+local CARD_W, CARD_H = 138, 118
+local VIEW_W, VIEW_H = CARD_W - 8, CARD_H - 8
+-- The part of the 960 x 270 background each card shows, at half size.
+local CROP = Rect.new(300, 20, 300 + VIEW_W * 2, 20 + VIEW_H * 2)
+
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
-	local grid = kit:grid(content, 0, 0, 570, 240, 138, 118, function(cell)
+	local grid = kit:grid(content, 0, 0, 570, 240, CARD_W, CARD_H, function(cell)
 		local id = 0
-		local root = kit:image(cell, "slot", 0, 0, 138, 118)
-		local number = kit:text(root, "", 0, 9, 138, 9, { align = "center", color = C.muted })
-		local icon = kit:image(root, "fire", 53, 18, 32, 32)
-		local lock = kit:icon(root, "lock", 59, 24, 2)
-		local name = kit:text(root, "", 6, 52, 126, 22, { align = "center", outline = true, wrap = true })
-		local info = kit:text(root, "", 6, 80, 126, 28, { align = "center", color = C.muted, wrap = true })
-		local best = kit:text(root, "", 6, 76, 126, 9, { align = "center", color = C.gold })
-		local go = kit:button(root, 8, 87, 122, 26, {
+		local root = kit:image(cell, "slot", 0, 0, CARD_W, CARD_H)
+		local function layer(): ImageLabel
+			return Kit.make("ImageLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Position = kit:at(0, 4, 0, 4),
+				Size = kit:size(VIEW_W, VIEW_H),
+				ImageRectOffset = CROP.Min,
+				ImageRectSize = Vector2.new(CROP.Width, CROP.Height),
+				ResampleMode = if kit.k >= 2 then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default,
+			}, root)
+		end
+		local far, near = layer(), layer()
+		local shade = kit:box(root, 4, 4, VIEW_W, VIEW_H, { BackgroundColor3 = C.ink })
+		local band = kit:box(root, 4, 4, VIEW_W, 38, { BackgroundColor3 = C.ink, BackgroundTransparency = 0.4 })
+		local number = kit:text(band, "", 0, 3, VIEW_W, 9, { align = "center", outline = true })
+		local name = kit:text(band, "", 2, 13, VIEW_W - 4, 22, { align = "center", outline = true, wrap = true })
+		local lock = kit:icon(root, "lock", 59, 48, 2)
+		local info = kit:text(root, "", 8, 78, CARD_W - 16, 32, { align = "center", outline = true, wrap = true })
+		local best = kit:text(root, "", 6, 73, 126, 10, { align = "center", color = C.gold, outline = true })
+		local go = kit:button(root, 8, 86, 122, 28, {
 			onTap = function()
 				ctx.act("travel", id)
 			end,
 		})
 		return function(world: Types.World)
 			id = world.id
+			local look = Worlds.get(world.id)
 			local here = state.wave.world == world.id
-			kit:setSprite(root, "slot", if world.unlocked then Theme.Element[world.element] else C.grey)
-			kit:setSprite(icon, string.lower(world.element))
-			icon.Visible = world.unlocked
-			lock.Visible = not world.unlocked
+			far.Image, near.Image = look.far, look.near
+			kit:setSprite(root, "slot", if world.unlocked then look.accent else C.grey)
+			shade.BackgroundTransparency = if world.unlocked then 1 else 0.4
 			number.Text = "WORLD " .. world.id
+			number.TextColor3 = look.accent:Lerp(C.white, 0.35) -- dark accents stay readable
 			name.Text = string.upper(world.name)
-			name.TextColor3 = if world.unlocked then C.white else C.muted
+			lock.Visible = not world.unlocked
 			best.Visible = world.unlocked
-			best.Text = "BEST WAVE " .. world.best
+			best.Text = if world.best >= Waves.PER_WORLD then "CLEARED!" else "BEST WAVE " .. world.best
 			info.Visible = not world.unlocked
 			info.Text = string.upper(world.lockText or "LOCKED")
 			go.root.Visible = world.unlocked

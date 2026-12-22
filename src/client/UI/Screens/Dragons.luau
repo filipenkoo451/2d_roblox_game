@@ -97,7 +97,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		grid.set(ordered)
 		squadText.Text = "SQUAD " .. #state.team .. "/" .. state.teamSize
-		countText.Text = #state.dragons .. " DRAGONS"
+		countText.Text = #state.dragons .. (if #state.dragons == 1 then " DRAGON" else " DRAGONS")
 
 		local dragon = ctx.findDragon(selected) or ordered[1]
 		card.Visible = dragon ~= nil
