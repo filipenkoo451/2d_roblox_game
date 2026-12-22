@@ -155,9 +155,21 @@ local function startWave(player: Player, state)
 	local now = state.time
 	local world = data.world or 1
 	local tutorial = not data.counters.tutorialBossDone
-	local bossId = Waves.bossFor(world, data.wave, tutorial)
+	local special = state.special
+	local bossId, curve
+	if special and special.kind == "rush" then
+		-- Boss Rush: past world bosses back to back, each at its own world's wave 50.
+		bossId = special.list[special.index]
+		curve = Config.curveWave(Bosses.List[bossId].world, Waves.PER_WORLD)
+	elseif special and special.kind == "secret" then
+		bossId = special.bossId
+		curve = curveWave(data)
+	else
+		bossId = Waves.bossFor(world, data.wave, tutorial)
+		curve = curveWave(data)
+	end
+	state.curve = curve
 	local kinds = if bossId then { bossId } else Waves.mobsFor(world, data.wave, Config.enemyCount(data.wave), math.random)
-	local curve = curveWave(data)
 
 	local enemies, sent = {}, {}
 	for i, kind in kinds do
@@ -207,6 +219,9 @@ local function startWave(player: Player, state)
 		wave = data.wave,
 		boss = bossId ~= nil,
 		bossTier = if bossId then enemies[1].info.tier else nil,
+		mode = if special then special.kind else nil, -- "rush" or "secret"
+		rushStage = if special and special.kind == "rush" then special.index else nil,
+		rushTotal = if special and special.kind == "rush" then #special.list else nil,
 		enemies = sent,
 		team = teamSnapshot(state),
 	})
@@ -284,13 +299,22 @@ local function checkKill(player: Player, state, enemy)
 	end
 	enemy.dead = true
 	local data = state.data
-	local curve = curveWave(data)
+	local curve = state.curve or curveWave(data)
 	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold)
 	data.gold += gold
 	addXp(player, state, Config.enemyXp(curve, enemy.kind))
 	local drops = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
 	for _, drop in GearService.rollKillDrops(player, data.world or 1, enemy.info.tier) do
 		table.insert(drops, drop)
+	end
+	if enemy.info.tier == "Secret" then
+		-- Secret boss: fragments of the Secret dragon of the same name (design doc 8.2).
+		local range = Waves.BossDrops.Secret.fragments
+		if range and Dragons.List[enemy.kind] then
+			local count = math.random(range.min, range.max)
+			Roster.addFragments(player, enemy.kind, count)
+			table.insert(drops, { kind = "fragments", dragonId = enemy.kind, count = count })
+		end
 	end
 	publishStats(player, state)
 	remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = gold, drops = drops })
@@ -523,8 +547,38 @@ local function enemyActs(player: Player, state, enemy, now: number)
 	end
 end
 
+-- Ends a Boss Rush run (won, lost or finished) and records the best stage.
+local function endRush(player: Player, state, beaten: number)
+	local special = state.special
+	state.special = nil
+	local data = state.data
+	data.counters.rushBest = math.max(data.counters.rushBest or 0, beaten)
+	remote:FireClient(player, "RushEnd", { beaten = beaten, total = #special.list, best = data.counters.rushBest })
+end
+
+-- A special fight (Secret Boss or Boss Rush) was won.
+local function specialCleared(player: Player, state, now: number)
+	local special = state.special
+	if special.kind == "secret" then
+		state.special = nil
+		remote:FireClient(player, "SecretBossBeaten", { bossId = special.bossId })
+	else
+		special.index += 1
+		if special.index > #special.list then
+			endRush(player, state, #special.list)
+		end
+	end
+	state.restUntil = now + Config.WAVE_BREAK
+	publishStats(player, state)
+	remote:FireClient(player, "WaveCleared", { gold = 0, nextWave = state.data.wave, world = state.data.world })
+end
+
 local function waveCleared(player: Player, state, now: number)
 	local data = state.data
+	if state.special then
+		specialCleared(player, state, now)
+		return
+	end
 	local world = data.world or 1
 	local cleared = data.wave
 	local bonus = math.floor(Config.waveBonusGold(curveWave(data)) * PetService.buffs(data).Gold)
@@ -553,6 +607,13 @@ local function waveCleared(player: Player, state, now: number)
 	data.bestByWorld[key] = math.max(data.bestByWorld[key] or 0, data.wave)
 	data.bestWave = math.max(data.bestWave, curveWave(data))
 	state.restUntil = now + Config.WAVE_BREAK
+	-- A hidden giant may appear after any wave past 40 (design doc section 10).
+	local secretId = Bosses.forWorld(world, "Secret")
+	if not worldCleared and not state.bossId and cleared >= Waves.SECRET_FROM_WAVE - 1 and secretId
+		and math.random() * 100 < Waves.SECRET_CHANCE then
+		state.special = { kind = "secret", bossId = secretId }
+		remote:FireClient(player, "SecretBossAppears", { bossId = secretId, name = Bosses.List[secretId].name })
+	end
 	publishStats(player, state)
 	remote:FireClient(player, "WaveCleared", {
 		gold = bonus,
@@ -647,7 +708,17 @@ local function step(player: Player, state)
 		end
 	end
 
-	if #aliveSlots(state) == 0 then
+	if #aliveSlots(state) == 0 and state.special then
+		-- A lost special fight costs nothing: the normal waves carry on.
+		if state.special.kind == "rush" then
+			endRush(player, state, state.special.index - 1)
+		else
+			state.special = nil
+			remote:FireClient(player, "SecretBossEscaped", {})
+		end
+		state.restUntil = now + Config.KO_PAUSE
+		publishStats(player, state)
+	elseif #aliveSlots(state) == 0 then
 		-- Whole squad fainted: drop back one wave, level up a bit, try again.
 		state.data.wave = math.max(1, state.data.wave - 1)
 		state.farmUntilLevel = state.data.level + 1
@@ -723,6 +794,9 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 		if typeof(value) == "boolean" then
 			state.auto = value
 		end
+	elseif kind == "StartBossRush" then
+		startBossRush(player, state)
+		return
 	elseif kind == "SetPaused" then
 		if typeof(value) == "boolean" then
 			state.paused = value
