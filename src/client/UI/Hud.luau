@@ -88,6 +88,7 @@ local function listenToFight()
 				fighting[i] = fighter.uid
 			end
 			store:patch({ fighting = fighting })
+			Hud.app().setSpecialFight(data.mode ~= nil)
 			Hud.app().setFightTimer(if data.mode == "worldBoss" then data.fightSeconds else nil)
 			-- World 1 waits for wave 11: the tutorial comes first, and so do its special enemies.
 			local world = data.world
