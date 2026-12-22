@@ -2,7 +2,7 @@
 
 World 3 leans Fire and Shadow (`src/shared/Config/Worlds.luau`): the old forge where dragon armour was made. Common to Rare are cubs in the house style. Epic and up follow `rarity-visuals.md`, and each one has its own body shape and pose, so no two top dragons share a silhouette. Names and looks were checked against the World 3 enemies (`docs/design/enemies/roster.md`) so nothing overlaps.
 
-Status: planned. The `Dragons.luau` entries go in with the art (a world's eggs fall back to the rarity below while its pool is empty, so adding config before the sprites would hatch dragons with no picture).
+Status: drawn (sprites with `_flash`, and `_aura` for Epic and up, in `assets/sprites/dragons/`) and in `src/shared/Config/Dragons.luau`. Raw Gemini pictures: `/mnt/project-files/art/dragons/raw_<id>.png`.
 
 | Dragon | Rarity | Element | Role | Body and pose | Look |
 |---|---|---|---|---|---|
@@ -10,13 +10,13 @@ Status: planned. The `Dragons.luau` entries go in with the art (a world's eggs f
 | Rivetpup | Common | Fire | Guardian | Cub, sitting | Stocky rust-red cub with iron rivet studs on its back and a little iron helmet |
 | Gloomwick | Uncommon | Shadow | Mystic | Cub, standing | Violet cub with a candle-wax drip crest and a purple flame on its tail tip |
 | Hexhorn | Uncommon | Shadow | Striker | Cub, pouncing | Black cub with curling violet horns and glowing rune marks on its cheeks |
-| Forgeling | Rare | Fire | Guardian | Cub, standing proud | Orange cub in a small forged chest plate and helmet, hammer-head tail |
-| Obsidrake | Epic | Shadow | Striker | Panther-like quadruped, low prowling crouch | Sleek black obsidian-glass dragon, molten cracks along its spine, swept-back horns, small folded wings |
+| Forgeling | Rare | Fire | Guardian | Cub, standing | Copper-orange cub in a small forged chest plate and riveted helmet with an anvil crest, hammer-head tail |
+| Obsidrake | Epic | Shadow | Striker | Panther-like quadruped, mid-pounce | Black obsidian-glass dragon with molten cracks all over, spiked crest, swept-back horns, lava-veined bat wings |
 | Crucibrax | Legendary | Fire | Guardian | Huge wingless four-legged siege beast, side-on stride | Walking forge: a glowing furnace built into its back with chimney horns pouring sparks, riveted armour plates, gold trim |
 | Umbravex | Mythic | Shadow | Striker | Diving wyvern with three pairs of wings | Black and purple dragon wreathed in black fire, six tattered shadow wings, glowing violet runes, red eyes |
 | Vulkarra | Secret | Fire | Breath | Wingless wyrm, rearing up like a cobra from its coils | The World 3 secret boss hatched: obsidian scales with lava pouring between them, molten mane, magma dripping from its jaws |
 
-## Planned config
+## Config
 
 Same stat ranges as World 2 per role and rarity.
 

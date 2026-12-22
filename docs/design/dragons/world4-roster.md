@@ -2,7 +2,7 @@
 
 World 4 leans Frost and Storm (`src/shared/Config/Worlds.luau`): a sunken dragon-queen palace. Common to Rare are cubs in the house style. Epic and up follow `rarity-visuals.md`, each with its own body shape and pose. Names and looks were checked against the World 4 enemies (`docs/design/enemies/roster.md`) so nothing overlaps.
 
-Status: planned. The `Dragons.luau` entries go in with the art.
+Status: drawn (sprites with `_flash`, and `_aura` for Epic and up, in `assets/sprites/dragons/`) and in `src/shared/Config/Dragons.luau`. Raw Gemini pictures: `/mnt/project-files/art/dragons/raw_<id>.png`.
 
 | Dragon | Rarity | Element | Role | Body and pose | Look |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Status: planned. The `Dragons.luau` entries go in with the art.
 | Maelstryx | Mythic | Storm | Breath | Three-headed sea hydra rising from a whirlpool | Three serpent heads with fin crests, storm-blue scales, a swirling water vortex around its body, lightning between the heads |
 | Thalassor | Secret | Storm | Striker | Deep-sea angler dragon, lunging | The World 4 secret boss hatched: black-blue body with glowing lantern lures, torn translucent fins, bioluminescent spots, needle teeth |
 
-## Planned config
+## Config
 
 | Dragon | baseHp | basePower | attackInterval | Ultimate |
 |---|---|---|---|---|
