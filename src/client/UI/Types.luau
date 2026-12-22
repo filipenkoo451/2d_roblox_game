@@ -74,7 +74,7 @@ export type World = {
 	name: string,
 	element: string,
 	unlocked: boolean,
-	best: number,
+	best: number, -- best wave in this world
 	lockText: string?,
 }
 

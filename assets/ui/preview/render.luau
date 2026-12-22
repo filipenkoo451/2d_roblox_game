@@ -18,6 +18,14 @@ local overrides = {
 		theme.ATLAS_IMAGE = "atlas"
 		theme.EGG_SHEET = "eggs"
 	end,
+	Worlds = function(worlds) -- the config, not the screen of the same name
+		if not worlds.List then
+			return
+		end
+		for i, world in worlds.List do
+			world.far, world.near = `world{i}_far`, `world{i}_near`
+		end
+	end,
 	SpriteSheets = function(sheets)
 		for _, name in ART do
 			sheets[name] = { image = "dragon:" .. string.lower(name), size = 128 }
