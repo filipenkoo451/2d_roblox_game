@@ -23,6 +23,9 @@
     - `secret = { keys, fragments = { [bossId] = count }, needed = 100 }`
     - Actions: `startRush()`, `useSecretKey(bossId)`, `hatchFragments(bossId)`. After a run call `Hud.app().showRush(beaten, total, { { icon, text } })`; icons are atlas names such as `coin`, `essence`, `helmet`, `gem`.
     - The boss warning needs nothing new. It plays on `WaveStart` when `bossTier` is `World` or `Secret`.
+13. **Quests and login gifts:** the Quests screen reads `daily` and calls `claimLogin`, `claimQuest` and `claimDailyBonus` exactly as `logic.md` describes them. Two optional extras:
+    - Call `Hud.app().showRewards("Day 7 gift!", r.reward.given)` in place of the toast after a login gift. It takes the server's `given` table as it is.
+    - Quest progress only moves on the next `State` push, so push one every 10 seconds or so while a quest counts up.
 
 ## To Testing
 

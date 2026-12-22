@@ -98,7 +98,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	})
 
 	-- Right side: squad power, players, world boss -------------------------------------
-	local side = kit:box(root, 0, 0, 130, 100, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
+	local side = kit:box(root, 0, 0, 130, 122, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
 	local powerPlate = kit:image(side, "card", 0, 0, 130, 20)
 	kit:image(powerPlate, "swords", 3, 2, 16, 16)
 	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
@@ -109,22 +109,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	kit:text(bossPlate, "WORLD BOSS", 0, 3, 130, 8, { align = "center", outline = true })
 	local bossText = kit:text(bossPlate, "", 0, 12, 130, 8, { align = "center", color = C.gold })
 
-	local bossesTile = kit:button(side, 0, 72, 130, 28, {
-		text = "BOSSES",
-		icon = "trophy",
-		color = C.amber,
-		onTap = function()
-			ctx.toggle("Bosses")
-		end,
-	})
-
 	-- Menu tiles -----------------------------------------------------------------------
 	local tileTop = math.max(topBottom, 42)
 	local step = math.min(50, math.floor((H - tileTop - 4) / #MENU))
 	local tiles: { [string]: { root: ImageButton, dot: ImageLabel, mark: ImageLabel } } = {}
-	local bossesMark = kit:image(bossesTile.root, "select", -1, -1, 132, 30)
-	bossesMark.Visible = false
-	tiles.Bosses = { root = bossesTile.root, dot = kit:icon(bossesTile.root, "dot", 124, -2), mark = bossesMark }
 	local function addTile(parent: Instance, id: string, label: string, icon: string, color: Color3, x: number, y: number)
 		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
 			ctx.toggle(id)
@@ -136,6 +124,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local dot = kit:icon(tile, "dot", 37, -2)
 		tiles[id] = { root = tile, dot = dot, mark = mark }
 	end
+	-- Two more menus under the world boss; each hides until the server runs it.
+	addTile(side, "Quests", "QUEST", "scroll", C.teal, 39, 72)
+	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 72)
 	for i, item in MENU do
 		addTile(root, item.id, item.label, item.icon, item.color, 3, tileTop + (i - 1) * step)
 	end
@@ -265,14 +256,15 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			speed.setText(c.speed .. "X")
 			auto.setColor(if c.auto then C.green else C.grey)
 		end
-		if changed.rush or changed.secret then
-			bossesTile.root.Visible = state.rush ~= nil or state.secret ~= nil
+		if changed.rush or changed.secret or changed.daily then
+			tiles.Bosses.root.Visible = state.rush ~= nil or state.secret ~= nil
+			tiles.Quests.root.Visible = state.daily ~= nil
 		end
 		if changed.social then
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -285,8 +277,18 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			for _, nest in state.nests do
 				emptyNest = emptyNest or (nest.unlocked and not nest.egg)
 			end
+			local daily = state.daily
+			local questCalls = false
+			if daily then
+				local claimed = 0
+				for _, quest in daily.quests do
+					claimed += if quest.claimed then 1 else 0
+					questCalls = questCalls or quest.done and not quest.claimed
+				end
+				questCalls = questCalls or daily.login.canClaim or claimed == #daily.quests and not daily.allDone.claimed
+			end
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls)
+				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -313,7 +315,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local boss = state.worldBoss
 		local left = if boss then boss.endsAt - ctx.now() else 0
 		bossPlate.Visible = left > 0
-		bossesTile.root.Position = kit:at(0, 0, 0, if left > 0 then 72 else 44)
+		local y = if left > 0 then 72 else 44
+		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
+		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
 		if left > 0 then
 			bossText.Text = Format.time(left) .. " LEFT"
 		end

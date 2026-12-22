@@ -264,20 +264,23 @@ function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiOb
 	return band
 end
 
--- How a Boss Rush ended. `rewards` are ready texts with an atlas icon.
-function Reveal.rush(kit: Kit.Kit, gui: ScreenGui, beaten: number, total: number, rewards: { { icon: string, text: string } }): GuiObject
+-- A list of things the player just got, under a title.
+function Reveal.rewards(kit: Kit.Kit, gui: ScreenGui, title: string, rewards: { Types.Reward }, note: string?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
 	local rows = math.min(#rewards, 5)
-	local height = 112 + rows * 26
+	local top = if note then 96 else 46
+	local height = top + rows * 30 + 22
 	local card = kit:image(layer, "panel", 0, 0, 340, height, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
-	kit:text(card, if beaten >= total then "RUSH COMPLETE!" else "RUSH OVER", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
-	kit:image(card, "trophy", 82, 42, 48, 48)
-	kit:text(card, beaten .. "/" .. total .. " BOSSES", 140, 61, 190, 10, { outline = true })
+	kit:text(card, string.upper(title), 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	if note then
+		kit:image(card, "trophy", 82, 42, 48, 48)
+		kit:text(card, string.upper(note), 140, 61, 190, 10, { outline = true })
+	end
 	for i = 1, rows do
-		local reward = rewards[i]
-		kit:image(card, reward.icon, 82, 72 + i * 26, 20, 20)
-		kit:text(card, string.upper(reward.text), 110, 78 + i * 26, 220, 9, { outline = true })
+		local y = top + (i - 1) * 30
+		kit:setReward(kit:image(card, "chest", 88, y, 26, 26), rewards[i])
+		kit:text(card, string.upper(rewards[i].text), 122, y + 9, 210, 9, { outline = true })
 	end
 	kit:pop(card, 0.8)
 	allowClose()

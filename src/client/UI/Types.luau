@@ -88,6 +88,20 @@ export type Product = {
 	tag: string?, -- "ONE TIME"
 }
 
+-- `icon` is an atlas name (coin, gem, essence, key, ticket, shard, star_dust, chest, ...). With a
+-- `rarity`, "egg" and a gear slot id such as "Helm" show the real pictures.
+export type Reward = { icon: string, text: string, rarity: string? }
+
+-- What the daily rewards are made of, as in Config/Daily. `gold` is an amount the server paid.
+export type Payout = { gems: number?, goldMinutes: number?, gold: number?, egg: string?, secretKeys: number? }
+
+export type Daily = {
+	resetsAt: number, -- when the next gift and quests come
+	login: { canClaim: boolean, day: number, claimedToday: boolean, calendar: { Payout } }, -- day: today's gift
+	quests: { { id: string, text: string, goal: number, progress: number, done: boolean, claimed: boolean, reward: Payout } },
+	allDone: { reward: Payout, claimed: boolean }, -- once every quest is claimed
+}
+
 export type State = {
 	player: { level: number, xp: number, xpNeeded: number, gold: number, gems: number, essence: number, starDust: number },
 	wave: { world: number, worldName: string, wave: number, best: number, boss: boolean },
@@ -128,8 +142,9 @@ export type State = {
 	rush: { tickets: number, nextTicketAt: number?, lineup: number, best: number, stage: number? }?,
 	-- Secret bosses; nil hides them. fragments are by boss id; `needed` of them hatch the dragon.
 	secret: { keys: number, fragments: { [string]: number }, needed: number }?,
+	daily: Daily?, -- login gifts and quests; nil hides them
 	needsStarter: boolean, -- true until the player has picked their first dragon
-	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses
+	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests
 }
 
 -- For the warning when a boss walks in.
@@ -157,6 +172,9 @@ export type Actions = {
 	buyPetEgg: (() -> ())?,
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,
+	claimQuest: ((id: string) -> ())?,
+	claimDailyBonus: (() -> ())?,
+	claimLogin: (() -> ())?,
 	startRush: (() -> ())?,
 	useSecretKey: ((boss: string) -> ())?,
 	hatchFragments: ((boss: string) -> ())?,
