@@ -167,7 +167,7 @@ Requests (`CollectionRequest`):
 ## Leaderboards (`src/server/Social/LeaderboardService.luau`)
 
 - **Boards:** `Wave1` to `Wave8` (the best wave in each world, from `bestByWorld`) and `WorldBoss` (the best damage in one world boss fight, `counters.wbBestDamage`). There is one OrderedDataStore each (`LB_v1_<board>`, plus `Studio_` in Studio), keyed by user id.
-- **Writes** are batched: once a minute, when leaving and at shutdown, only when a score went up, and only while there is write budget. A failed write is tried again at the next flush.
+- **Writes** are batched: once a minute, when leaving and at shutdown, only when a score went up, and only while there is write budget. A failed write is tried again at the next flush. Scores stop at 2^53, because ordered stores refuse 2^63 and more (BUG-040).
 - **Reads:** the top 50, cached and re-read every 2 minutes, only for boards asked for in the last 10 minutes.
 - **Request:** `GetLeaderboard { board }` gives back `{ ok, leaderboard = { board, entries = { { rank, userId, name, value } }, mine = { value, rank? }, enabled } }`, or `BadRequest`. `enabled = false` means ordered stores are off (for example in tests).
 - **HUD:** `Hud.actions.loadLeaderboard(board)` asks and patches `leaderboard`.
