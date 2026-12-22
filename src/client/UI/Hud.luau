@@ -62,6 +62,7 @@ local function listenToFight()
 				fighting[i] = fighter.uid
 			end
 			store:patch({ fighting = fighting })
+			Hud.app().setFightTimer(if data.mode == "worldBoss" then data.fightSeconds else nil)
 			local boss = data.enemies[1]
 			if boss and (data.bossTier == "World" or data.bossTier == "Secret") then
 				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })

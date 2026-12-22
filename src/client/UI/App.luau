@@ -13,6 +13,7 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local UI = script.Parent
 local Context = require(UI:WaitForChild("Context"))
 local HudView = require(UI:WaitForChild("HudView"))
+local Format = require(UI:WaitForChild("Format"))
 local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Reveal = require(UI:WaitForChild("Reveal"))
@@ -29,6 +30,7 @@ local SCREENS: { [string]: Context.Screen } = {
 	Pets = require(ScreenFolder:WaitForChild("Pets")),
 	Quests = require(ScreenFolder:WaitForChild("Quests")),
 	Bosses = require(ScreenFolder:WaitForChild("Bosses")),
+	WorldBoss = require(ScreenFolder:WaitForChild("WorldBoss")),
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
 	Summon = require(ScreenFolder:WaitForChild("Summon")),
@@ -72,6 +74,8 @@ export type App = {
 	showHatch: (dragon: Reveal.Prize) -> (),
 	showBoss: (boss: Types.BossIntro) -> (),
 	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
+	showWorldBoss: (result: Types.WorldBossResult) -> (),
+	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
 	showRewards: (title: string, payout: Types.Payout) -> (),
 	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
@@ -507,6 +511,17 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			queueReveal(function()
 				return Reveal.rewards(kit, gui, if beaten >= total then "Rush complete!" else "Rush over", rewards, beaten .. "/" .. total .. " bosses")
 			end)
+		end,
+		showWorldBoss = function(result)
+			hud.setFightTimer(nil)
+			queueReveal(function()
+				local share = result.share * 100
+				local percent = if share >= 10 then string.format("%d%%", share) else string.format("%.1f%%", share)
+				return Reveal.rewards(kit, gui, if result.rank then result.rank .. " rank!" else "No damage this time", result.rewards, `{Format.short(result.damage)} damage, {percent}`)
+			end)
+		end,
+		setFightTimer = function(seconds)
+			hud.setFightTimer(seconds)
 		end,
 		showRewards = function(title, payout)
 			queueReveal(function()

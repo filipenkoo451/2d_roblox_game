@@ -35,6 +35,7 @@
 18. **Evolution (PR 70):** the Dragons screen shows `stage` and the next one from `CombatConfig.Evolution`. Both stay hidden without `stage`.
 19. **Leveling dragons with Gold:** patch `levelCost` (Gold for the next level, 0 keeps today's "LEVELS UP WITH YOU") and `maxLevel` (the cap from stars) on each dragon. The screen takes the player's level from `player.level`. For the "level up all" button, patch `levelAll = { levels, gold }`: what one tap would do for the **squad** with the Gold there is now (cheapest level first). Send `{ levels = 0, gold = 0 }` when nothing can be bought: the button turns gray. Team gets a red dot while `levels > 0`. The tutorial step for this is `LevelUp`: the arrow points at Team, then at "Level up all". Taps call `levelDragon(uid)` and `levelAll()`. Suggested refusal text for a dragon at the player's level: "This dragon is at your level. Win waves to level up yourself".
 20. **World effects (PR 79):** the settings switch calls `Background.setAmbient(on)` itself, then `Hud.actions.setAmbient(on)`, which only has to save the boolean `ambient`. When the first state arrives, call `Background.setAmbient(state.ambient)` once, only if the save has a value (`~= nil`), like the volumes.
+21. **World boss (PR 87):** the HUD plate shows the visit's countdown and opens the World Boss screen: ranks from `Config/WorldBoss`, the live top 5 and the fight button. `showWorldBoss` shows the result as you send it. During the fight the plate counts down `WaveStart.fightSeconds`.
 
 ## To Testing
 
