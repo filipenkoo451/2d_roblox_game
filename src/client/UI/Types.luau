@@ -111,7 +111,7 @@ export type State = {
 	wave: { world: number, worldName: string, wave: number, best: number, boss: boolean },
 	controls: { paused: boolean, speed: number, auto: boolean },
 	social: { online: number, friendsBoost: number }, -- friendsBoost is 0 to 1
-	worldBoss: { endsAt: number }?,
+	worldBoss: WorldBossVisit?, -- nil hides it
 	dragons: { Dragon },
 	team: { string }, -- dragon uids, front to back
 	teamSize: number,
@@ -155,6 +155,23 @@ export type State = {
 	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests
 }
 
+-- The server world boss. Times are on the UI's clock.
+export type WorldBossVisit = {
+	here: boolean,
+	endsAt: number,
+	nextAt: number,
+	bossId: string,
+	canFight: boolean,
+	rewardsLeft: number?, -- full rewards left today; after that a fight pays 1 Uncommon gear piece
+	rewardsPerDay: number?,
+	fought: boolean?, -- the one fight of this visit is used
+	lastRank: string?,
+	lastDamage: number?,
+	board: { { name: string, damage: number, rank: string? } }, -- this server, best first
+}
+
+export type WorldBossResult = { rank: string?, damage: number, share: number, bossId: string, rewards: { Reward } }
+
 -- For the warning when a boss walks in.
 export type BossIntro = { id: string?, name: string, title: string?, tier: string, element: string }
 
@@ -166,6 +183,7 @@ export type Actions = {
 	ultimate: ((index: number) -> ())?,
 	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
+	startWorldBoss: (() -> ())?,
 	levelAll: (() -> ())?, -- the squad, for as long as the Gold lasts
 	toggleTeam: ((uid: string) -> ())?,
 	equipGear: ((dragon: string, gear: string) -> ())?,

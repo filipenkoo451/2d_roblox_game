@@ -29,7 +29,8 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `tutorial` | none: the HUD guide only points at buttons | Logic |
 | `rush`, `secret` | `startRush`, `useSecretKey`, `hatchFragments` | Logic |
 | `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
-| `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |
+| `worlds`, `wave.world` | `travel` | Logic, from `Config/Worlds` |
+| `worldBoss` | `startWorldBoss` | Logic, from `Config/WorldBoss` |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
 | `player`, `wave`, `controls`, `social.online` | pause, speed, auto, ultimate | connected already |
