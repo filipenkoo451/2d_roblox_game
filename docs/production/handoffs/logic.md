@@ -36,7 +36,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 
 ## Player attributes the HUD can read
 
-`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization. `FriendsHere` (Roblox friends in this server) and `FriendBoost` (0 to 0.3) come from `src/server/Social/FriendsService.luau`: +10% damage per friend here, at most +30% (`CombatConfig.FriendsBoost`). It applies at once, also mid-fight. `Controllers/Collection` patches it into `social.friendsBoost`.
+`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization. `SaveFailing` is true after two failed saves in a row and false again after the next good one (the controller shows a toast both times). `FriendsHere` (Roblox friends in this server) and `FriendBoost` (0 to 0.3) come from `src/server/Social/FriendsService.luau`: +10% damage per friend here, at most +30% (`CombatConfig.FriendsBoost`). It applies at once, also mid-fight. `Controllers/Collection` patches it into `social.friendsBoost`.
 
 ## Dragons and eggs (`src/server/Dragons/Roster.luau`)
 
