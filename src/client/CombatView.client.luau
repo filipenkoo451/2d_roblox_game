@@ -496,6 +496,13 @@ function handlers.Hit(data)
 	if not view then
 		return
 	end
+	if data.splash then
+		-- Breath splash: a quick burst on each other enemy, numbers right away.
+		effects:burst(elementOf(data.dragon) :: any, enemyCentre(view), false)
+		view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
+		popText(shortNumber(data.damage), damageColor(data.element, data.crit), enemyTop(view), 0.8)
+		return
+	end
 	holdFor({ data.id })
 	effects:shot(elementOf(data.dragon) :: any, dragonCentre(data.dragon), enemyCentre(view), data.crit, function()
 		if view.frame.Parent then
@@ -634,7 +641,42 @@ local function dragonHurt(hit, attackerId: number?)
 	end
 end
 
+local EFFECT_COLOR = {
+	Slow = Color3.fromRGB(120, 180, 255),
+	Weaken = Color3.fromRGB(190, 120, 255),
+	Stun = Color3.fromRGB(255, 230, 90),
+	Burn = Color3.fromRGB(255, 130, 50),
+}
+
+-- An effect lands on a dragon: its name above it and a tint.
+function handlers.Effect(data)
+	local member = squad[data.dragon]
+	local color = EFFECT_COLOR[data.kind] or WHITE
+	popText(string.upper(data.kind) .. "!", color, dragonTop(data.dragon) - UDim2.fromScale(0, 0.05), 1.1)
+	tint(member and member.sprite, color)
+end
+
+-- A boss winds up a big skill: warn the player before it lands.
+function handlers.BossWarn(data)
+	Hud.showWaveText("! " .. string.upper(data.name) .. " !", RED)
+	local view = enemyViews[data.id]
+	if view then
+		tint(view.frame, RED)
+		wobble(view.frame, 6)
+	end
+end
+
+-- A dragon's normal skill: the same show as a gear attack, with its own name.
+function handlers.Skill(data)
+	playSkill(data, true)
+end
+
 function handlers.DragonHit(data)
+	if data.burn then
+		updateCard(data.dragon, data.hp, data.maxHp, data.energy)
+		popText("-" .. shortNumber(data.damage), EFFECT_COLOR.Burn, dragonTop(data.dragon), 0.8)
+		return
+	end
 	local view = enemyViews[data.id]
 	local element = if view and view.element then view.element else "Nature"
 	if view and view.role == "Caster" then
