@@ -488,7 +488,8 @@ local stunCheck: (any, number) -> boolean = function()
 	return false
 end
 
-local function useUltimate(player: Player, state: State, index: number): boolean
+-- `manual`: the player tapped it (the tutorial teaches that), not auto.
+local function useUltimate(player: Player, state: State, index: number, manual: boolean?): boolean
 	local dragon = state.team[index]
 	if not dragon or dragon.hp <= 0 or dragon.energy < Config.ENERGY_MAX then
 		return false
@@ -530,7 +531,7 @@ local function useUltimate(player: Player, state: State, index: number): boolean
 	end
 
 	DailyService.progress(player, "ultimate", 1)
-	TutorialService.ultimateUsed(player)
+	TutorialService.ultimateUsed(player, manual)
 	remote:FireClient(player, "Ultimate", {
 		dragon = index,
 		name = ultimate.name,
@@ -1107,7 +1108,7 @@ local function step(player: Player, state: State)
 			local d = state.team[i]
 			if not d or d.hp <= 0 or d.energy < Config.ENERGY_MAX then
 				state.pendingUltimates[i] = nil
-			elseif useUltimate(player, state, i) then
+			elseif useUltimate(player, state, i, true) then
 				state.pendingUltimates[i] = nil
 			end
 		end
@@ -1153,7 +1154,7 @@ local function step(player: Player, state: State)
 		end
 		local interval = d.interval / (1 - (d.slow or 0))
 		if d.hp > 0 and not stunned and now + EPSILON >= d.nextAttack then
-			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
+			if state.auto and d.energy >= Config.ENERGY_MAX and not TutorialService.holdAutoUltimate(player) and useUltimate(player, state, i) then
 				d.nextAttack = nextDue(d.nextAttack, interval, now)
 			else
 				local target = firstTarget(state)
@@ -1316,7 +1317,7 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 		if typeof(value) == "number" and state.team[value] and not state.paused then
 			-- Fire now if possible; otherwise remember the tap and fire as soon as
 			-- there is something to hit, so a quick second tap is never lost.
-			if state.restUntil or not useUltimate(player, state, value) then
+			if state.restUntil or not useUltimate(player, state, value, true) then
 				local dragon = state.team[value]
 				if dragon.hp > 0 and dragon.energy >= Config.ENERGY_MAX then
 					state.pendingUltimates = state.pendingUltimates or {};
