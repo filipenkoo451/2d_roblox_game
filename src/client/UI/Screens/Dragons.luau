@@ -167,8 +167,10 @@ local function build(ctx: Context.Context, content: Frame)
 		local all = state.levelAll
 		if levelAll and all then
 			local cheapest: number? = nil
+			local atMyLevel = false -- someone could go on if the player were a higher level
 			for _, uid in state.team do
 				local member = ctx.findDragon(uid)
+				atMyLevel = atMyLevel or member ~= nil and levelCap(member) == "Player"
 				if member and levelCap(member) == nil then
 					cheapest = math.min(cheapest or member.levelCost, member.levelCost)
 				end
@@ -180,8 +182,8 @@ local function build(ctx: Context.Context, content: Frame)
 				levelAllLabel.Text = "LEVEL UP ALL"
 				setAllCost(Format.short(cheapest))
 			else
-				levelAllLabel.Text = "YOUR SQUAD IS FULLY LEVELED"
-				setAllCost("WIN WAVES TO GO HIGHER")
+				levelAllLabel.Text = if atMyLevel then "YOUR SQUAD IS AT YOUR LEVEL" else "YOUR SQUAD IS FULLY LEVELED"
+				setAllCost(if atMyLevel then "WIN WAVES TO GO HIGHER" else "STARS RAISE THE LIMIT")
 			end
 			levelAll.setEnabled(all.levels > 0)
 			local step = state.tutorial
@@ -206,7 +208,7 @@ local function build(ctx: Context.Context, content: Frame)
 		roleText.Text = string.upper(dragon.role)
 		setStars(dragon.stars)
 		slotsText.Text = dragon.gearSlots .. " GEAR SLOT" .. (if dragon.gearSlots == 1 then "" else "S")
-		levelText.Text = "LEVEL " .. dragon.level .. "/" .. dragon.maxLevel
+		levelText.Text = "LEVEL " .. dragon.level .. "/" .. math.max(dragon.level, math.min(dragon.maxLevel, state.player.level))
 		stageText.Text = string.upper(dragon.stage or "")
 		nextText.Text = if dragon.stage then "FULLY GROWN" else ""
 		if dragon.stage then
