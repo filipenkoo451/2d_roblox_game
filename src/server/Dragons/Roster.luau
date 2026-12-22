@@ -49,6 +49,14 @@ function Roster.setAutoHatch(fn: (Player) -> boolean)
 	autoHatchFn = fn
 end
 
+-- CombatService tells whether a special fight (Secret Boss, Boss Rush) is running.
+local fightBusyFn: (Player) -> boolean = function(_)
+	return false
+end
+function Roster.setFightBusy(fn: (Player) -> boolean)
+	fightBusyFn = fn
+end
+
 -- Called after the starter changes, so the fight can restart with it (CombatService).
 local starterListeners: { (Player) -> () } = {}
 function Roster.onStarterChosen(fn: (Player) -> ())
@@ -235,6 +243,9 @@ function Roster.travel(player: Player, world: any): (boolean, string?)
 	end
 	if world < 1 or world > (data.worldsOpened or 1) then
 		return false, "Locked"
+	end
+	if fightBusyFn(player) then
+		return false, "Busy"
 	end
 	if world == (data.world or 1) then
 		return true, nil
