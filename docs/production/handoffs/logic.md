@@ -203,7 +203,8 @@ Requests (`CollectionRequest`):
 - **Safe claims:** each claim is recorded in the save before it pays, in the same server step, so double taps and rejoining can't pay twice. Gems go through `MonetizationService.addEarnedGems` (earned gems), eggs through `Roster.giveEgg`, and gold is minutes of 1x online gold at the best wave.
 - **Save:** `login = { lastDay, claims }` and `daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }`.
 - `State` adds `daily = { resetsAt, login = { canClaim, day, claimedToday, calendar }, quests = { { id, text, goal, progress, done, claimed, reward } }, allDone = { reward, claimed } }`.
-- **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` and `claimDailyBonus`. The GUI chat's field names can replace this shape.
+- **Weekly quests:** 3 a week from `Daily.WeeklyPool`, with the same kinds and bigger goals. Weeks start Monday 00:00 UTC. They are rolled per player and week, and counted from the same events. `ClaimWeeklyQuest { questId }` pays each once. `ClaimWeeklyBonus` pays `Daily.WeeklyAllDoneReward` (150 Gems, an Epic egg and a Secret Key) once all three are claimed. Save: `weekly = { week, quests, allClaimed }`. State: `daily.weekly = { resetsAt, quests, allDone }`, with the same shapes as the daily ones.
+- **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` `claimDailyBonus`, `claimWeeklyQuest(questId)` and `claimWeeklyBonus`. The GUI chat's field names can replace this shape.
 ## Skills, roles and enemy effects (`CombatService`, numbers in `CombatConfig`)
 
 - **Normal skills** (design doc 4.5): every dragon fires one on a cooldown, with a short banner. A dragon's own `special` in `Config/Dragons` wins, otherwise `CombatConfig.RoleSkills[role]` applies:

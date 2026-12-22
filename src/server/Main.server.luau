@@ -78,6 +78,14 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err, given = DailyService.claimAllDone(player)
 		return if ok then { ok = true, given = given } else { ok = false, error = err }
 	end,
+	ClaimWeeklyQuest = function(player, payload)
+		local ok, err, given = DailyService.claimWeeklyQuest(player, type(payload) == "table" and payload.questId)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
+	end,
+	ClaimWeeklyBonus = function(player)
+		local ok, err, given = DailyService.claimWeeklyBonus(player)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
+	end,
 	Travel = function(player, payload)
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
 		return if ok then { ok = true } else { ok = false, error = err }
