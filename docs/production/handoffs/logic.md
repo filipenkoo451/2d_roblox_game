@@ -46,11 +46,12 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 
 | Action | Payload | Gives back |
 |---|---|---|
-| `GetState` | none | `state` (below) |
+| `GetState` | none | `state` (below), or `Loading` until the save holds its starter (ask again) |
 | `ChooseStarter` | `{ dragonId = "Ember" \| "Frostnip" \| "Sproutwing" }` | ok, or `NotAllowed` |
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
+| `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
 
-**Starter.** A new player gets Ember at once, so the first fight can start. While `state.canChooseStarter` is true (world 1, best wave 3 or lower, no choice made yet), `ChooseStarter` turns that dragon into the chosen starter once. The starter screen should open when `canChooseStarter` is true.
+**Starter.** A new player gets Ember the moment their save loads, so the first fight can start. While `state.canChooseStarter` is true (world 1, best wave 3 or lower, no choice made yet), `ChooseStarter` turns that dragon into the chosen starter once, and the current wave restarts with it (`CombatEvent` `WaveRestart`). The starter screen should open when `canChooseStarter` is true.
 
 The squad changes take effect at the next wave.
 
@@ -77,7 +78,7 @@ The squad changes take effect at the next wave.
 }
 ```
 
-- **Nests.** 1 to start, plus 1 at wave 30, 1 at world 3, plus the pass bonus (4 at most). Eggs wait in order and go into the next free nest by themselves. They hatch when `readyAt` passes, also while the player is offline. Hatch times are `Dragons.Rarity[rarity].hatchSeconds`.
+- **Nests.** 1 to start, plus 1 at wave 30, 1 at world 3, plus the pass bonus (4 at most). Free players tap a waiting egg to put it in a free nest (`PlaceEgg`). With the Auto-Hatch pass (`passEffect autoHatch`), waiting eggs go in by themselves, oldest first. The instant tutorial Mythic always goes in by itself. They hatch when `readyAt` passes, also while the player is offline. Hatch times are `Dragons.Rarity[rarity].hatchSeconds`.
 - **Duplicates.** A duplicate adds a star, up to 5. After that it turns into Essence.
 - **Eggs** are stored up to 40. Past that, drops are skipped.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
@@ -93,7 +94,8 @@ This controller turns every `State` push into `Hud.patch` parts with the shapes 
 
 It also fills these actions:
 - `Hud.actions.toggleTeam(uid)` adds a dragon to the squad, or takes one out (the squad keeps at least 1).
-- `Hud.actions.chooseStarter(dragonId)` is the starter screen's button. It's an extra key, not yet in `Types.Actions`.
+- `Hud.actions.chooseStarter(dragonId)` is the starter screen's button. The patch also has `needsStarter` (true while the pick is open).
+- `Hud.actions.placeEgg(eggUid)` puts a waiting egg into a free nest.
 
 Hatches open `Hud.app().showHatch(...)`. The battle view's skill banner calls `Hud.app().showSkill(name, by, target, color, art, element)` with the real dragon, so `Hud.showSkillBanner(index)` and `CombatConfig.Team` are no longer needed for it.
 
@@ -123,7 +125,6 @@ Client to server: `Ready`, `SetSpeed(n)`, `SetAuto(bool)`, `SetPaused(bool)`, `U
 
 - **GUI:**
   - `LiveState.squad` still builds prototype cards from `CombatConfig.Team` (the 3 starters) until the first `State` push arrives. It can go once the controller above is in.
-  - Show a "Welcome back" popup for `OfflineEarnings`. Today it's a toast.
   - Add the starter-pick screen (`canChooseStarter`).
 - **Enemies:** mob and boss art can go in `SpriteSheets` under the `sprite` name (for example `mob_dewblob`). The battle view uses it as soon as it's there. Until then it draws placeholders by role.
 - **Testing:** the combat specs need a full squad in `begin()`. A new player has only the starter. Logic posted the exact change to the coordinator.

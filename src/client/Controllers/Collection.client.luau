@@ -124,6 +124,7 @@ local function apply(state)
 		teamSize = CombatConfig.SQUAD_SIZE,
 		eggs = eggs,
 		nests = nests,
+		needsStarter = state.canChooseStarter == true,
 	})
 end
 
@@ -153,6 +154,14 @@ Hud.actions.toggleTeam = function(uid: string)
 	end
 end
 
+-- Free players tap a waiting egg to put it into a nest (Auto-Hatch does it by itself).
+Hud.actions.placeEgg = function(eggUid: string)
+	local result = ask("PlaceEgg", { eggUid = eggUid })
+	if not result.ok then
+		Hud.showToast(if result.error == "NoFreeNest" then "All nests are busy" else "That egg can't go in a nest")
+	end
+end
+
 -- The starter-pick screen (GUI) calls this with "Ember", "Frostnip" or "Sproutwing".
 Hud.actions.chooseStarter = function(dragonId: string)
 	local result = ask("ChooseStarter", { dragonId = dragonId })
@@ -174,7 +183,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			rarity = data.rarity,
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
-		}, data.rarity)
+		})
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end
@@ -187,7 +196,19 @@ player:GetAttributeChangedSignal("Level"):Connect(function()
 	end
 end)
 
-local first = ask("GetState")
-if first.ok and first.state then
-	apply(first.state)
-end
+-- The first state; the save may still be loading, so ask again until it's there.
+task.spawn(function()
+	for _ = 1, 60 do
+		if latest then
+			return -- a State push already arrived
+		end
+		local first = ask("GetState")
+		if first.ok and first.state then
+			if not latest then
+				apply(first.state)
+			end
+			return
+		end
+		task.wait(1)
+	end
+end)

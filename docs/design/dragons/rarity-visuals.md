@@ -33,3 +33,13 @@ Use the base template from `/mnt/project-files/tools/sprites/README.md`, then ad
 - **Secret:** "one-of-a-kind celestial dragon, <starfield / prism / golden statue> body, halo, extremely detailed, about 170 pixels tall".
 
 Never draw the aura or particles into the sprite: keep them as separate layers so the game can animate them.
+
+## How the detail step is made (2026-12-22)
+
+Gemini draws on an art grid of about 10.25 px in a 1024 px image, with real detail down to half that (5.125 px).
+
+- Common to Rare: read at 10.25 px per pixel, so about 80 to 95 px tall cubs.
+- Epic: read at 7 px per pixel, so about 120 px wide in the 128 frame, with visibly finer detail than the cubs.
+- Legendary, Mythic, Secret: read at 5.125 px per pixel, so about 180 px in the 192 frame, twice the cubs' size and detail.
+
+Secret auras are white so the game can tint them through the rainbow with `ImageColor3`.

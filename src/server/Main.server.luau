@@ -24,7 +24,15 @@ local lastCall: { [Player]: number } = {}
 local actions: { [string]: (Player, any) -> any } = {
 	GetState = function(player)
 		local state = Roster.snapshot(player)
-		return if state then { ok = true, state = state } else { ok = false, error = "Loading" }
+		-- Until the save has loaded and holds its starter, the client asks again.
+		if not state or next(state.dragons) == nil then
+			return { ok = false, error = "Loading" }
+		end
+		return { ok = true, state = state }
+	end,
+	PlaceEgg = function(player, payload)
+		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
+		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	ChooseStarter = function(player, payload)
 		local ok = Roster.chooseStarter(player, type(payload) == "table" and payload.dragonId)
@@ -94,5 +102,8 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 	})
 	Roster.setExtraNests(function(player)
 		return MonetizationService.passEffect(player, "extraNests", 0)
+	end)
+	Roster.setAutoHatch(function(player)
+		return MonetizationService.passEffect(player, "autoHatch", false) == true
 	end)
 end
