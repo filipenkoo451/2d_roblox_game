@@ -590,6 +590,19 @@ combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	end
 end)
 
+-- Friends boost: +10% damage per friend in the server (the server sets FriendBoost).
+local function patchFriends()
+	local boost = player:GetAttribute("FriendBoost")
+	Hud.patch({
+		social = {
+			online = #game:GetService("Players"):GetPlayers(),
+			friendsBoost = if type(boost) == "number" then boost else 0,
+		},
+	})
+end
+player:GetAttributeChangedSignal("FriendBoost"):Connect(patchFriends)
+task.defer(patchFriends)
+
 -- Levels change dragon stats on the cards.
 player:GetAttributeChangedSignal("Level"):Connect(function()
 	if latest then

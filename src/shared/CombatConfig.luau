@@ -226,6 +226,9 @@ function CombatConfig.xpToNext(level: number): number
 	return CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
 end
 
+-- Friends boost (design doc 14): +10% damage per Roblox friend in the server, max +30%.
+CombatConfig.FriendsBoost = { perFriend = 0.1, max = 0.3 }
+
 function CombatConfig.levelCap(worldsOpened: number): number
 	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
 end
