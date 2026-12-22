@@ -246,17 +246,11 @@ function Roster.eggPool(world: number, rarity: string): ({ string }, string)
 end
 
 -- Rarity -> dragon ids for a summon banner (all worlds' egg pools).
+-- (World 1's pools for now; every rarity has a dragon there, Secret included.)
 function Roster.getPool(_bannerId: string): { [string]: { string } }
 	local pools = {}
 	for _, rarity in Dragons.RarityOrder do
-		local ids = {}
-		for id, dragon in Dragons.List do
-			if dragon.world >= 1 and dragon.rarity == rarity then
-				table.insert(ids, id)
-			end
-		end
-		table.sort(ids)
-		pools[rarity] = ids
+		pools[rarity] = Dragons.pool(1, rarity :: any)
 	end
 	return pools
 end

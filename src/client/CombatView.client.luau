@@ -200,13 +200,12 @@ local function updateCard(i: number, hp: number?, maxHp: number?, energy: number
 	end
 end
 
--- Skill banner: the HUD's newer `showSkill` takes the details; older HUDs take a slot.
-local function showSkillBanner(info: { name: string, by: string, target: string, color: Color3, slot: number? })
-	if Hud.showSkill then
-		Hud.showSkill(info)
-	elseif info.slot then
-		pcall(Hud.showSkillBanner, info.slot)
-	else
+-- Skill banner with the real dragon (or boss) details.
+local function showSkillBanner(info: { name: string, by: string, target: string, color: Color3, art: string?, element: string? })
+	local ok = pcall(function()
+		Hud.app().showSkill(info.name, info.by, string.upper(info.target), info.color, info.art, info.element)
+	end)
+	if not ok then
 		Hud.showWaveText(info.name, info.color)
 	end
 end
@@ -428,7 +427,8 @@ function handlers.Ultimate(data)
 		by = if def then def.displayName else "",
 		target = data.target,
 		color = color,
-		slot = data.dragon,
+		art = if member then member.id else nil,
+		element = if def then def.element else nil,
 	})
 	screenFlash(color)
 	shake(if data.target == "Single" then 8 else 14, 0.5)
@@ -553,15 +553,13 @@ end)
 
 -- Collection news (the GUI's screens read the full state themselves).
 collectionEvent.OnClientEvent:Connect(function(kind: string, data)
+	-- (Hatches get the full reveal from Controllers/Collection.)
 	if kind == "EggDropped" then
 		Hud.showToast(string.upper(data.rarity) .. " egg found!")
-	elseif kind == "EggHatched" then
+	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]
 		local name = if def then def.displayName else data.dragonId
-		local text = if data.outcome == "new" then name .. " hatched!"
-			elseif data.outcome == "star" then name .. " gained a star!"
-			else name .. " became Dragon Essence"
-		Hud.showToast(text)
+		Hud.showToast(if data.outcome == "star" then name .. " gained a star!" else name .. " became Dragon Essence")
 	end
 end)
 

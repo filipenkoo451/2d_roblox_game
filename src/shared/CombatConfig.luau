@@ -57,7 +57,7 @@ local Curve = {
 	WORLD_HOURS = { 5, 5, 15, 45, 70, 70, 70, 105 },
 	IN_WORLD_GROWTH = 1.06,
 	OTHER_POWER_AT_END = 1,
-	KILLS_PER_HOUR = 1650,
+	KILLS_PER_HOUR = 2300, -- with the replay-after-a-loss rule (progression.md, 'With real dragons')
 	HEAD_START = 0,
 }
 CombatConfig.Curve = Curve

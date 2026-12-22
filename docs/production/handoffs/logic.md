@@ -83,6 +83,20 @@ The squad changes take effect at the next wave.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
 - **Egg skips** go through monetization (`QuoteHatchSkip` / `SkipHatch`). `egg uid` is the same id.
 
+### What reaches the HUD (`src/client/Controllers/Collection.client.luau`)
+
+This controller turns every `State` push into `Hud.patch` parts with the shapes in `src/client/UI/Types.luau`:
+
+- `dragons`: every owned dragon as `Types.Dragon`. `art` is the dragon id. Level, HP and power come from the player level and stars. `levelCost = 0` until dragons level with Gold.
+- `team`: the squad uids, front to back. `teamSize = 4`.
+- `eggs`: eggs waiting for a nest. `nests`: 4 entries, either locked (`unlockText`), empty, or holding an egg. `readyAt` is already converted to `workspace:GetServerTimeNow()` time.
+
+It also fills these actions:
+- `Hud.actions.toggleTeam(uid)` adds a dragon to the squad, or takes one out (the squad keeps at least 1).
+- `Hud.actions.chooseStarter(dragonId)` is the starter screen's button. It's an extra key, not yet in `Types.Actions`.
+
+Hatches open `Hud.app().showHatch(...)`. The battle view's skill banner calls `Hud.app().showSkill(name, by, target, color, art, element)` with the real dragon, so `Hud.showSkillBanner(index)` and `CombatConfig.Team` are no longer needed for it.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
@@ -108,8 +122,7 @@ Client to server: `Ready`, `SetSpeed(n)`, `SetAuto(bool)`, `SetPaused(bool)`, `U
 ## Requests to other areas
 
 - **GUI:**
-  - Build the dragon cards from the squad (`WaveStart.team` or `State.team`), not from `CombatConfig.Team`, which now only lists the 3 starters.
-  - Please add `Hud.showSkill({ name, by, target, color })` for the skill banner. The battle view calls it when it exists, and falls back to `showSkillBanner(slot)` when it doesn't.
+  - `LiveState.squad` still builds prototype cards from `CombatConfig.Team` (the 3 starters) until the first `State` push arrives. It can go once the controller above is in.
   - Show a "Welcome back" popup for `OfflineEarnings`. Today it's a toast.
   - Add the starter-pick screen (`canChooseStarter`).
 - **Enemies:** mob and boss art can go in `SpriteSheets` under the `sprite` name (for example `mob_dewblob`). The battle view uses it as soon as it's there. Until then it draws placeholders by role.
