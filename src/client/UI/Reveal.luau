@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
+local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
@@ -17,6 +18,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 local AWAY_SECONDS = 8
 local MAX_ROWS = 4 -- rewards in one column
 local BURST_FROM = 4 -- Epic: stars fly out
+local CAVE_FROM = 5 -- Legendary: the hatching cave appears behind the dragon
 local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
 
@@ -42,7 +44,7 @@ local function backdrop(kit: Kit.Kit, gui: ScreenGui): (TextButton, (onClose: ((
 		ZIndex = 10,
 	}, gui)
 	return layer, function(onClose)
-		local hint = kit:text(layer, "TAP TO CONTINUE", 0, 0, 200, 10, { align = "center", color = C.muted }, {
+		local hint = kit:text(layer, "TAP TO CONTINUE", 0, 0, 200, 10, { align = "center", color = C.white, outline = true }, {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = kit:at(0.5, 0, 1, -12),
 		})
@@ -53,6 +55,14 @@ local function backdrop(kit: Kit.Kit, gui: ScreenGui): (TextButton, (onClose: ((
 				onClose()
 			end
 		end)
+	end
+end
+
+-- A full-screen picture behind the scene, a little larger so a shaking screen shows no edge.
+-- Without an uploaded picture the plain dark layer stays.
+local function scenery(kit: Kit.Kit, layer: Instance, image: string, tint: Color3?)
+	if image ~= "" then
+		kit:picture(layer, image, tint, { AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, kit:px(20), 1, kit:px(12)) })
 	end
 end
 
@@ -115,6 +125,9 @@ end
 -- `isGift` tells whether the egg was a present, so its dragon isn't announced as a lucky find.
 function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?, isGift: (() -> boolean)?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
+	if eggIcon == "orb" then
+		scenery(kit, layer, Arenas.Backdrops.Altar)
+	end
 	local size = if eggIcon then 96 else 128
 	local egg = kit:image(layer, eggIcon or "egg_common", 0, 0, size, size, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
 
@@ -159,6 +172,9 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		local lift = (size - 128) / 2
 		local rank = rankOf(prize.rarity)
 		local grand = rank >= GRAND_FROM
+		if rank >= CAVE_FROM and not eggIcon then
+			scenery(kit, layer, Arenas.Backdrops.RareHatch, colorOf(prize.rarity):Lerp(C.white, 0.4))
+		end
 		if grand then
 			sunburst(kit, layer, -10 - lift, prize.rarity, 5, -14).ImageTransparency = 0.5
 		end
@@ -199,6 +215,7 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 		return Reveal.hatch(kit, gui, prizes[1], "orb")
 	end
 	local layer, allowClose = backdrop(kit, gui)
+	scenery(kit, layer, Arenas.Backdrops.Altar)
 	local best = 1
 	for _, prize in prizes do
 		best = math.max(best, table.find(Theme.RarityOrder, prize.rarity) or 1)
