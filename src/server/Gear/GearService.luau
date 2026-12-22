@@ -238,7 +238,7 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	item.gotAt = os.time()
 	local uid = DataService.newUid()
 	data.gear[uid] = item
-	notify(player, "GearDropped", { uid = uid, slot = item.slot, rarity = rarity, source = source })
+	notify(player, "GearDropped", { uid = uid, slot = item.slot, rarity = rarity, source = source, gift = source == "Tutorial" or nil })
 	return uid
 end
 
@@ -298,6 +298,11 @@ local function wearer(data, gearUid: string): (string?, string?)
 	return nil, nil
 end
 
+local equippedListeners: { (Player) -> () } = {}
+function GearService.onEquipped(fn: (Player) -> ())
+	table.insert(equippedListeners, fn)
+end
+
 function GearService.equip(player: Player, dragonUid: any, gearUid: any): (boolean, string?)
 	local data = DataService.getData(player)
 	if not data or type(dragonUid) ~= "string" or type(gearUid) ~= "string" then
@@ -316,6 +321,9 @@ function GearService.equip(player: Player, dragonUid: any, gearUid: any): (boole
 	end
 	dragon.gear = dragon.gear or {}
 	dragon.gear[item.slot] = gearUid -- whatever was there goes back to the bag
+	for _, fn in equippedListeners do
+		task.spawn(fn, player)
+	end
 	push(player)
 	return true, nil
 end

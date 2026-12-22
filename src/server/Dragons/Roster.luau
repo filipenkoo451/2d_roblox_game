@@ -50,6 +50,16 @@ function Roster.setAutoHatch(fn: (Player) -> boolean)
 	autoHatchFn = fn
 end
 
+-- Other systems hook in here without requiring each other (Tutorial needs Roster).
+local hatchedListeners: { (Player, any) -> () } = {}
+function Roster.onHatched(fn: (Player, any) -> ())
+	table.insert(hatchedListeners, fn)
+end
+local snapshotParts: { [string]: (Player, any) -> any } = {}
+function Roster.addSnapshotPart(name: string, fn: (Player, any) -> any)
+	snapshotParts[name] = fn
+end
+
 -- CombatService tells whether a special fight (Secret Boss, Boss Rush) is running.
 local fightBusyFn: (Player) -> boolean = function(_)
 	return false
@@ -185,6 +195,7 @@ function Roster.snapshot(player: Player): any
 		gearEssence = data.counters.gearEssence or 0,
 		pets = PetService.snapshot(data),
 		daily = DailyService.snapshot(player, data),
+		tutorial = if snapshotParts.tutorial then snapshotParts.tutorial(player, data) else nil,
 		rush = Roster.rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
@@ -197,6 +208,10 @@ function Roster.snapshot(player: Player): any
 		wave = data.wave,
 		bestByWorld = table.clone(data.bestByWorld or {}),
 	}
+end
+
+function Roster.notify(player: Player, kind: string, payload: any)
+	deps.notify(player, kind, payload)
 end
 
 function Roster.push(player: Player)
@@ -454,7 +469,9 @@ function Roster.giveEgg(player: Player, rarity: string, world: number, source: s
 		instant = instant or nil,
 	}
 	fillNests(player, data)
-	deps.notify(player, "EggDropped", { uid = uid, rarity = data.eggs[uid].rarity, source = source })
+	-- Free eggs with a fixed result are shown as gifts, never as luck.
+	local isGift = source == "Tutorial" or source == "Fragments" or source == "DailyLogin" or source == "DailyQuest"
+	deps.notify(player, "EggDropped", { uid = uid, rarity = data.eggs[uid].rarity, source = source, gift = isGift or nil })
 	Roster.push(player)
 	return uid
 end
@@ -472,6 +489,9 @@ local function hatch(player: Player, data, eggUid: string)
 	end
 	local uid, outcome = addDragon(data, egg.dragonId)
 	DailyService.progress(player, "hatch", 1)
+	for _, fn in hatchedListeners do
+		task.spawn(fn, player, egg)
+	end
 	deps.notify(player, "EggHatched", {
 		eggUid = eggUid,
 		dragonUid = uid,
@@ -616,24 +636,7 @@ function Roster.rollKillDrops(player: Player, world: number, bossTier: string?):
 	return drops
 end
 
--- Story eggs from the first 10 minutes (design doc section 3). Once per save.
-function Roster.tutorialReward(player: Player, world: number, clearedWave: number)
-	local data = deps.getData(player)
-	if not data or world ~= 1 then
-		return
-	end
-	local flags = data.counters
-	if clearedWave == Roster.TUTORIAL_EGG_WAVE and not flags.tutorialEgg5 then
-		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
-			flags.tutorialEgg5 = true -- only once it is really stored
-		end
-	elseif clearedWave == 15 and not flags.tutorialMythic then
-		local mythic = Roster.eggPool(1, "Mythic")[1]
-		if Roster.giveEgg(player, "Mythic", 1, "Tutorial", mythic, true) then
-			flags.tutorialMythic = true
-		end
-	end
-end
+-- (The first-ten-minutes gifts live in Tutorial/TutorialService.)
 
 -- A fresh save gets its starter the moment it loads, so the first GetState and
 -- State push already hold it (BUG-020).
