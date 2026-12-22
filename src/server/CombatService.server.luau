@@ -65,11 +65,13 @@ end
 
 local function teamSnapshot(state)
 	local snapshot = {}
-	local stage = Config.evolutionOf(state.data.level)
 	for i, d in state.team do
+		local level = Roster.levelOf(state.data, d.uid)
+		local stage = Config.evolutionOf(level) -- each dragon grows on its own level
 		snapshot[i] = {
 			uid = d.uid,
 			id = d.id,
+			level = level,
 			stage = stage.name, -- evolution stage (design doc 4.4)
 			size = stage.size, -- sprite scale for that stage
 			hp = d.hp,
@@ -115,7 +117,7 @@ local MAX_DEFENSE = 0.6
 -- A dragon's fighting numbers: level, stars and equipped gear (design doc 4 and 5).
 local function memberStats(data, uid: string, id: string)
 	local dragon = data.dragons[uid]
-	local stats = Config.dragonStats(id, data.level, dragon and dragon.stars or 0)
+	local stats = Config.dragonStats(id, Roster.levelOf(data, uid), dragon and dragon.stars or 0)
 	local gear = GearService.totalsFor(data, uid)
 	local pets = PetService.buffs(data) -- squad-wide multipliers
 	return {
@@ -311,7 +313,6 @@ local function addXp(player: Player, state, amount: number)
 		return
 	end
 	data.xp += amount
-	local levelBefore = data.level
 	local leveled = false
 	while data.level < cap and data.xp >= Config.xpToNext(data.level) do
 		data.xp -= Config.xpToNext(data.level)
@@ -322,21 +323,39 @@ local function addXp(player: Player, state, amount: number)
 		data.xp = 0
 	end
 	if leveled then
-		for _, d in state.team do
-			local stats = memberStats(data, d.uid, d.id)
-			if d.hp > 0 then
-				d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
-			end
-			applyStats(d, stats)
-		end
+		-- The player level only raises the cap; dragons get stronger with Gold.
 		remote:FireClient(player, "LevelUp", { level = data.level, team = teamSnapshot(state) })
-		local before = Config.evolutionOf(levelBefore)
-		local after = Config.evolutionOf(data.level)
+		task.defer(Roster.push, player) -- the cap and level costs on the dragon cards
+	end
+end
+
+-- A dragon bought a level with Gold: refresh its stats mid-fight, tell the client,
+-- and end the after-a-loss farming (the squad is stronger now).
+local function onDragonsLevelled(player: Player, changes)
+	local state = states[player]
+	if not state then
+		return
+	end
+	local data = state.data
+	for _, d in state.team or {} do
+		local stats = memberStats(data, d.uid, d.id)
+		if d.hp > 0 then
+			d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
+		end
+		applyStats(d, stats)
+	end
+	state.farmUntilLevel = nil
+	publishStats(player, state)
+	remote:FireClient(player, "DragonLevel", { changes = changes, team = teamSnapshot(state) })
+	for _, change in changes do
+		local before = Config.evolutionOf(change.from)
+		local after = Config.evolutionOf(change.to)
 		if after.name ~= before.name then
-			remote:FireClient(player, "Evolved", { stage = after.name, size = after.size, level = data.level })
+			remote:FireClient(player, "Evolved", { uid = change.uid, stage = after.name, size = after.size, level = change.to })
 		end
 	end
 end
+Roster.onLevelled(onDragonsLevelled)
 
 local function checkKill(player: Player, state, enemy)
 	if enemy.hp > 0 or enemy.dead then

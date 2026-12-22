@@ -119,7 +119,7 @@ local function addDragon(data, dragonId: string): (string, string)
 		return uid, "essence"
 	end
 	uid = deps.newUid()
-	data.dragons[uid] = { id = dragonId, rarity = Dragons.List[dragonId].rarity, stars = 0, gear = {}, gotAt = deps.now() }
+	data.dragons[uid] = { id = dragonId, rarity = Dragons.List[dragonId].rarity, stars = 0, level = 1, gear = {}, gotAt = deps.now() }
 	if #data.team < CombatConfig.SQUAD_SIZE then
 		table.insert(data.team, uid)
 	end
@@ -131,6 +131,12 @@ function Roster.ensureStarter(data)
 	if next(data.dragons) == nil then
 		local uid = addDragon(data, Roster.STARTER)
 		data.counters.starterUid = uid
+	end
+	-- Saves from before Gold levels: every dragon starts at the player level.
+	for _, dragon in data.dragons do
+		if type(dragon.level) ~= "number" then
+			dragon.level = math.max(1, data.level or 1)
+		end
 	end
 	-- Drop squad entries that no longer exist (bad data never breaks the fight).
 	local clean = {}
@@ -148,16 +154,132 @@ function Roster.ensureStarter(data)
 	data.team = clean
 end
 
--- The squad, front to back: { uid, id, stars }.
-function Roster.squad(data): { { uid: string, id: string, stars: number } }
+-- A dragon's own level (design doc 4.4). The player level caps it.
+function Roster.levelOf(data, uid: string): number
+	local dragon = data.dragons[uid]
+	local own = if dragon and type(dragon.level) == "number" then dragon.level else (data.level or 1)
+	return math.clamp(own, 1, math.max(1, data.level or 1))
+end
+
+-- How far a dragon may level now: its star cap and the player level, whichever is lower.
+function Roster.levelCapOf(data, uid: string): number
+	local dragon = data.dragons[uid]
+	local starCap = CombatConfig.dragonMaxLevel(if dragon then dragon.stars else 0)
+	return math.min(starCap, math.max(1, data.level or 1))
+end
+
+-- The squad, front to back: { uid, id, stars, level }.
+function Roster.squad(data): { { uid: string, id: string, stars: number, level: number } }
 	local list = {}
 	for _, uid in data.team do
 		local dragon = data.dragons[uid]
 		if dragon then
-			table.insert(list, { uid = uid, id = dragon.id, stars = dragon.stars })
+			table.insert(list, { uid = uid, id = dragon.id, stars = dragon.stars, level = Roster.levelOf(data, uid) })
 		end
 	end
 	return list
+end
+
+-- CombatService refreshes the fight when a dragon levels: fn(player, { { uid, from, to } }).
+local levelledListeners: { (Player, any) -> () } = {}
+function Roster.onLevelled(fn: (Player, any) -> ())
+	table.insert(levelledListeners, fn)
+end
+
+local function levelledNow(player: Player, changes)
+	for _, fn in levelledListeners do
+		task.spawn(fn, player, changes)
+	end
+	Roster.push(player)
+end
+
+-- One level for one dragon, paid in Gold. Never past its star cap or the player level.
+function Roster.levelDragon(player: Player, uid: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(uid) ~= "string" or not data.dragons[uid] then
+		return false, "NotOwned"
+	end
+	local level = Roster.levelOf(data, uid)
+	if level >= CombatConfig.dragonMaxLevel(data.dragons[uid].stars) then
+		return false, "NeedsStars"
+	end
+	if level >= (data.level or 1) then
+		return false, "AtPlayerLevel"
+	end
+	local cost = CombatConfig.dragonLevelCost(level)
+	if (data.gold or 0) < cost then
+		return false, "NotEnoughGold"
+	end
+	data.gold -= cost
+	data.dragons[uid].level = level + 1
+	levelledNow(player, { { uid = uid, from = level, to = level + 1 } })
+	return true, nil
+end
+
+-- "Level up all" for the squad only: the cheapest level next (the lowest dragon), until
+-- the Gold runs out or every squad dragon is at its cap. Pure: returns the new levels
+-- by uid, how many levels and how much Gold, and why it stopped.
+local function planLevelAll(data): ({ [string]: number }, number, number, string)
+	local levels, caps = {}, {}
+	for _, uid in data.team do
+		if data.dragons[uid] then
+			levels[uid] = Roster.levelOf(data, uid)
+			caps[uid] = Roster.levelCapOf(data, uid)
+		end
+	end
+	local gold = data.gold or 0
+	local count, spent = 0, 0
+	local reason = "AtPlayerLevel"
+	while count < 10000 do
+		local pick, pickLevel = nil, math.huge
+		for _, uid in data.team do
+			local level = levels[uid]
+			if level and level < caps[uid] and level < pickLevel then
+				pick, pickLevel = uid, level
+			end
+		end
+		if not pick then
+			break
+		end
+		local cost = CombatConfig.dragonLevelCost(pickLevel)
+		if spent + cost > gold then
+			reason = "NotEnoughGold"
+			break
+		end
+		spent += cost
+		levels[pick] = pickLevel + 1
+		count += 1
+	end
+	return levels, count, spent, reason
+end
+
+-- For the button: { levels, gold } one tap would buy now, or nil to hide it.
+function Roster.levelAllPreview(data): any
+	local _, count, spent = planLevelAll(data)
+	return if count > 0 then { levels = count, gold = spent } else nil
+end
+
+-- Returns how many levels were bought, or 0 and why not.
+function Roster.levelAll(player: Player): (number, string?)
+	local data = deps.getData(player)
+	if not data then
+		return 0, "NotLoaded"
+	end
+	local levels, count, spent, reason = planLevelAll(data)
+	if count == 0 then
+		return 0, reason
+	end
+	data.gold -= spent
+	local changes = {}
+	for uid, to in levels do
+		local from = Roster.levelOf(data, uid)
+		if to ~= from then
+			data.dragons[uid].level = to
+			table.insert(changes, { uid = uid, from = from, to = to })
+		end
+	end
+	levelledNow(player, changes)
+	return count, nil
 end
 
 -- What the client may see. Egg contents stay secret until they hatch.
@@ -186,6 +308,10 @@ function Roster.snapshot(player: Player): any
 			id = dragon.id,
 			rarity = dragon.rarity,
 			stars = dragon.stars,
+			level = Roster.levelOf(data, uid), -- its own level, capped by the player level
+			levelCost = CombatConfig.dragonLevelCost(Roster.levelOf(data, uid)), -- Gold for the next level
+			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars), -- the cap from stars (the player level caps it too)
+			stage = CombatConfig.evolutionOf(Roster.levelOf(data, uid)).name,
 			gear = table.clone(dragon.gear),
 			setBonuses = GearService.setBonusesFor(data, uid), -- { { set, pieces, stats, text } }
 		}
@@ -194,6 +320,8 @@ function Roster.snapshot(player: Player): any
 		now = now,
 		dragons = dragons,
 		team = table.clone(data.team),
+		levelCap = data.level or 1, -- dragons level up to the player level
+		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad, or nil
 		eggs = eggs,
 		nests = nests,
 		essence = data.counters.essence or 0,
