@@ -440,6 +440,31 @@ test("service: free summon once per day, and bad requests are refused", function
 	eq(#w.dragons, 1)
 end)
 
+test("service: a closed altar refuses every summon and charges nothing", function()
+	local w = world()
+	w.deps.canSummon = function(p) return w.saves[p].altarOpen == true end
+	w.boot()
+	w.service.addEarnedGems(w.player, 900, "Quest")
+	for _, payload in {
+		{ bannerId = "Standard", count = 1 },
+		{ bannerId = "Standard", count = 10 },
+		{ bannerId = "Standard", count = 1, free = true },
+	} do
+		eq(w.ask("Summon", payload).error, "AltarClosed")
+	end
+	eq(w.data().earnedGems, 900)
+	eq(w.ask("GetState").freeSummons, Summons.FREE_PER_DAY)
+	eq(#w.dragons, 0)
+
+	-- The boss is beaten: the same requests work, and the free summon is still there.
+	w.saves[w.player].altarOpen = true
+	eq(w.ask("Summon", { bannerId = "Standard", count = 1, free = true }).ok, true)
+	eq(w.data().earnedGems, 900)
+	eq(w.ask("Summon", { bannerId = "Standard", count = 10 }).ok, true)
+	eq(w.data().earnedGems, 900 - Summons.COST_TEN)
+	eq(#w.dragons, 11)
+end)
+
 test("service: no Gems are lost when giving the dragons fails", function()
 	local w = world()
 	w.boot()
