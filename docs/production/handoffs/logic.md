@@ -99,6 +99,30 @@ It also fills these actions:
 
 Hatches open `Hud.app().showHatch(...)`. The battle view's skill banner calls `Hud.app().showSkill(name, by, target, color, art, element)` with the real dragon, so `Hud.showSkillBanner(index)` and `CombatConfig.Team` are no longer needed for it.
 
+## Gear (`src/server/Gear/GearService.luau`, numbers in `src/shared/Config/Gear.luau`)
+
+`Config/Gear.luau` is a first version written by Logic so gear can run. The Dragon design area owns it from now on: retune freely, keep the shape.
+
+- **Slots.** A dragon uses the first N slots of `Gear.SlotOrder` (Saddle, Armor, Helm, Claws, Tail, Wings, Charm), where N is `Dragons.Rarity[rarity].gearSlots`.
+- **Stats** are percentages: Health, Power, Defense (cut from hits, max 60%), AttackSpeed, CritChance, CritDamage, Energy (gain), GoldFind and GearFind (summed over the squad). Main stats come from the slot x the rarity multiplier x (1 + 8% per level). Bonuses roll at drop and grow 25% at +5, +10 and +15.
+- **Attunement:** gear rarer than its dragon works at 60%, and gear of the same rarity gets +10%.
+- **Drops:** `Waves.GEAR_CHANCE` per mob kill (raised by gear find), and bosses use `Waves.BossDrops` (`gear`, `gearMin`, `mythicGearChance`). `EnemyDied.drops` lists `{ kind = "gear", rarity }`. The bag holds 150 pieces.
+- **Upgrade** costs Gold and Gear Essence, up to +15. **Salvage** gives Gear Essence. **Fuse** turns 3 pieces of the same slot and rarity into 1 of the next rarity, same slot.
+
+Requests (`CollectionRequest`):
+
+| Action | Payload | Errors |
+|---|---|---|
+| `EquipGear` | `{ dragonUid, gearUid }` | `SlotLocked`, `NotOwned` |
+| `UnequipGear` | `{ gearUid }` | `NotWorn` |
+| `UpgradeGear` | `{ gearUid }` | `NotEnoughGold`, `NotEnoughEssence`, `MaxLevel` |
+| `SalvageGear` | `{ gearUid }` | `NotOwned` |
+| `FuseGear` | `{ gearUids = { a, b, c } }` | `Mismatch`, `MaxRarity`, `Full` |
+
+`State` adds `gear = { [uid] = { slot, rarity, level, maxLevel, charm?, main = { [stat] = value }, bonuses = { { stat, value } }, stats, wornBy, upgradeGold, upgradeEssence, salvage } }` and `gearEssence`. Pushes: `GearDropped { uid, slot, rarity, source }`.
+
+`Controllers/Collection` patches `gear` as `Types.Gear`: `stat` and `bonuses` are ready text, like "+12% HEALTH". `player.essence` is the Gear Essence. It also fills `equipGear`, `unequipGear`, `upgradeGear` and `salvageGear`. Fusing has no button yet. Gear abilities (Epic passives, Legendary attacks) are the next step.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

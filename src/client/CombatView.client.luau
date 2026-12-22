@@ -470,6 +470,8 @@ function handlers.EnemyDied(data)
 		for _, drop in data.drops or {} do
 			if drop.kind == "egg" then
 				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
+			elseif drop.kind == "gear" then
+				popText(string.upper(drop.rarity) .. " GEAR!", GOLD, enemyTop(view) - UDim2.fromScale(0, 0.14), 1.2)
 			end
 		end
 		TweenService:Create(view.frame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {

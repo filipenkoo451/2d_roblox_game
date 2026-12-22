@@ -77,16 +77,16 @@ function GearService.roll(rarity: string, slot: string?, random: (() -> number)?
 	return item
 end
 
--- A piece's own stats at its level, before attunement.
-function GearService.itemStats(item): { [string]: number }
+-- A piece's main stats and bonuses at its level, before attunement.
+function GearService.itemParts(item): ({ [string]: number }, { { stat: string, value: number } })
 	local info = Gear.Rarity[item.rarity] or Gear.Rarity.Common
 	local level = item.level or 0
-	local out = {}
+	local mainOut = {}
 	local main = if item.slot == "Charm" and item.charm
 		then { [item.charm] = (Gear.CharmStats :: any)[item.charm] }
 		else (Gear.Slots :: any)[item.slot] and (Gear.Slots :: any)[item.slot].main or {}
 	for stat, value in main do
-		out[stat] = (out[stat] or 0) + value * info.main * (1 + Gear.MAIN_PER_LEVEL * level)
+		mainOut[stat] = value * info.main * (1 + Gear.MAIN_PER_LEVEL * level)
 	end
 	local steps = 0
 	for _, at in Gear.BONUS_STEP_LEVELS do
@@ -94,8 +94,19 @@ function GearService.itemStats(item): { [string]: number }
 			steps += 1
 		end
 	end
+	local bonusOut = {}
 	for _, bonus in item.bonuses or {} do
-		out[bonus.stat] = (out[bonus.stat] or 0) + bonus.value * (1 + Gear.BONUS_STEP * steps)
+		table.insert(bonusOut, { stat = bonus.stat, value = bonus.value * (1 + Gear.BONUS_STEP * steps) })
+	end
+	return mainOut, bonusOut
+end
+
+-- A piece's own stats at its level, before attunement.
+function GearService.itemStats(item): { [string]: number }
+	local main, bonuses = GearService.itemParts(item)
+	local out = table.clone(main)
+	for _, bonus in bonuses do
+		out[bonus.stat] = (out[bonus.stat] or 0) + bonus.value
 	end
 	return out
 end
@@ -360,12 +371,15 @@ function GearService.snapshot(data): any
 	for uid, item in data.gear do
 		local who = wearer(data, uid)
 		local gold, essence = GearService.upgradeCost(data, item)
+		local main, bonuses = GearService.itemParts(item)
 		list[uid] = {
 			slot = item.slot,
 			rarity = item.rarity,
 			level = item.level,
+			maxLevel = Gear.MAX_LEVEL,
 			charm = item.charm,
-			bonuses = item.bonuses,
+			main = main, -- [stat] = value, 0.12 = +12%
+			bonuses = bonuses, -- { { stat, value } }
 			stats = GearService.itemStats(item),
 			wornBy = who,
 			upgradeGold = gold,
