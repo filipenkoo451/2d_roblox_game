@@ -116,6 +116,23 @@ function Waves.bossFor(world: number, wave: number, tutorial: boolean?): string?
 	return nil
 end
 
+-- The curve wave (counted across worlds, see CombatConfig.curveWave) a secret boss always
+-- fights at: the first wave it can appear on in its own world. Its numbers in Bosses.Tiers
+-- are tuned so a squad that has just reached wave 50 there wins about half the time.
+function Waves.secretCurve(bossId: string): number
+	return (Bosses.List[bossId].world - 1) * Waves.PER_WORLD + Waves.SECRET_FROM_WAVE
+end
+
+-- Boss Rush: the last boss fights this far below the player's best wave, and every boss
+-- before it `step` waves lower still. Never weaker than on its own world's last wave.
+Waves.Rush = { belowBest = 10, step = 1 }
+
+-- The curve wave of boss number `index` out of `count`. `bestWave` counts across worlds.
+function Waves.rushCurve(bossId: string, index: number, count: number, bestWave: number): number
+	local own = Bosses.List[bossId].world * Waves.PER_WORLD
+	return math.max(own, bestWave - Waves.Rush.belowBest - Waves.Rush.step * (count - index))
+end
+
 -- Mechanics: what makes each world's fights different. The numbers are in Enemies
 -- (`effect` and `change`); these are the words for the world map and the first visit.
 Waves.Mechanics = {

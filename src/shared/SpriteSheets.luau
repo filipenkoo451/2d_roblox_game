@@ -374,6 +374,59 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 192,
 		bust = Vector2.new(128, 77), -- head centre in the frame, for close-up portraits
 	},
+	Gloomlet = {
+		image = "rbxassetid://117334645052150",
+		flash = "rbxassetid://125356462843606",
+		size = 128,
+	},
+	Shellbit = {
+		image = "rbxassetid://135895571568218",
+		flash = "rbxassetid://91049190106456",
+		size = 128,
+	},
+	Wispling = {
+		image = "rbxassetid://79138816300087",
+		flash = "rbxassetid://87012620239451",
+		size = 128,
+	},
+	Riftpup = {
+		image = "rbxassetid://137874589253748",
+		flash = "rbxassetid://112294956864042",
+		size = 128,
+	},
+	Starveil = {
+		image = "rbxassetid://140479338856340",
+		flash = "rbxassetid://75223084347367",
+		size = 128,
+	},
+	Nullhound = {
+		image = "rbxassetid://99942375882647",
+		flash = "rbxassetid://102242073495009",
+		aura = "rbxassetid://73341028645148",
+		size = 128,
+		bust = Vector2.new(117, 82), -- head centre in the frame, for close-up portraits
+	},
+	Eclipsarch = {
+		image = "rbxassetid://81181503962195",
+		flash = "rbxassetid://73624892135970",
+		aura = "rbxassetid://95213060873363",
+		size = 192,
+		bust = Vector2.new(137, 78), -- head centre in the frame, for close-up portraits
+	},
+	Constellith = {
+		image = "rbxassetid://98432193769243",
+		flash = "rbxassetid://73772627420321",
+		aura = "rbxassetid://102048040023441",
+		size = 192,
+		bust = Vector2.new(128, 67), -- head centre in the frame, for close-up portraits
+	},
+	Oblivyx = {
+		image = "rbxassetid://113713210000335",
+		flash = "rbxassetid://125809722569932",
+		aura = "rbxassetid://138370771138901",
+		size = 192,
+		bust = Vector2.new(132, 80), -- head centre in the frame, for close-up portraits
+	},
 	Rimeclaw = {
 		image = "rbxassetid://93934954910409",
 		flash = "rbxassetid://70926640414122",

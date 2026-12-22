@@ -8,6 +8,7 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 - **Grunt:** the plain one. **Swift:** weak but fast. **Brute:** slow, tough, hits hard, from wave 6. **Caster:** fragile, hits the rear-most dragon, from wave 11, and from world 2 on it adds a debuff.
 - **Line-ups:** normal waves are fixed, not random. Waves 1 to 9 of each block of ten are nine named line-ups per world (`Waves.Lineups`), so a wave number always means the same fight.
 - **Elite** at waves 10, 20, 30 and 40. **World boss** at wave 50. **Secret boss** has a 0.5% chance to appear after any wave past 40.
+- **Secret bosses** always fight at the strength of their own world's wave 41, tuned so a squad that has just reached wave 50 wins about half the time. In a **Boss Rush** the last boss stands 10 waves below your best wave, each earlier one a wave lower, and none is weaker than in its own world.
 - Bosses get faster at low health. If a fight runs past the time limit, their damage doubles every 10 seconds, so a stuck fight always ends.
 - The wave 15 tutorial boss of world 1 is **Magpilfer, the Nest Thief**: it stole the egg from the intro, and beating it gives back the Mythic egg.
 - The story thread: the void ate the unhatched eggs. World 8's elite is one of those eggs, and its boss, Nihilarch the Egg-Eater, is what drove the dragons away. Each secret boss is a lost ancient dragon, and its fragments hatch into that Secret dragon.

@@ -64,6 +64,15 @@ In `CombatView.client.luau`, `spawnEnemy`. Mobs stand `ENEMY_GAP` (0.065 of the 
    For `topPad` below 0.05 (some bosses fill their frame), use `math.max(topPad, 0.05)` so the frame doesn't clip the bar.
 3. The three places that set `view.bar.Size` need the same edge: `UDim2.new(data.hp / data.maxHp, -2 * data.hp / data.maxHp, 1, -2)`.
 
+## To Logic: secret bosses and Boss Rush (BUG-053, BUG-054)
+
+In `CombatService`, `startWave`. The rules and numbers are in `Waves.luau`, so two lines change:
+
+1. Boss Rush: `curve = Waves.rushCurve(bossId, special.index, #special.list, data.bestWave or 1)`
+2. Secret boss: `curve = Waves.secretCurve(bossId)` (no longer the player's own wave)
+
+Health, damage and rewards all follow `state.curve` already. Rush gold and XP therefore grow with the player's best wave. The Secret tier in `Bosses.luau` is already lowered to 18 x health and 2 x damage.
+
 ## To Testing
 
 The 27 effect pictures are uploaded and their ids are in `Effects.luau`. Please check how the timing, 2x speed and phone size look in play.
