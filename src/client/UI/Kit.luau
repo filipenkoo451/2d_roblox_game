@@ -156,6 +156,17 @@ function Kit.setGear(self: Kit, target: any, slot: string, rarity: string)
 	setItem(self, target, Theme.GEAR_SHEET, rarity, table.find(Theme.GearSheetRows, slot) or 1, icon)
 end
 
+-- A reward: an egg or a piece of gear of some rarity, or any atlas icon.
+function Kit.setReward(self: Kit, target: any, reward: { icon: string, rarity: string? })
+	if reward.icon == "egg" then
+		self:setEgg(target, reward.rarity or "Common")
+	elseif reward.rarity and table.find(Theme.GearSheetRows, reward.icon) then
+		self:setGear(target, reward.icon, reward.rarity)
+	else
+		self:setSprite(target, if Atlas[reward.icon] then reward.icon else "chest")
+	end
+end
+
 -- Atlas icons that stand in for the real pets until their sheet is uploaded.
 local PET_ICONS = { Fairy = "pet_fairy", Wyvern = "pet_wyvern", Owlet = "pet_owl", Kitten = "pet_cat", Puff = "pet_cloud", Beetle = "pet_beetle", Sprite = "pet_sprite" } :: { [string]: string }
 

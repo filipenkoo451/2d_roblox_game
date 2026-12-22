@@ -87,7 +87,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -161,6 +161,11 @@ for _, device in DEVICES do
 	world.advance(0.6)
 	save(world, device, "banner")
 	world.advance(3)
+	app.open("Gear")
+	app.showSkill("Lava Rend", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), "Blazehorn", "Fire")
+	world.advance(0.6)
+	save(world, device, "banner_window")
+	world.advance(3)
 	for _, screen in SCREENS do
 		app.open(screen)
 		world.advance(0.3)
@@ -180,6 +185,17 @@ for _, device in DEVICES do
 	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
+	app.open("Quests", "Daily")
+	save(world, device, "quests_daily")
+	app.close()
+	app.showRewards("Day 7 gift!", { egg = "Epic", gems = 60 })
+	world.advance(1)
+	save(world, device, "gift")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
 	app.open("Bosses", "Secret")
 	save(world, device, "secret_bosses")
 	app.close()
@@ -235,7 +251,12 @@ end
 
 -- Smoke test: tap everything on every screen, then check closing gives every instance back.
 do
-	local world, app = mount(DEVICES[1])
+	local world, app, store = mount(DEVICES[1])
+	store:patch({ daily = store.state.daily })
+	assert(world.gui.GameUi:FindFirstChild("Window"), "a waiting login gift should open by itself")
+	app.close()
+	store:patch({ daily = store.state.daily })
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should open only once")
 	local before = world.instances()
 	for _ = 1, 10 do
 		for _, screen in SCREENS do
