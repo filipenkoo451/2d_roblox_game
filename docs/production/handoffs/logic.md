@@ -50,6 +50,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 | `ChooseStarter` | `{ dragonId = "Ember" \| "Frostnip" \| "Sproutwing" }` | ok, or `NotAllowed` |
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
 | `Travel` | `{ world }`, any world up to `worldsOpened` | ok, or `Locked`. The squad starts that world at wave 1, and the fight restarts at once (`WaveRestart`) |
+| `SwapSquad` | `{ outUid, inUid }` | ok, or `BadRequest`, `NotOwned`, `BadTeam`. `inUid` takes `outUid`'s place in the squad (same position); if both are in the squad they swap places. `Hud.actions.swapTeam(outUid, inUid)` |
 | `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
 | `LevelDragon` | `{ dragonUid }` | ok, or `NotOwned`, `NeedsStars` (at its star cap), `AtPlayerLevel`, `NotEnoughGold`. One level for Gold |
 | `LevelAll` | none | `{ ok, levels }`, or `AtPlayerLevel`, `NotEnoughGold`. Squad only, cheapest level first, as far as the Gold goes |
@@ -65,7 +66,8 @@ The squad changes take effect at the next wave.
 |---|---|
 | `State` | The whole state (below). Sent on join and after every change |
 | `EggDropped` | `{ uid, rarity, source }` (`Wave`, `Boss`, `Tutorial`) |
-| `EggHatched` | `{ eggUid, dragonUid, dragonId, rarity, outcome = "new" \| "star" \| "essence", stars }` |
+| `EggHatched` | `{ eggUid, dragonUid, dragonId, rarity, outcome = "new" \| "star" \| "essence", stars, replaced? }` |
+| `SquadChanged` | `{ added, replaced, text }`: the tutorial Mythic took a squad place (`text` like "Pyrecrest took Cinderpup's place in your squad"; the controller shows it as a toast) |
 | `DragonsGranted` | `{ source, results = { { uid, dragonId, outcome } } }` (summons, products) |
 
 ### State
@@ -91,6 +93,8 @@ The squad changes take effect at the next wave.
 - **Dragon levels (design doc 4.4).** The squad's XP level is the player level; it only raises the cap. Each dragon has its own `level`, bought with Gold: `CombatConfig.dragonLevelCost(level)` = `ceil(levelCost(Enemy.baseGold x DragonLevels.goldShare, level) / 4)`, with `goldShare = 0.4`. A dragon stops at the lower of the player level and its cap `dragonMaxLevel(stars, rarity)`: a base by rarity (Common and Uncommon 150, Rare 200, Epic 250, Legendary 300, Mythic 350, Secret 400) + 50 a star. New dragons start at level 1; dragons in saves from before start at the player level. Evolution stages follow the dragon's own level. The server checks the cost and both caps. After a purchase the fight refreshes the squad's stats at once and sends `CombatEvent` `DragonLevel { changes = { { uid, from, to } }, team }`, plus `Evolved { uid, stage, size, level }` when a stage changes.
 - **Eggs** are stored up to 40. Past that, drops are skipped.
 - **Tutorial step `LevelUp`** (`Tap TEAM and level up your dragons with Gold!`) sits between `FirstGear` and `MiniBoss`. It opens as soon as a first level is affordable, even if earlier steps are still open, and closes on any `LevelDragon` or `LevelAll`. It is skipped for anyone who already bought a level. Old saves move over (`counters.tutorialVersion = 2`): finished players stay finished, and anyone before the wave 10 gift who never bought a level lands on it.
+- **The tutorial Mythic** starts at the player's level and joins the squad: in a free spot, or in place of the weakest member (lowest power). The only Guardian or the only Mystic is never replaced.
+- **First levels:** XP for levels 1 to 3 is `CombatConfig.EarlyXp` (0.23, 0.3, 0.5) of the curve, and levels 4 to 9 cost a bit more, so the total to level 10 is unchanged. Level 2 comes at about wave 5, so the first Gold level opens there. The `LevelUp` hint names the blocker: Gold, or the player level.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
 - **Egg skips** go through monetization (`QuoteHatchSkip` / `SkipHatch`). `egg uid` is the same id.
 
@@ -213,6 +217,8 @@ Requests (`CollectionRequest`):
   - Slow and Weaken are capped at `EFFECT_MAX_AMOUNT`.
   - Event: `Effect { dragon, kind, seconds }`.
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
+The battle view also calls `Hud.setBossHealth(share)` (1 to 0 while a boss is on screen, nil when it's gone) when the HUD has that function.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

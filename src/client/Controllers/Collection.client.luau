@@ -421,6 +421,11 @@ end
 	end)
 end
 
+-- "Join squad" with a full squad: the new dragon takes the old one's place.
+(Hud.actions :: any).swapTeam = function(outUid: string, inUid: string)
+	result(ask("SwapSquad", { outUid = outUid, inUid = inUid }))
+end
+
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
 	result(ask("EquipGear", { dragonUid = dragonUid, gearUid = gearUid }))
 end
@@ -592,6 +597,8 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 		if data.here then
 			Hud.showToast("The world boss is here! Fight it for Gems and gear")
 		end
+	elseif kind == "SquadChanged" then
+		Hud.showToast(data.text or "Your squad changed")
 	elseif kind == "EggHatched" then
 		local def = Dragons.List[data.dragonId]
 		Hud.app().showHatch({
