@@ -1066,18 +1066,19 @@ local function waveCleared(player: Player, state: State, now: number)
 		if not data.counters.worldRewards[key] then
 			data.counters.worldRewards[key] = true
 			local reward = Config.WorldClear
+			local gems = reward.gems[world] or 0
 			worldReward = {}
-			if reward.gems > 0 then
+			if gems > 0 then
 				if monetization == nil then
 					maxSpeed(player, data) -- loads the monetization module
 				end
 				local paid = false
 				if monetization then
-					local ok, result = pcall(monetization.addEarnedGems, player, reward.gems, "WorldCleared")
+					local ok, result = pcall(monetization.addEarnedGems, player, gems, "WorldCleared")
 					paid = ok and result == true
 				end
 				if paid then
-					worldReward.gems = reward.gems
+					worldReward.gems = gems
 				end
 			end
 			if reward.egg and Roster.giveEgg(player, reward.egg, world + 1, "WorldClear") then
@@ -1110,6 +1111,7 @@ local function waveCleared(player: Player, state: State, now: number)
 		nextWave = data.wave,
 		world = data.world,
 		worldCleared = worldCleared or nil,
+		rewards = worldReward, -- { gems?, egg? } when beating a world boss paid something (first clear)
 	})
 	if worldCleared then
 		-- For the victory scene: the world beaten, the one opened, and what it paid.

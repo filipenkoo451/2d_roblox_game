@@ -880,7 +880,7 @@ end
 function handlers.WaveCleared(data)
 	SoundPlayer.play(if data.worldCleared then "WorldCleared" else "WaveCleared")
 	if data.worldCleared then
-		Hud.showWaveText("WORLD CLEARED! On to world " .. tostring(data.world), GOLD)
+		-- (The GUI's victory scene shows the world cleared and its reward.)
 	else
 		Hud.showWaveText("WAVE CLEARED!  +" .. shortNumber(data.gold) .. " Gold", GOLD)
 	end

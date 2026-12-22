@@ -234,8 +234,8 @@ Requests (`CollectionRequest`):
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
 ## Beating a world boss
 
-- The first clear of each world pays `CombatConfig.WorldClear`: 50 earned Gems and a Rare egg, once per world (`counters.worldRewards`). The next world's first wave waits `pauseSeconds` (6 s), so its banner and the victory scene never cover a fight.
-- `CombatEvent` `WorldCleared { cleared, nextWorld, bossId, rewards = { gems?, egg? }, pauseSeconds }` (real seconds). The battle view calls `Hud.app().showWorldCleared(data)` if the GUI has it, otherwise a toast. `WaveCleared.worldCleared` is still sent too.
+- The first clear of a world pays `CombatConfig.WorldClear.gems[world]` earned Gems, once (`counters.worldRewards`, recorded in the same step). World 1 pays 100 (one summon); later worlds pay nothing until the balance chat sets them. Saves that beat a world before this change get nothing for it. The next world's first wave waits `pauseSeconds` (6 s), so its banner and the victory scene never cover a fight.
+- `CombatEvent` `WorldCleared { cleared, nextWorld, bossId, rewards = { gems?, egg? }, pauseSeconds }` (real seconds). The battle view calls `Hud.app().showWorldCleared(data)` if the GUI has it, otherwise a toast. `WaveCleared` also carries `worldCleared` and, when beating the boss paid something, `rewards = { gems, egg }` (GUI item 30).
 - No wave egg drops in World 1 before the "Your first egg" gift. Boss eggs still drop.
 - On phones (screens under 500 points tall) enemies stand 0.055 apart instead of 0.065, so the right-hand menus don't cover the last one.
 

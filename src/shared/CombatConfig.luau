@@ -292,10 +292,11 @@ CombatConfig.FriendsBoost = { perFriend = 0.1, max = 0.3 }
 
 -- Beating a world boss the first time (design doc 9): a victory moment with a small
 -- reward, and a pause before the next world's first wave so its banner never covers a
--- fight. The Gems stay small: shop prices assume about 200 a day.
+-- fight. The Gems stay small: shop prices assume about 200 a day. World 1's 100 Gems
+-- (one summon) is the balance chat's number; later worlds have none until it sets them.
 CombatConfig.WorldClear = {
-	gems = 50,
-	egg = "Rare",
+	gems = { 100 } :: { number }, -- by the world beaten
+	egg = nil :: string?,
 	pauseSeconds = 6,
 }
 
