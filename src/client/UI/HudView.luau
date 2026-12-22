@@ -142,6 +142,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	-- Two more menus under the world boss; each hides until the server runs it.
 	addTile(side, "Quests", "QUEST", "scroll", C.teal, 39, 72)
 	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 72)
+	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 72)
+	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 72)
 	for i, item in MENU do
 		addTile(root, item.id, item.label, item.icon, item.color, 3, tileTop + (i - 1) * step)
 	end
@@ -156,7 +158,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local friendsText = kit:text(friends, "", 0, 15, 62, 8, { align = "center", color = C.good })
 	friends.Visible = cardsX >= 116
 
-	type Card = { effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string) -> () }
+	type Card = { effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string, boolean?) -> () }
 	local cards: { Card } = {}
 	for i = 1, 4 do
 		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.purple, function()
@@ -194,11 +196,11 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
 
 	-- Messages -----------------------------------------------------------------------------
-	-- The ribbon slides past the menu tiles and behind the plates and buttons on the right.
+	-- The ribbon slides between the menu tiles and the plates on the right.
 	side.ZIndex = 6
-	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
+	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51 + 138), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
 	local ribbon = kit:image(ribbonLane, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, 0), Visible = false })
-	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 56, 3, 40, "bust")
+	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 6, 3, 40, "bust")
 	local skillText = kit:text(ribbon, "", 0, 8, 10, 18, { size = 2, align = "center", outline = true })
 	skillText.Size = UDim2.new(1, 0, 0, kit:px(18))
 	local skillInfo = kit:text(ribbon, "", 0, 29, 10, 9, { align = "center", outline = true })
@@ -326,7 +328,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -340,17 +342,18 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				emptyNest = emptyNest or (nest.unlocked and not nest.egg)
 			end
 			local daily = state.daily
-			local questCalls = false
-			if daily then
-				local claimed = 0
-				for _, quest in daily.quests do
-					claimed += if quest.claimed then 1 else 0
-					questCalls = questCalls or quest.done and not quest.claimed
+			local questCalls = daily ~= nil and (daily.login.canClaim or Parts.questsReady(daily) or daily.weekly ~= nil and Parts.questsReady(daily.weekly))
+			local codexCalls = false
+			if state.codex then
+				for _, page in state.codex.worlds do
+					for _, reward in page.rewards do
+						codexCalls = codexCalls or reward.ready
+					end
 				end
-				questCalls = questCalls or daily.login.canClaim or claimed == #daily.quests and not daily.allDone.claimed
 			end
+			tiles.Codex.root.Visible = state.codex ~= nil
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -381,6 +384,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local y = if boss then 72 else 44
 		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
 		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
+		-- The books fill the next row, or move up while neither of those two is open yet.
+		local nextY = if tiles.Bosses.root.Visible or tiles.Quests.root.Visible then y + 51 else y
+		tiles.Codex.root.Position = kit:at(0, 39, 0, nextY)
+		tiles.Ranks.root.Position = kit:at(0, 86, 0, nextY)
 		if boss then
 			-- During the fight the plate counts down the fight itself, in fight time.
 			local now = os.clock()
