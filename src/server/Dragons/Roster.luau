@@ -253,10 +253,11 @@ local function planLevelAll(data): ({ [string]: number }, number, number, string
 	return levels, count, spent, reason
 end
 
--- For the button: { levels, gold } one tap would buy now, or nil to hide it.
+-- For the button: { levels, gold } one tap would buy now; { 0, 0 } = nothing to buy.
+-- Never nil, so the client always replaces the old numbers (BUG-039).
 function Roster.levelAllPreview(data): any
 	local _, count, spent = planLevelAll(data)
-	return if count > 0 then { levels = count, gold = spent } else nil
+	return { levels = count, gold = spent }
 end
 
 -- Returns how many levels were bought, or 0 and why not.
@@ -321,7 +322,7 @@ function Roster.snapshot(player: Player): any
 		dragons = dragons,
 		team = table.clone(data.team),
 		levelCap = data.level or 1, -- dragons level up to the player level
-		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad, or nil
+		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad; 0 = nothing to buy
 		eggs = eggs,
 		nests = nests,
 		essence = data.counters.essence or 0,

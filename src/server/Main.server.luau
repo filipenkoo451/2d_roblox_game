@@ -23,6 +23,9 @@ Roster.onHatched(function(player)
 	TutorialService.eggHatched(player)
 end)
 GearService.onEquipped(TutorialService.gearEquipped)
+Roster.onLevelled(function(player)
+	TutorialService.dragonLevelled(player)
+end)
 
 DataService.start()
 
