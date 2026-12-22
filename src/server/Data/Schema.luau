@@ -17,8 +17,11 @@ local function defaults()
 		level = 1,
 		xp = 0,
 		gold = 0,
-		wave = 1,
-		bestWave = 1,
+		world = 1, -- the world the squad is fighting in
+		worldsOpened = 1, -- highest world unlocked (beating a world boss opens the next)
+		wave = 1, -- wave inside the current world
+		bestWave = 1, -- best wave reached, counted across worlds ((world - 1) * 50 + wave)
+		bestByWorld = {}, -- [world] = best wave reached inside it
 		lastSeen = 0, -- os.time() of the last save; 0 = never saved
 		createdAt = os.time(),
 		-- Collection (eggs and gear milestones).

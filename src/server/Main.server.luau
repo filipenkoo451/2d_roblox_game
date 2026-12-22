@@ -1,16 +1,63 @@
 --!strict
--- Server boot: starts the services in order. Combat runs in its own script and
--- waits for each player's save through DataService.
+-- Server boot: starts saving, the dragon collection requests and monetization.
+-- Combat runs in its own script and waits for each player's save.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Server = ServerScriptService:WaitForChild("Server")
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
+local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
 
 DataService.start()
 
--- Monetization (owned by the monetization area) plugs into the save system here.
--- It starts only once its module exists, so the game runs without it.
+-- Collection requests from the client (screens): InvokeServer(action, payload)
+-- returns { ok = true, ... } or { ok = false, error = "..." }.
+local request = Instance.new("RemoteFunction")
+request.Name = "CollectionRequest"
+request.Parent = ReplicatedStorage
+
+local MIN_GAP = 0.2 -- seconds between requests per player
+local lastCall: { [Player]: number } = {}
+
+local actions: { [string]: (Player, any) -> any } = {
+	GetState = function(player)
+		local state = Roster.snapshot(player)
+		return if state then { ok = true, state = state } else { ok = false, error = "Loading" }
+	end,
+	ChooseStarter = function(player, payload)
+		local ok = Roster.chooseStarter(player, type(payload) == "table" and payload.dragonId)
+		return if ok then { ok = true } else { ok = false, error = "NotAllowed" }
+	end,
+	SetTeam = function(player, payload)
+		local ok = Roster.setTeam(player, type(payload) == "table" and payload.team)
+		return if ok then { ok = true } else { ok = false, error = "BadTeam" }
+	end,
+}
+
+request.OnServerInvoke = function(player: Player, action: any, payload: any)
+	local now = os.clock()
+	if lastCall[player] and now - lastCall[player] < MIN_GAP then
+		return { ok = false, error = "TooFast" }
+	end
+	lastCall[player] = now
+	local handler = type(action) == "string" and actions[action]
+	if not handler then
+		return { ok = false, error = "UnknownAction" }
+	end
+	local ok, result = pcall(handler, player, payload)
+	if not ok then
+		warn("[CollectionRequest]", action, result)
+		return { ok = false, error = "ServerError" }
+	end
+	return result
+end
+
+game:GetService("Players").PlayerRemoving:Connect(function(player)
+	lastCall[player] = nil
+end)
+
+-- Monetization (owned by the monetization area) plugs into saves and dragons here.
 local monetizationFolder = Server:FindFirstChild("Monetization")
 local monetizationModule = monetizationFolder and monetizationFolder:FindFirstChild("MonetizationService")
 if monetizationModule and monetizationModule:IsA("ModuleScript") then
@@ -18,6 +65,12 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 	MonetizationService.start({
 		getData = DataService.getData,
 		saveNow = DataService.saveNow,
-		-- grantDragons, getEgg and skipHatch are added by the egg system (see Eggs/EggService).
+		getPool = Roster.getPool,
+		grantDragons = Roster.grantDragons,
+		getEgg = Roster.getEgg,
+		skipHatch = Roster.skipHatch,
 	})
+	Roster.setExtraNests(function(player)
+		return MonetizationService.passEffect(player, "extraNests", 0)
+	end)
 end
