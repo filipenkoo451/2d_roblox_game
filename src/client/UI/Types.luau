@@ -184,6 +184,7 @@ export type Actions = {
 	claimQuest: ((id: string) -> ())?,
 	claimDailyBonus: (() -> ())?,
 	setVolumes: ((music: number, effects: number) -> ())?, -- 0 to 1, a moment after the last change
+	setAmbient: ((on: boolean) -> ())?, -- save it; the settings window has switched the world already
 	claimLogin: (() -> ())?,
 	startRush: (() -> ())?,
 	useSecretKey: ((boss: string) -> ())?,

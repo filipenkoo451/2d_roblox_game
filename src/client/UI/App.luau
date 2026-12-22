@@ -188,6 +188,11 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 					actions.setVolumes(music, sounds)
 				end
 			end,
+			saveAmbient = function(on)
+				if actions.setAmbient then
+					actions.setAmbient(on)
+				end
+			end,
 			open = function(name: string, openArg: any?)
 				open(name, openArg)
 			end,
