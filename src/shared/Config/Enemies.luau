@@ -30,6 +30,7 @@ export type Mob = {
 	flying: boolean, -- drawn above the ground with a hover bob
 	attack: string,
 	effect: Effect?,
+	change: { [string]: any }?, -- replaces single numbers of its role (see RoleStats)
 	sprite: string, -- file name in assets/sprites/mobs/, without .png
 }
 
@@ -71,6 +72,7 @@ Enemies.Mobs = {
 		element = "Nature",
 		flying = false,
 		attack = "Thorn Roll",
+		change = { walkTime = 1.6 },
 		sprite = "mob_thistlehog",
 	},
 	Strawjack = {
@@ -90,6 +92,7 @@ Enemies.Mobs = {
 		element = "Frost",
 		flying = false,
 		attack = "Icicle Jab",
+		effect = { kind = "Slow", amount = 0.1, seconds = 2 },
 		sprite = "mob_snowmite",
 	},
 	Sleetwing = {
@@ -117,7 +120,7 @@ Enemies.Mobs = {
 		element = "Frost",
 		flying = false,
 		attack = "Cold Lantern",
-		effect = { kind = "Slow", amount = 0.2, seconds = 3 },
+		effect = { kind = "Slow", amount = 0.25, seconds = 3 },
 		sprite = "mob_rime_hexer",
 	},
 	-- World 3: Emberforge Hell
@@ -128,6 +131,8 @@ Enemies.Mobs = {
 		element = "Fire",
 		flying = false,
 		attack = "Coal Punch",
+		effect = { kind = "Burn", amount = 0.3, seconds = 3 },
+		change = { damage = 0.9 },
 		sprite = "mob_cinder_imp",
 	},
 	Chainwisp = {
@@ -146,6 +151,8 @@ Enemies.Mobs = {
 		element = "Fire",
 		flying = false,
 		attack = "Molten Bite",
+		effect = { kind = "Burn", amount = 0.3, seconds = 3 },
+		change = { damage = 1.35 },
 		sprite = "mob_slaghound",
 	},
 	Bellowsmith = {
@@ -155,7 +162,8 @@ Enemies.Mobs = {
 		element = "Fire",
 		flying = false,
 		attack = "Bellows Blast",
-		effect = { kind = "Burn", amount = 0.25, seconds = 3 },
+		effect = { kind = "Burn", amount = 0.5, seconds = 3 },
+		change = { damage = 0.9 },
 		sprite = "mob_bellowsmith",
 	},
 	-- World 4: Tidecrown Depths
@@ -166,6 +174,7 @@ Enemies.Mobs = {
 		element = "Frost",
 		flying = false,
 		attack = "Bubble Bash",
+		change = { target = "Random", damage = 1.14 },
 		sprite = "mob_bubblurk",
 	},
 	Shockjelly = {
@@ -175,6 +184,7 @@ Enemies.Mobs = {
 		element = "Storm",
 		flying = true,
 		attack = "Static Sting",
+		change = { target = "Random", damage = 0.91 },
 		sprite = "mob_shockjelly",
 	},
 	Anchorclaw = {
@@ -184,6 +194,7 @@ Enemies.Mobs = {
 		element = "Frost",
 		flying = false,
 		attack = "Anchor Swing",
+		change = { target = "Back", damage = 1.7 },
 		sprite = "mob_anchorclaw",
 	},
 	PearlHexer = {
@@ -204,6 +215,7 @@ Enemies.Mobs = {
 		element = "Nature",
 		flying = false,
 		attack = "Cap Bonk",
+		effect = { kind = "Weaken", amount = 0.1, seconds = 2 },
 		sprite = "mob_sporeling",
 	},
 	Glimmerfly = {
@@ -231,7 +243,7 @@ Enemies.Mobs = {
 		element = "Light",
 		flying = false,
 		attack = "Pollen Curse",
-		effect = { kind = "Weaken", amount = 0.15, seconds = 4 },
+		effect = { kind = "Weaken", amount = 0.2, seconds = 3 },
 		sprite = "mob_hexpetal",
 	},
 	-- World 6: Storm Spires
@@ -242,6 +254,7 @@ Enemies.Mobs = {
 		element = "Storm",
 		flying = true,
 		attack = "Zap",
+		change = { attackInterval = 1.0, damage = 0.7 },
 		sprite = "mob_static_puff",
 	},
 	Boltbeak = {
@@ -251,6 +264,7 @@ Enemies.Mobs = {
 		element = "Storm",
 		flying = true,
 		attack = "Bolt Dive",
+		change = { attackInterval = 0.7, damage = 0.59 },
 		sprite = "mob_boltbeak",
 	},
 	RuinSentinel = {
@@ -260,6 +274,7 @@ Enemies.Mobs = {
 		element = "Storm",
 		flying = true,
 		attack = "Pillar Slam",
+		change = { attackInterval = 1.5, damage = 1.07 },
 		sprite = "mob_ruin_sentinel",
 	},
 	Rodcaller = {
@@ -280,6 +295,7 @@ Enemies.Mobs = {
 		element = "Light",
 		flying = false,
 		attack = "Bell Toll",
+		change = { attackInterval = 2.4, damage = 1.54 },
 		sprite = "mob_chimeling",
 	},
 	Plumedart = {
@@ -289,6 +305,7 @@ Enemies.Mobs = {
 		element = "Light",
 		flying = true,
 		attack = "Feather Pierce",
+		change = { attackInterval = 1.6, damage = 1.23 },
 		sprite = "mob_plumedart",
 	},
 	Marblemane = {
@@ -298,6 +315,7 @@ Enemies.Mobs = {
 		element = "Light",
 		flying = false,
 		attack = "Statue Pounce",
+		change = { attackInterval = 3.5, damage = 2.3 },
 		sprite = "mob_marblemane",
 	},
 	ChoirMask = {
@@ -318,6 +336,7 @@ Enemies.Mobs = {
 		element = "Shadow",
 		flying = false,
 		attack = "Void Nip",
+		change = { target = "All", damage = 0.54 },
 		sprite = "mob_null_whelp",
 	},
 	RiftSkitter = {
@@ -327,6 +346,7 @@ Enemies.Mobs = {
 		element = "Shadow",
 		flying = false,
 		attack = "Phase Slash",
+		change = { target = "All", damage = 0.42 },
 		sprite = "mob_rift_skitter",
 	},
 	Starhusk = {
@@ -336,6 +356,7 @@ Enemies.Mobs = {
 		element = "Shadow",
 		flying = false,
 		attack = "Hollow Fist",
+		change = { target = "All", damage = 0.8 },
 		sprite = "mob_starhusk",
 	},
 	NowhereEye = {
@@ -345,13 +366,23 @@ Enemies.Mobs = {
 		element = "Shadow",
 		flying = true,
 		attack = "Unmaking Gaze",
-		effect = { kind = "Weaken", amount = 0.2, seconds = 4 },
+		effect = { kind = "Weaken", amount = 0.15, seconds = 3 },
 		sprite = "mob_nowhere_eye",
 	},
 } :: { [string]: Mob }
 
+-- Role numbers with the mob's own changes on top.
+local stats: { [string]: RoleStats } = {}
+for id, mob in Enemies.Mobs do
+	local own: any = table.clone(Enemies.Roles[mob.role])
+	for key, value in mob.change or {} do
+		own[key] = value
+	end
+	stats[id] = own
+end
+
 function Enemies.statsOf(id: string): RoleStats
-	return Enemies.Roles[Enemies.Mobs[id].role]
+	return stats[id]
 end
 
 return Enemies
