@@ -15,6 +15,10 @@ for key in string.gmatch(fs.readFile("src/shared/Config/Worlds.luau"), 'key = "(
 	table.insert(keys, key)
 end
 assert(#keys == 8, `found {#keys} worlds`)
+for key in string.gmatch(fs.readFile("src/shared/Config/Arenas.luau"), 'key = "(%w+)"') do
+	table.insert(keys, key)
+end
+assert(#keys == 11, `found {#keys - 8} arenas, with the secret boss look`)
 
 for name, sprite in Ambient.Sprites do
 	for _, corner in sprite.frames do
