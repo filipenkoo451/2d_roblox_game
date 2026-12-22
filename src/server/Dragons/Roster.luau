@@ -540,10 +540,14 @@ local function fillNests(player: Player, data)
 	local inNest = eggsInNests(data)
 	for i = 1, Roster.nestCount(player) do
 		if not data.nests[i] then
-			local pick, pickAt = nil, math.huge
+			-- The shortest hatch first, then the oldest (BUG-046).
+			local pick, pickSeconds, pickAt = nil, math.huge, math.huge
 			for uid, egg in data.eggs do
-				if not inNest[uid] and (auto or egg.instant or egg.source == "Tutorial") and egg.gotAt < pickAt then
-					pick, pickAt = uid, egg.gotAt
+				if not inNest[uid] and (auto or egg.instant or egg.source == "Tutorial") then
+					local seconds = if egg.instant then 0 else hatchSeconds(egg.rarity)
+					if seconds < pickSeconds or (seconds == pickSeconds and egg.gotAt < pickAt) then
+						pick, pickSeconds, pickAt = uid, seconds, egg.gotAt
+					end
 				end
 			end
 			if not pick then
@@ -558,6 +562,20 @@ end
 -- One tap: puts a waiting egg into the first free nest.
 function Roster.placeEgg(player: Player, eggUid: any): (boolean, string?)
 	local data = deps.getData(player)
+	if data and eggUid == nil then
+		-- No egg named (the nest's own button): the one that hatches soonest (BUG-046).
+		local inNest = eggsInNests(data)
+		local best, bestSeconds, bestAt = nil, math.huge, math.huge
+		for uid, egg in data.eggs do
+			if not inNest[uid] then
+				local seconds = hatchSeconds(egg.rarity)
+				if seconds < bestSeconds or (seconds == bestSeconds and egg.gotAt < bestAt) then
+					best, bestSeconds, bestAt = uid, seconds, egg.gotAt
+				end
+			end
+		end
+		eggUid = best
+	end
 	if not data or type(eggUid) ~= "string" or not data.eggs[eggUid] then
 		return false, "NotOwned"
 	end

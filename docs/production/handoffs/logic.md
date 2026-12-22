@@ -50,7 +50,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 | `ChooseStarter` | `{ dragonId = "Ember" \| "Frostnip" \| "Sproutwing" }` | ok, or `NotAllowed` |
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
 | `Travel` | `{ world }`, any world up to `worldsOpened` | ok, or `Locked`. The squad starts that world at wave 1, and the fight restarts at once (`WaveRestart`) |
-| `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
+| `PlaceEgg` | `{ eggUid }`, or `{}` for the egg that hatches soonest (BUG-046) | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
 | `LevelDragon` | `{ dragonUid }` | ok, or `NotOwned`, `NeedsStars` (at its star cap), `AtPlayerLevel`, `NotEnoughGold`. One level for Gold |
 | `LevelAll` | none | `{ ok, levels }`, or `AtPlayerLevel`, `NotEnoughGold`. Squad only, cheapest level first, as far as the Gold goes |
 | `SetAmbient` | `{ on = true \| false }` | ok, or `BadRequest`. Saves the moving-worlds choice in `settings.ambient` |

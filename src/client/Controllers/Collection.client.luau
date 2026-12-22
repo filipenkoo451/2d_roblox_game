@@ -589,7 +589,8 @@ Hud.actions.toggleTeam = function(uid: string)
 end
 
 -- Free players tap a waiting egg to put it into a nest (Auto-Hatch does it by itself).
-Hud.actions.placeEgg = function(eggUid: string)
+-- With no egg named, the server picks the one that hatches soonest (BUG-046).
+Hud.actions.placeEgg = function(eggUid: string?)
 	local result = ask("PlaceEgg", { eggUid = eggUid })
 	if not result.ok then
 		SoundPlayer.play("Deny")
