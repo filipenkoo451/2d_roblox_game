@@ -2,7 +2,7 @@
 
 World 7 leans Light (`src/shared/Config/Worlds.luau`). Common to Rare are cubs in the house style. Epic and up follow `rarity-visuals.md`, each with its own body and pose. Names were checked against the World 7 enemies (`docs/design/enemies/roster.md`); the Secret dragon is the world's secret boss, hatched.
 
-Status: planned; config and sprites go in together. Data and Gemini prompt text: `/mnt/project-files/art/dragons/plan/roster58.py`.
+Status: drawn and in the game (sprites in `assets/sprites/dragons/`, entries in `src/shared/Config/Dragons.luau`). Data and Gemini prompt text: `/mnt/project-files/art/dragons/plan/roster58.py`.
 
 | Dragon | Rarity | Element | Role | Body and pose | Look | Ultimate |
 |---|---|---|---|---|---|---|
