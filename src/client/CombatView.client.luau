@@ -12,6 +12,7 @@ local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
+local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
 local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 
@@ -432,7 +433,9 @@ local effects = EffectPlayer.new({
 local handlers: { [string]: (any) -> () } = {}
 
 function handlers.WaveStart(data)
-	SoundPlayer.fight(data.world, data.bossTier, data.mode == "rush")
+	SoundPlayer.fight(data.world, data.bossTier, data.mode == "rush" or data.mode == "worldBoss")
+	-- Boss Rush, secret bosses and the world boss fight in an arena; nil brings the world back.
+	pcall(Background.setArena, Arenas.forFight(data.bossTier, data.mode))
 	if data.boss then
 		SoundPlayer.play(if data.bossTier == "World" or data.bossTier == "Secret" then "WorldBossArrives" else "BossArrives")
 	end
@@ -449,6 +452,9 @@ function handlers.WaveStart(data)
 	if data.mode == "rush" then
 		Hud.showWaveText(string.format("BOSS RUSH %d/%d", data.rushStage or 1, data.rushTotal or 1), GOLD)
 		shake(6, 0.4)
+	elseif data.mode == "worldBoss" then
+		Hud.showWaveText(string.format("WORLD BOSS: %d SECONDS!", math.floor((data.fightSeconds or 60) + 0.5)), GOLD)
+		shake(10, 0.6)
 	elseif data.boss then
 		local boss = data.enemies[1]
 		local title = if boss and boss.name then string.upper(boss.name) else "BOSS"
@@ -786,6 +792,10 @@ end
 
 function handlers.SecretBossEscaped(_data)
 	Hud.showToast("The secret boss slipped away")
+end
+
+function handlers.WorldBossEnd(data)
+	Hud.showWaveText(if data.rank then "WORLD BOSS: " .. string.upper(data.rank) .. " RANK" else "WORLD BOSS: NO DAMAGE", GOLD)
 end
 
 function handlers.RushEnd(data)

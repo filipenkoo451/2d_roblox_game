@@ -202,6 +202,7 @@ function Roster.snapshot(player: Player): any
 		pets = PetService.snapshot(data),
 		daily = DailyService.snapshot(player, data),
 		tutorial = if snapshotParts.tutorial then snapshotParts.tutorial(player, data) else nil,
+		worldBoss = if snapshotParts.worldBoss then snapshotParts.worldBoss(player, data) else nil,
 		rush = Roster.rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
