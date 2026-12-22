@@ -2,7 +2,7 @@
 
 Prepared, not published. Nothing here has been uploaded. Publishing needs Filip's go-ahead.
 
-Pictures are in `assets/store/` and are built from the game's own sprites by `python3 assets/store/build_store.py "<name>"`. Without a name it uses Hatchfire. The lettering is the font Jersey 25 (free under the OFL, licence next to it).
+Pictures are in `assets/store/` and are built from the game's own sprites by `python3 assets/store/build_store.py`. The lettering is the font Jersey 25 (free under the OFL, licence next to it).
 
 ## Roblox's rules (checked 2026-12-22)
 
@@ -16,15 +16,9 @@ Sources: [icons](https://create.roblox.com/docs/production/publishing/experience
 
 ## Name
 
-"Dragon Hatchers" can't stay without getting lost: a Roblox search on 2026-12-22 showed at least six games with that name.
+**Dragon Hatchers**, chosen by Filip on 2026-12-22.
 
-| Name | Why | Roblox search |
-|---|---|---|
-| **Hatchfire: Dragon Idle RPG** (recommended) | Short, says eggs and fire, and the second half tells players and the search what it is | No game with this name among the first results |
-| Drakelings: Dragon Idle RPG | Cute, means baby dragons | No game with this name among the first results |
-| Dragon Hatchers | Clear, but shared with at least six other games | Taken many times |
-
-This was a search, not a trademark check.
+A Roblox search on that day showed at least six other games with this name, so the icon and the first thumbnail have to make ours recognisable. The first line of the description says what sets it apart: a 2D pixel idle RPG. This was a search, not a trademark check.
 
 ## Icon
 
@@ -41,7 +35,7 @@ The dragons, bosses, eggs and worlds are the ones in the game. The poses are sta
 
 ## Description
 
-> Hatch dragons, build a squad of 4 and let them battle through 8 worlds in Hatchfire, a 2D pixel idle RPG!
+> Hatch dragons, build a squad of 4 and let them battle through 8 worlds in Dragon Hatchers, a 2D pixel idle RPG!
 >
 > 🥚 Pick your first dragon, then find eggs in battle. Every egg has a rarity, from Common to Secret.
 > 🔥 Your squad fights by itself. Set off ultimates like fire storms and blizzards when it counts.
@@ -54,6 +48,5 @@ The dragons, bosses, eggs and worlds are the ones in the game. The poses are sta
 
 ## Before publishing
 
-- Rebuild thumbnail 1 and the description with the chosen name.
 - Check that everything in the description works in the build that goes live, including phone and tablet.
 - Fill in Roblox's content questionnaire. This needs Filip's account.

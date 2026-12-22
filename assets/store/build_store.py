@@ -57,7 +57,7 @@ def text(s,size,grad,layers,spacing=0):
             if m.getpixel((xx,y)): p[xx,y]=c+(255,)
     return outline(g,layers)
 
-NAMES=('Hatchfire','Drakelings','Dragon Hatchers')
+NAMES=('Dragon Hatchers',)
 NAME=sys.argv[1] if len(sys.argv)>1 else NAMES[0]
 
 def fin(name,bg,sprite,s,pos,front=None):
@@ -109,8 +109,9 @@ if __name__=='__main__':
 
     for n in NAMES: up(logo(n),6).save(O+'logo_'+n.lower().replace(' ','_')+'.png')
     # 1 squad vs world boss
-    t=scene(1);L=logo(NAME);t.alpha_composite(L,(min(240-L.width//2,326-L.width),1));put(t,o(boss('grumblemill')),385,252)
+    t=scene(1);L=logo(NAME);put(t,o(boss('grumblemill')),385,252)
     for n,x,f in (('pyrecrest',98,232),('blazehorn',190,246),('frostnip',52,258),('sproutwing',262,262)): put(t,o(dragon(n)),x,f)
+    t.alpha_composite(L,(min(240-L.width//2,326-L.width),1)) # last, so no horn covers the name
     save(t,'thumb_1_squad')
     # 2 hatching
     t=rays(480,270,240,150,18,(98,40,190),(126,60,220),(255,190,255)).convert('RGBA')
