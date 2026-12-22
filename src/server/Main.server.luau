@@ -11,6 +11,18 @@ local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
 local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearService"))
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
+local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+
+-- The guided first ten minutes.
+TutorialService.setNotifier(Roster.notify, Roster.push)
+Roster.addSnapshotPart("tutorial", function(_player, data)
+	return TutorialService.snapshot(data)
+end)
+Roster.onStarterChosen(TutorialService.starterChosen)
+Roster.onHatched(function(player)
+	TutorialService.eggHatched(player)
+end)
+GearService.onEquipped(TutorialService.gearEquipped)
 
 DataService.start()
 

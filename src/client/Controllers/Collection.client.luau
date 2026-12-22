@@ -307,6 +307,7 @@ local function apply(state)
 		rush = rushPart(state),
 		secret = state.secret,
 		daily = dailyPart(state),
+		tutorial = state.tutorial, -- { step, id, hint, done, altarOpen }
 		pets = pets,
 		petSlots = petInfo.petSlots or 0,
 		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
@@ -509,6 +510,11 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			isNew = data.outcome == "new",
 		})
 	-- (PetHatched: the UI plays the pet hatch scene by itself.)
+	elseif kind == "Gift" then
+		-- A tutorial gift: always shown as a gift with exactly what it is, never as luck.
+		Hud.showToast(data.title .. " " .. data.item)
+	elseif kind == "Tutorial" and data.hint then
+		Hud.showToast(data.hint)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end

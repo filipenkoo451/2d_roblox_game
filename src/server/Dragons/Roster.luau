@@ -195,6 +195,7 @@ function Roster.snapshot(player: Player): any
 		gearEssence = data.counters.gearEssence or 0,
 		pets = PetService.snapshot(data),
 		daily = DailyService.snapshot(player, data),
+		tutorial = if snapshotParts.tutorial then snapshotParts.tutorial(player, data) else nil,
 		rush = Roster.rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
@@ -475,6 +476,9 @@ local function hatch(player: Player, data, eggUid: string)
 	end
 	local uid, outcome = addDragon(data, egg.dragonId)
 	DailyService.progress(player, "hatch", 1)
+	for _, fn in hatchedListeners do
+		task.spawn(fn, player, egg)
+	end
 	deps.notify(player, "EggHatched", {
 		eggUid = eggUid,
 		dragonUid = uid,
