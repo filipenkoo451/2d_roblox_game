@@ -109,6 +109,18 @@ function Parts.price(kit: Kit.Kit, button: Kit.Button, icon: string, w: number, 
 end
 
 -- Pictures and short texts for a daily reward, the best part first.
+-- Whether a quest page has something to claim.
+function Parts.questsReady(page: Types.QuestPage): boolean
+	local claimed = 0
+	for _, quest in page.quests do
+		if quest.done and not quest.claimed then
+			return true
+		end
+		claimed += if quest.claimed then 1 else 0
+	end
+	return #page.quests > 0 and claimed == #page.quests and not page.allDone.claimed
+end
+
 function Parts.rewards(payout: Types.Payout): { Types.Reward }
 	local list: { Types.Reward } = {}
 	if payout.egg then

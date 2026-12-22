@@ -342,15 +342,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				emptyNest = emptyNest or (nest.unlocked and not nest.egg)
 			end
 			local daily = state.daily
-			local questCalls = false
-			if daily then
-				local claimed = 0
-				for _, quest in daily.quests do
-					claimed += if quest.claimed then 1 else 0
-					questCalls = questCalls or quest.done and not quest.claimed
-				end
-				questCalls = questCalls or daily.login.canClaim or claimed == #daily.quests and not daily.allDone.claimed
-			end
+			local questCalls = daily ~= nil and (daily.login.canClaim or Parts.questsReady(daily) or daily.weekly ~= nil and Parts.questsReady(daily.weekly))
 			local codexCalls = false
 			if state.codex then
 				for _, page in state.codex.worlds do
