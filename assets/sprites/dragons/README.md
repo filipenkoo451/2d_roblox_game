@@ -21,5 +21,9 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_clovertail.png` | Clovertail (Uncommon, Nature) | 86 x 82 px |
 | `dragon_hearthscale.png` | Hearthscale (Uncommon, Fire) | 93 x 79 px |
 | `dragon_bramblefang.png` | Bramblefang (Rare, Nature) | 94 x 82 px |
-| `dragon_sunpetal.png` | Sunpetal (Epic, Nature) | 86 x 75 px |
-| `dragon_blazehorn.png` | Blazehorn (Legendary, Fire) | 93 x 90 px |
+| `dragon_sunpetal.png` | Sunpetal (Epic, Nature) | 121 x 107 px |
+| `dragon_blazehorn.png` | Blazehorn (Legendary, Fire), 192 frame | 192 x 188 px |
+| `dragon_pyrecrest.png` | Pyrecrest (Mythic, Fire), 192 frame | 178 x 185 px |
+| `dragon_goldenroot.png` | Goldenroot (Secret, Nature), 192 frame | 181 x 174 px |
+
+Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
