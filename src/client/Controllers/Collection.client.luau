@@ -78,6 +78,7 @@ local function toDragon(uid: string, dragon, level: number, cap: number)
 		power = math.floor(stats.power),
 		levelCost = 0, -- dragons level with the player for now
 		gearSlots = if rarityInfo then rarityInfo.gearSlots else 1,
+		stage = CombatConfig.evolutionOf(level).name, -- Hatchling, Juvenile, Adult, Elder
 	}
 end
 
