@@ -344,7 +344,7 @@ Hud.actions.buyPetEgg = function()
 	local r = ask("BuyPetEgg")
 	if not r.ok then
 		result(r)
-	end -- the hatch scene plays from the PetHatched push
+	end -- the UI plays the hatch scene from the PetHatched push
 end
 Hud.actions.togglePet = function(petId: string)
 	result(ask("TogglePet", { petId = petId }))
@@ -413,10 +413,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
 		})
-	elseif kind == "PetHatched" then
-		pcall(function()
-			Hud.app().showPet(data.petId, data.isNew)
-		end)
+	-- (PetHatched: the UI plays the pet hatch scene by itself.)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end

@@ -47,6 +47,7 @@ local ROLE_LOOK = {
 }
 local TIER_SIZE = { Tutorial = 0.2, Elite = 0.2, World = 0.28, Secret = 0.28 }
 local FLY_LIFT = 0.17
+local IMAGE_TOP_PAD = 0.22 -- share of a sprite frame above the creature's head
 
 -- World: background + battle stage, shaken as one on ultimates -----------------
 
@@ -59,6 +60,12 @@ local gui = make("ScreenGui", {
 
 local world = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1 }, gui)
 Background.create(world, GROUND_Y)
+-- Each world has its own backdrop (BUG-023): set it now and whenever the world changes.
+local function showWorld()
+	pcall(Background.setWorld, (player:GetAttribute("World") or 1) :: number)
+end
+showWorld()
+player:GetAttributeChangedSignal("World"):Connect(showWorld)
 local stage = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6 }, world)
 
 local flash = make("Frame", {
@@ -359,10 +366,12 @@ local function spawnEnemy(info)
 	frame.ZIndex = 5
 	frame.Parent = stage
 
-	-- CanvasGroups clip their children, so the HP bar sits inside the top edge.
+	-- CanvasGroups clip their children, so the HP bar sits inside the frame, at the top of
+	-- what you see: real sprites have empty space above the creature (BUG-024).
+	local topPad = if sheet then IMAGE_TOP_PAD else 0
 	local barBack = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
+		Position = UDim2.fromScale(0.5, topPad),
 		Size = UDim2.new(0.9, 0, 0, 5),
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 		BorderSizePixel = 0,
@@ -371,7 +380,7 @@ local function spawnEnemy(info)
 	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
 	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
-	local view: EnemyView = { frame = frame, bar = hpBar, size = size, element = info.element, role = info.role, tier = info.tier }
+	local view: EnemyView = { frame = frame, bar = hpBar, size = size * (1 - topPad), element = info.element, role = info.role, tier = info.tier }
 	enemyViews[info.id] = view
 	-- The server sends real seconds at the current speed; keep game seconds.
 	local walkGame = info.walkTime * gameSpeed
