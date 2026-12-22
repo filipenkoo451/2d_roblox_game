@@ -24,6 +24,9 @@ local overrides = {
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
+	Arenas = function(arenas)
+		arenas.Backdrops = { Altar = "backdrop_altar", RareHatch = "backdrop_rarehatch" }
+	end,
 	Worlds = function(worlds) -- the config, not the screen of the same name
 		if not worlds.List then
 			return
@@ -356,6 +359,15 @@ for _, device in DEVICES do
 	tap(world, "SKIP")
 	save(world, device, "skip")
 	app.close()
+	local pull = {}
+	for i, name in ART do
+		pull[i] = if i <= 10 then { name = name, art = name, rarity = ({ "Rare", "Epic", "Legendary" })[i % 3 + 1], element = "Fire", isNew = i == 3 } else nil
+	end
+	app.showSummon(pull)
+	world.advance(1.5)
+	save(world, device, "summon_ten")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	app.close()
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 	world.advance(1.95)
 	save(world, device, "peek")
@@ -500,6 +512,7 @@ do
 	local device = DEVICES[1]
 	local world = FakeUi.new(".", device.size, device.bar, {
 		UiTheme = overrides.UiTheme,
+		Arenas = overrides.Arenas,
 		SpriteSheets = overrides.SpriteSheets,
 		Products = function(products)
 			for _, group in { products.DeveloperProducts, products.Passes } do
