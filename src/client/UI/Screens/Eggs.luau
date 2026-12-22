@@ -48,15 +48,11 @@ local function build(ctx: Context.Context, content: Frame)
 						end
 					end)
 				else
-					-- One tap fills the nest with the rarest egg; the bag below lets players choose.
-					-- With a single nest it's the quickest egg, or a long one blocks all the others.
-					local open = 0
-					for _, other in state.nests do
-						open += if other.unlocked then 1 else 0
-					end
+					-- One tap starts the egg that hatches soonest, so a long one never blocks the
+					-- others by surprise; the bag below lets players choose.
 					local best: Types.Egg? = nil
-					for _, egg in Parts.byRarity(state.eggs) do
-						if not best or open == 1 and egg.hatchTime < best.hatchTime then
+					for _, egg in state.eggs do
+						if not best or egg.hatchTime < best.hatchTime then
 							best = egg
 						end
 					end
