@@ -103,6 +103,10 @@ local actions: { [string]: (Player, any) -> any } = {
 	EquipGear = function(player, payload)
 		local p = if type(payload) == "table" then payload else {}
 		local ok, err = GearService.equip(player, p.dragonUid, p.gearUid)
+		if not ok and err and err:sub(1, 11) == "SlotLocked:" then
+			-- Tell the screen which dragon rarity the slot needs.
+			return { ok = false, error = "SlotLocked", needs = err:sub(12) }
+		end
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	UnequipGear = function(player, payload)

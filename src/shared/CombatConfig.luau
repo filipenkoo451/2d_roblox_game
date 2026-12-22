@@ -15,7 +15,8 @@ local CombatConfig = {}
 
 CombatConfig.WAVE_BREAK = 2.0 -- seconds between a cleared wave and the next one
 CombatConfig.KO_PAUSE = 2.5 -- seconds before retrying after the whole squad faints
-CombatConfig.SPEEDS = { 1, 2 } -- 3x unlocks at world 3 (design doc, section 11)
+CombatConfig.SPEEDS = { 1, 2, 3 } -- 3x needs world 3 opened or the 3x pass (design doc 11)
+CombatConfig.SPEED3_WORLD = 3
 CombatConfig.CRIT_CHANCE = 0.1
 CombatConfig.CRIT_MULTIPLIER = 2
 CombatConfig.SQUAD_SIZE = 4

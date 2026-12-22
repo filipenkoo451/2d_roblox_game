@@ -138,7 +138,9 @@ local function toGear(uid: string, item)
 	end
 	return {
 		uid = uid,
-		name = string.upper(item.rarity .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		-- World-set gear is named after its set ("HELLFORGED HELM"); the card shows the rarity too.
+		name = string.upper((item.set or item.rarity) .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		set = item.set,
 		slot = item.slot,
 		rarity = item.rarity,
 		level = item.level,
@@ -350,7 +352,7 @@ local function result(r, okText: string?)
 		return
 	end
 	local messages = {
-		SlotLocked = "This dragon's rarity can't use that slot yet",
+		SlotLocked = if r.needs then "That slot needs a " .. r.needs .. " dragon or rarer" else "This dragon's rarity can't use that slot yet",
 		NotEnoughGold = "Not enough gold",
 		NotEnoughEssence = "Not enough essence: salvage gear for more",
 		MaxLevel = "Already at the top level",
