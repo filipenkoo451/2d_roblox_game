@@ -39,6 +39,15 @@ return function()
 		end
 	end)
 
+	test("every enemy and boss has a picture", function()
+		local Sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")
+		for _, name in { "Enemies", "Bosses" } do
+			for id, enemy in world.module("ReplicatedStorage", "Shared", "Config", name).List do
+				assert(Sheets[enemy.sprite], `{id} has no picture called {enemy.sprite}`)
+			end
+		end
+	end)
+
 	test("every 10th wave is a boss wave and no other", function()
 		for wave = 1, 100 do
 			equal(Config.isBossWave(wave), wave % 10 == 0, `wave {wave}`)

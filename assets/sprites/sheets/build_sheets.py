@@ -14,9 +14,11 @@ from PIL import Image
 ROOT = "assets/sprites"
 SIDE = 1024
 SHEET_IDS = {
-    "mobs_1": "MOBS1",
-    "bosses_1": "BOSSES1",
-    "bosses_2": "BOSSES2",
+    "mobs_1": "126778711985296",
+    "bosses_1": "131940148928185",
+    "bosses_2": "77861271812484",
+    "bosses_3": "112241961102774",
+    "bosses_4": "79075264312040",
 }
 
 def names(config, folder):
