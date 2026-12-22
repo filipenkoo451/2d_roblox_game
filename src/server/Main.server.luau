@@ -156,6 +156,9 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 		grantDragons = Roster.grantDragons,
 		getEgg = Roster.getEgg,
 		skipHatch = Roster.skipHatch,
+		-- Summons stay locked until the tutorial opens the altar (never for payers or
+		-- old saves). The monetization chat checks this before every summon.
+		canSummon = TutorialService.altarOpen,
 	})
 	Roster.setExtraNests(function(player)
 		return MonetizationService.passEffect(player, "extraNests", 0)

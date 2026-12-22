@@ -511,11 +511,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			isNew = data.outcome == "new",
 		})
 	-- (PetHatched: the UI plays the pet hatch scene by itself.)
-	elseif kind == "Gift" then
-		-- A tutorial gift: always shown as a gift with exactly what it is, never as luck.
-		Hud.showToast(data.title .. " " .. data.item)
-	elseif kind == "Tutorial" and data.hint then
-		Hud.showToast(data.hint)
+	-- (Gift, Tutorial, EggDropped and GearDropped: the HUD shows its own guide and gift scene.)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end
