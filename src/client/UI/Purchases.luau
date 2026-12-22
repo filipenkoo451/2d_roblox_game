@@ -23,6 +23,7 @@ local BANNER = Summons.FREE_BANNER
 local ERRORS = {
 	NotReady = "Still loading, try again",
 	BannerClosed = "The altar is closed right now",
+	AltarClosed = "The altar opens after the wave 10 boss",
 	NoFreeSummon = "No free summon left today",
 	EarnedGemsOnly = "Only earned Gems work here",
 	NotEnoughGems = "Not enough Gems",

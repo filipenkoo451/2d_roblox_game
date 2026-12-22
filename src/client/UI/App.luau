@@ -47,6 +47,7 @@ local ACTION_SOUNDS = {
 	placeEgg = "EggWobble",
 	upgradeGear = "Upgrade",
 	levelDragon = "Upgrade",
+	levelAll = "Upgrade",
 	fuseGear = "Merge",
 	mergePet = "Merge",
 	salvageGear = "Buy",
@@ -185,6 +186,11 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			saveVolumes = function(music, sounds)
 				if actions.setVolumes then
 					actions.setVolumes(music, sounds)
+				end
+			end,
+			saveAmbient = function(on)
+				if actions.setAmbient then
+					actions.setAmbient(on)
 				end
 			end,
 			open = function(name: string, openArg: any?)
