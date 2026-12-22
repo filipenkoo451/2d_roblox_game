@@ -40,6 +40,7 @@ end
 -- The parts of the fight that only the UI cares about.
 local function listenToFight()
 	local combat = ReplicatedStorage:WaitForChild("CombatEvent", math.huge) :: RemoteEvent
+	local introduced: { [number]: boolean } = {} -- worlds presented in this session
 	local warnedBy: any = nil -- the boss whose skill is on its way
 	combat.OnClientEvent:Connect(function(kind: string, data: any)
 		if kind == "BossWarn" then
@@ -63,6 +64,13 @@ local function listenToFight()
 			end
 			store:patch({ fighting = fighting })
 			Hud.app().setFightTimer(if data.mode == "worldBoss" then data.fightSeconds else nil)
+			-- World 1 waits for wave 11: the tutorial comes first, and so do its special enemies.
+			local world = data.world
+			local known = store.state.worlds[world]
+			if not data.mode and not introduced[world] and known and data.wave == (if world == 1 then 11 else 1) and known.best <= data.wave then
+				introduced[world] = true
+				Hud.app().showWorld(world)
+			end
 			local boss = data.enemies[1]
 			if boss and (data.bossTier == "World" or data.bossTier == "Secret") then
 				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })

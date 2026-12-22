@@ -73,6 +73,7 @@ export type App = {
 	toast: (text: string, color: Color3?) -> (),
 	showHatch: (dragon: Reveal.Prize) -> (),
 	showBoss: (boss: Types.BossIntro) -> (),
+	showWorld: (id: number) -> (), -- the first visit to a world
 	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
 	showWorldBoss: (result: Types.WorldBossResult) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
@@ -506,6 +507,15 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			else
 				Reveal.boss(kit, gui, boss)
 			end
+		end,
+		showWorld = function(id)
+			-- The player just tapped Travel on the map, so it is done with.
+			if window and window.name == "Worlds" then
+				close()
+			end
+			queueReveal(function()
+				return Reveal.world(kit, gui, id)
+			end)
 		end,
 		showRush = function(beaten, total, rewards)
 			queueReveal(function()
