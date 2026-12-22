@@ -232,6 +232,12 @@ Requests (`CollectionRequest`):
   - Slow and Weaken are capped at `EFFECT_MAX_AMOUNT`.
   - Event: `Effect { dragon, kind, seconds }`.
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
+## After a loss: the retry note
+
+- When the whole squad faints, it drops back one wave and replays it until the next player level, then tries again. `TeamDown` now has `{ wave, lostWave, retryAtLevel }`.
+- While that lasts, `Controls.retry = { wave, atLevel, boss }` (the lost wave, the level it tries again at, and whether that wave is a boss). It is nil again once the squad moves on, buys a dragon level, travels or picks a starter. The battle view patches it into the HUD as `retry = { wave, level, boss }`, and `false` when it is over (GUI item 29).
+- "Try now": `CombatEvent` `RetryNow` (`Hud.actions.retryWave()`, also `retryNow()`) goes back to the lost wave at once. Ignored during special fights.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

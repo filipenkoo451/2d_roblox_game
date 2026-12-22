@@ -478,6 +478,11 @@ Hud.actions.mergePet = function(petId: string)
 end
 
 -- Bosses: Boss Rush and secret bosses (fights are started on the combat remote).
+-- "Try now" on the retry note after a loss (Controls.retry): back to the lost wave at once.
+(Hud.actions :: any).retryNow = function()
+	combatEvent:FireServer("RetryNow")
+end
+(Hud.actions :: any).retryWave = (Hud.actions :: any).retryNow -- the GUI's name for it
 Hud.actions.startRush = function()
 	combatEvent:FireServer("StartBossRush")
 end

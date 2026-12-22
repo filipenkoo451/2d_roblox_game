@@ -102,6 +102,7 @@ type State = {
 	goldFind: number?,
 	restUntil: number?,
 	farmUntilLevel: number?,
+	retryWave: number?, -- the wave lost on, while farming the one before it
 	pendingUltimates: { [number]: boolean }?,
 }
 
@@ -177,6 +178,16 @@ local function sendControls(player: Player, state: State)
 		auto = state.auto,
 		paused = state.paused,
 		maxSpeed = maxSpeed(player, state.data), -- the speed button cycles 1x up to this
+		-- After a loss: the squad replays the wave before `wave` until the player reaches
+		-- `atLevel`, then tries again. `boss` says whether that wave is a boss. nil = not
+		-- farming. The HUD shows it by the wave plate with a "Try now" button (RetryNow).
+		retry = if state.farmUntilLevel and state.retryWave
+			then {
+				wave = state.retryWave,
+				atLevel = state.farmUntilLevel,
+				boss = Waves.bossFor(state.data.world or 1, state.retryWave, not state.data.counters.tutorialBossDone) ~= nil,
+			}
+			else nil,
 	})
 end
 
@@ -428,7 +439,10 @@ local function onDragonsLevelled(player: Player, changes: any)
 		end
 		applyStats(d, stats)
 	end
-	state.farmUntilLevel = nil
+	if state.farmUntilLevel then
+		state.farmUntilLevel, state.retryWave = nil, nil
+		sendControls(player, state) -- stronger now: the next cleared wave goes on
+	end
 	publishStats(player, state)
 	remote:FireClient(player, "DragonLevel", { changes = changes, team = teamSnapshot(state) })
 	for _, change in changes do
@@ -1068,7 +1082,10 @@ local function waveCleared(player: Player, state: State, now: number)
 		-- After a loss, farm the last cleared wave until the next level-up, then retry
 		-- (instead of fainting on the same wave again and again).
 	else
-		state.farmUntilLevel = nil
+		if state.farmUntilLevel then
+			state.farmUntilLevel, state.retryWave = nil, nil
+			sendControls(player, state) -- the retry note goes away
+		end
 		data.wave += 1
 	end
 	local key = tostring(data.world)
@@ -1235,11 +1252,14 @@ local function step(player: Player, state: State)
 		publishStats(player, state)
 	elseif #aliveSlots(state) == 0 then
 		-- Whole squad fainted: drop back one wave, level up a bit, try again.
+		local lost = state.data.wave
 		state.data.wave = math.max(1, state.data.wave - 1)
 		state.farmUntilLevel = state.data.level + 1
+		state.retryWave = lost
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
-		remote:FireClient(player, "TeamDown", { wave = state.data.wave })
+		remote:FireClient(player, "TeamDown", { wave = state.data.wave, lostWave = lost, retryAtLevel = state.farmUntilLevel })
+		sendControls(player, state)
 	elseif not anyAlive then
 		waveCleared(player, state, now)
 	end
@@ -1307,6 +1327,14 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			-- Past the player's top speed, the speed button wraps back to 1x.
 			state.speed = if value <= maxSpeed(player, state.data) then value else 1
 		end
+	elseif kind == "RetryNow" then
+		-- "Try now" from the retry note: back to the lost wave at once.
+		if state.farmUntilLevel and state.retryWave and not state.special then
+			state.data.wave = state.retryWave
+			state.farmUntilLevel, state.retryWave = nil, nil
+			state.restUntil = state.time
+			remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
+		end
 	elseif kind == "SetAuto" then
 		if typeof(value) == "boolean" then
 			state.auto = value
@@ -1355,7 +1383,7 @@ end)
 Roster.onStarterChosen(function(player: Player)
 	local state = states[player]
 	if state then
-		state.farmUntilLevel = nil -- a new world or starter starts fresh (BUG-026)
+		state.farmUntilLevel, state.retryWave = nil, nil -- a new world or starter starts fresh (BUG-026)
 		state.restUntil = state.time
 		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
 	end
