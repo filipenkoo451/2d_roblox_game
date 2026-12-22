@@ -51,7 +51,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
 | `Travel` | `{ world }`, any world up to `worldsOpened` | ok, or `Locked`. The squad starts that world at wave 1, and the fight restarts at once (`WaveRestart`) |
 | `SwapSquad` | `{ outUid, inUid }` | ok, or `BadRequest`, `NotOwned`, `BadTeam`. `inUid` takes `outUid`'s place in the squad (same position); if both are in the squad they swap places. `Hud.actions.swapTeam(outUid, inUid)` |
-| `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
+| `PlaceEgg` | `{ eggUid }`, or `{}` for the egg that hatches soonest (BUG-046) | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
 | `LevelDragon` | `{ dragonUid }` | ok, or `NotOwned`, `NeedsStars` (at its star cap), `AtPlayerLevel`, `NotEnoughGold`. One level for Gold |
 | `LevelAll` | none | `{ ok, levels }`, or `AtPlayerLevel`, `NotEnoughGold`. Squad only, cheapest level first, as far as the Gold goes |
 | `SetAmbient` | `{ on = true \| false }` | ok, or `BadRequest`. Saves the moving-worlds choice in `settings.ambient` |
