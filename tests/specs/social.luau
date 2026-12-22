@@ -55,8 +55,9 @@ return function()
 			local total, hits = 0, 0
 			for _ = 1, 120 do
 				world.advance(1)
-				m.Data.getData(host).level = 1 -- the same squad all the way
-				m.Data.getData(host).wave = 1
+				local data = m.Data.getData(host)
+				data.level, data.wave = 1, 1 -- the same squad all the way
+				data.team = { data.counters.starterUid }
 			end
 			for _, event in world.eventsOf("Hit", host) do
 				if not event.data.crit then
