@@ -415,6 +415,19 @@ function Roster.placeEgg(player: Player, eggUid: any): (boolean, string?)
 	return false, "NoFreeNest"
 end
 
+-- Whether one more egg fits in storage.
+function Roster.hasEggRoom(player: Player): boolean
+	local data = deps.getData(player)
+	if not data then
+		return false
+	end
+	local count = 0
+	for _ in data.eggs do
+		count += 1
+	end
+	return count < Roster.MAX_STORED_EGGS
+end
+
 -- A dropped egg. Its dragon is rolled now and saved (monetization rule).
 -- `fixedDragon` is for story rewards. Returns the egg uid, or nil if storage is full.
 function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): string?
