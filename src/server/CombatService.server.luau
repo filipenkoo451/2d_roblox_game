@@ -850,7 +850,9 @@ local function landBossSkill(player: Player, state: State, enemy: Enemy, skill: 
 end
 
 local function enemyActs(player: Player, state: State, enemy: Enemy, now: number)
-	local curve = curveWave(state.data)
+	-- The same wave the enemy's health came from: a Boss Rush, Secret or world boss
+	-- fights at its own strength, not the player's current wave (BUG-052).
+	local curve = state.curve or curveWave(state.data)
 	local baseHit = Config.enemyDamage(curve, enemy.kind) * bossRageMultiplier(state, enemy)
 
 	-- A wound-up boss skill lands when its warning time is over.

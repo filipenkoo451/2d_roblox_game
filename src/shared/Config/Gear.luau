@@ -139,6 +139,40 @@ Gear.Names = {
 	Charm = { Legendary = "Golden Clover Charm", Mythic = "Phoenix Feather", Secret = "Heart of the Rift" },
 } :: { [Slot]: { [string]: string } }
 
+-- Which slot a dropped piece is, per world (weights, any total). Worlds not listed drop
+-- every slot equally. World 1 leans toward the slots that early dragons can wear:
+-- Common and Uncommon dragons use only the Saddle, Rare adds Armor, Epic adds the Helm.
+-- Rarity chances and the number of drops don't change; this only picks the slot.
+Gear.SlotWeights = {
+	[1] = { Saddle = 35, Armor = 25, Helm = 12, Claws = 7, Tail = 7, Wings = 7, Charm = 7 },
+} :: { [number]: { [Slot]: number } }
+
+-- Chance (0 to 1) that a gear drop in `world` is `slot`. The Codex shows this number.
+function Gear.slotChance(world: number, slot: Slot): number
+	local w = Gear.SlotWeights[world]
+	if not w then
+		return 1 / #Gear.SlotOrder
+	end
+	local total = 0
+	for _, id in Gear.SlotOrder :: { any } do
+		total += w[id :: Slot] or 0
+	end
+	return (w[slot] or 0) / total
+end
+
+-- The slot of a gear drop in `world`, from one random number (0 up to 1).
+function Gear.pickSlot(world: number, roll: number): Slot
+	local order: { any } = Gear.SlotOrder
+	local acc = 0
+	for _, id in order do
+		acc += Gear.slotChance(world, id :: Slot)
+		if roll < acc then
+			return id :: Slot
+		end
+	end
+	return order[#order] :: Slot
+end
+
 -- The name to show for a gear piece: its own name from Legendary up, otherwise
 -- "<Rarity> <slot name>", e.g. "Rare Claw Blades".
 function Gear.displayName(slot: Slot, rarity: string): string
