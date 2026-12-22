@@ -25,6 +25,7 @@ export type Hud = {
 	toast: (text: string, color: Color3?) -> (),
 	setEffects: (index: number, effects: { string }) -> (),
 	showWarning: (warning: Types.SkillWarning?) -> (),
+	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
 }
 
 local MENU = {
@@ -116,8 +117,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
 	local socialPlate = kit:image(side, "card", 0, 22, 130, 20)
 	local onlineText = kit:text(socialPlate, "", 7, 6, 116, 9, { color = C.white })
-	local bossPlate = kit:tap(side, "button", 0, 44, 130, 26, C.red)
-	bossPlate.Selectable = false
+	local bossPlate = kit:tap(side, "button", 0, 44, 130, 26, C.red, function()
+		ctx.toggle("WorldBoss")
+	end, { Name = "WorldBoss" })
+	local bossDot = kit:icon(bossPlate, "dot", 122, -2)
 	kit:text(bossPlate, "WORLD BOSS", 0, 3, 130, 8, { align = "center", outline = true })
 	local bossText = kit:text(bossPlate, "", 0, 12, 130, 8, { align = "center", color = C.gold })
 
@@ -370,15 +373,27 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end
 
+	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
+	local fightAt = 0
 	ctx.onTick(function()
 		local boss = state.worldBoss
-		local left = if boss then boss.endsAt - ctx.now() else 0
-		bossPlate.Visible = left > 0
-		local y = if left > 0 then 72 else 44
+		bossPlate.Visible = boss ~= nil
+		local y = if boss then 72 else 44
 		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
 		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
-		if left > 0 then
-			bossText.Text = Format.time(left) .. " LEFT"
+		if boss then
+			-- During the fight the plate counts down the fight itself, in fight time.
+			local now = os.clock()
+			if fightLeft and not state.controls.paused then
+				fightLeft = math.max(0, fightLeft - (now - fightAt) * state.controls.speed)
+			end
+			fightAt = now
+			bossDot.Visible = boss.here and boss.canFight and not fightLeft
+			kit:setSprite(bossPlate, "button", if boss.here or fightLeft then C.red else C.purple)
+			bossText.Text = if fightLeft
+				then "FIGHT! " .. Format.time(fightLeft / state.controls.speed)
+				elseif boss.here then Format.time(boss.endsAt - ctx.now()) .. " LEFT"
+				else "IN " .. Format.time(boss.nextAt - ctx.now())
 		end
 	end)
 
@@ -438,6 +453,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			flash(ribbon, 1.2, function()
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
+		end,
+		setFightTimer = function(seconds)
+			fightLeft = if seconds then seconds * state.controls.speed else nil
+			fightAt = os.clock()
 		end,
 		setEffects = function(index, effects)
 			local card = cards[index]
