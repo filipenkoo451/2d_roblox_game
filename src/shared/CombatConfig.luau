@@ -222,8 +222,38 @@ function CombatConfig.waveBonusGold(wave: number): number
 	return CombatConfig.enemyGold(wave, "Dewblob") * 5
 end
 
+-- The first levels come quicker, so dragons can level with Gold from about wave 4 or 5:
+-- levels 1 to 3 cost this part of the curve, and levels 4 to 9 cost a little more, so
+-- the XP to reach level 10 stays the same (long-term pacing doesn't move).
+CombatConfig.EarlyXp = { 0.23, 0.3, 0.5 }
+CombatConfig.EARLY_XP_UNTIL = 10 -- the total to this level is kept
+local earlyRefund = nil :: number?
+local function earlyCompensation(): number
+	if earlyRefund == nil then
+		local saved, rest = 0, 0
+		for level = 1, CombatConfig.EARLY_XP_UNTIL - 1 do
+			local cost = CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
+			local share = CombatConfig.EarlyXp[level]
+			if share then
+				saved += cost * (1 - share)
+			else
+				rest += cost
+			end
+		end
+		earlyRefund = if rest > 0 then 1 + saved / rest else 1
+	end
+	return earlyRefund :: number
+end
+
 function CombatConfig.xpToNext(level: number): number
-	return CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
+	local cost = CombatConfig.levelCost(CombatConfig.Enemy.baseXp, level)
+	local share = CombatConfig.EarlyXp[level]
+	if share then
+		return math.max(1, math.ceil(cost * share))
+	elseif level < CombatConfig.EARLY_XP_UNTIL then
+		return math.ceil(cost * earlyCompensation())
+	end
+	return cost
 end
 
 -- Dragon levels cost Gold (design doc 4.4). The squad's XP level is the player level and
