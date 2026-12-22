@@ -78,7 +78,7 @@ local function listenToFight()
 		if kind == "WaveCleared" then
 			if data.worldCleared then
 				local rewards = data.rewards or {}
-				Hud.app().showVictory(data.world - 1, { gems = rewards.gems, egg = rewards.egg, gold = data.gold })
+				Hud.app().showVictory(if data.finalWorld then data.world else data.world - 1, { gems = rewards.gems, egg = rewards.egg, gold = data.gold })
 			else
 				Hud.app().waveCleared(CombatConfig.isBossWave(data.nextWave or 1))
 			end

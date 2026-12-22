@@ -83,6 +83,7 @@ export type App = {
 	showBoss: (boss: Types.BossIntro) -> (),
 	showWorld: (id: number) -> (), -- the first visit to a world
 	showVictory: (world: number, rewards: Types.Payout) -> (), -- this world's boss was beaten for the first time
+	showWorldCleared: (data: any) -> (), -- the battle view's call for the same win; the scene is already on its way
 	waveCleared: (bossNext: boolean) -> (), -- a quiet moment
 	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
 	showWorldBoss: (result: Types.WorldBossResult) -> (),
@@ -131,6 +132,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local window: { name: string, arg: any?, byGame: boolean?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
 
 	local starter: Frame? = nil
+	-- New dragons whose hatch scene is still to come, and a message that would give them away.
+	local surprise: { [string]: boolean | string } = {}
 
 	local open: (name: string, arg: any?, byGame: boolean?) -> ()
 	local close: () -> ()
@@ -158,6 +161,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			kit = kit,
 			store = store,
 			arg = arg,
+			isSurprise = function(dragon)
+				return surprise[dragon.art] ~= nil
+			end,
 			dialog = function(title: string, w: number, h: number): (Frame, () -> ())
 				assert(window, "A dialog needs an open window")
 				local parent = window.root
@@ -263,7 +269,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		Kit.make("TextButton", { -- darkens the battle; tapping it closes the window
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = C.ink,
-			BackgroundTransparency = 0.4,
+			BackgroundTransparency = Theme.WINDOW_SHADE,
 			BorderSizePixel = 0,
 			Text = "",
 			AutoButtonColor = false,
@@ -305,8 +311,6 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local revealing = false
 	local resting, restToken = false, 0
 	local passive: GuiObject? = nil -- a strip that is only there to read
-	-- New dragons whose hatch scene is still to come, and a message that would give them away.
-	local surprise: { [string]: boolean | string } = {}
 
 	function nextScene()
 		if not alive or revealing then
@@ -333,6 +337,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				local message = surprise[scene.art]
 				surprise[scene.art] = nil
 				hud.setSurprise(surprise)
+				if window then
+					window.refresh()
+				end
 				if typeof(message) == "string" then
 					hud.toast(message)
 				end
@@ -589,6 +596,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				return Reveal.victory(kit, gui, world, squad, Parts.rewards(rewards))
 			end)
 		end,
+		showWorldCleared = function(_data) end,
 		waveCleared = function(bossNext)
 			if not bossNext then
 				task.delay(0.6, offerGift) -- a gift for this wave arrives first

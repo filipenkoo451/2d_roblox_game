@@ -17,6 +17,7 @@ local RIBBON_Y = 82
 -- The menus open one by one, each once it has something to do. Best wave of World 1 that opens it;
 -- `opened` below lists what opens one earlier.
 local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20 } :: { [string]: number }
+local SMALL_PLATE = { ImageTransparency = Theme.SeeThrough.plate } -- no panel lies under these
 local everOpened: { [string]: boolean } = {} -- a menu that opened once stays, also after its last egg hatched
 local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
 
@@ -118,14 +119,14 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.open("Settings")
 		end,
 	}, { Name = "Settings" })
-	kit:image(settings.root, "cog", 7, 5, 20, 20)
+	kit:image(settings.root, "cog", 7, 4, 20, 20)
 
 	-- Right side: squad power, players, world boss -------------------------------------
 	local side = kit:box(root, 0, 0, 130, 122, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
-	local powerPlate = kit:image(side, "card", 0, 0, 130, 20)
+	local powerPlate = kit:image(side, "card", 0, 0, 130, 20, nil, SMALL_PLATE)
 	kit:image(powerPlate, "swords", 3, 2, 16, 16)
 	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
-	local socialPlate = kit:image(side, "card", 0, 22, 130, 20)
+	local socialPlate = kit:image(side, "card", 0, 22, 130, 20, nil, SMALL_PLATE)
 	local onlineText = kit:text(socialPlate, "", 7, 6, 116, 9, { color = C.white })
 	local bossPlate = kit:tap(side, "button", 0, 44, 130, 26, C.red, function()
 		ctx.toggle("WorldBoss")
@@ -143,7 +144,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
 			ctx.toggle(id)
 		end, { Name = id })
-		kit:image(tile, icon, 8, 1, 28, 28)
+		kit:image(tile, icon, 6, step - 47, 32, 32) -- right above its label; on low screens it stands out at the top
 		kit:text(tile, label, 0, step - 13, 45, 9, { align = "center", outline = true }, { ZIndex = 2 }) -- above the mark of the open menu
 		local mark = kit:image(tile, "select", -1, -1, 46, step)
 		mark.Visible = false
@@ -165,7 +166,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local cardW, cardH = 104, 56
 	local cardsW = 4 * (cardW + 3) - 3
 	local cardsX = math.min((W - cardsW) / 2, W - summonW - 8 - cardsW)
-	local friends = kit:image(root, "card", 0, 0, 62, 28, nil, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, 51, 1, -4) })
+	local friends = kit:image(root, "card", 0, 0, 62, 28, nil, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, 51, 1, -4), ImageTransparency = Theme.SeeThrough.plate })
 	kit:text(friends, "FRIEND", 0, 5, 62, 8, { align = "center", color = C.muted })
 	local friendsText = kit:text(friends, "", 0, 15, 62, 8, { align = "center", color = C.good })
 	friends.Visible = cardsX >= 116
@@ -194,7 +195,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 		-- What it just did, right above the card: never over the fight.
 		local skill = kit:image(card, "pill", 0, 0, cardW, 17, C.purple, { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(0.5, 0, 0, -13), Visible = false, ZIndex = 4, Name = "Skill" })
-		local skillText = kit:text(skill, "", 0, 0, 0, 0, { align = "center", outline = true }, { Size = UDim2.fromScale(1, 1) })
+		local skillText = kit:text(skill, "", 0, 0, cardW - 4, 27, { align = "center", outline = true, wrap = true }, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		cards[i] = { skill = skill, skillText = skillText, effects = effects, root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
 	end
 
@@ -545,8 +546,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			for i, card in cards do
 				local member = ctx.findDragon(inFight()[i])
 				if art and member and member.art == art then
+					-- As wide as the card, so two skills at once never cover each other; long names take two lines.
+					local two = #skill > 12
 					card.skillText.Text = string.upper(skill)
-					card.skill.Size = kit:size(math.max(60, #skill * Theme.TEXT + 16), 17)
+					card.skill.Size = kit:size(cardW, if two then 27 else 17)
 					kit:setSprite(card.skill, "pill", color)
 					kit:pop(card.skill, 0.7)
 					flash(card.skill, 1.1)
