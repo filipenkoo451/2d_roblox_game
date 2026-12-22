@@ -1,6 +1,6 @@
 --!strict
 -- Summon Altar. The odds are always visible and come from the table the server rolls with.
--- While the server keeps the altar closed, it shows the "opening soon" scene instead.
+-- While the server or the tutorial keeps the altar closed, it shows the "opening soon" scene.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
@@ -16,6 +16,7 @@ type Refresh = () -> ()
 
 local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 	local kit = ctx.kit
+	local summon, tutorial = ctx.store.state.summon, ctx.store.state.tutorial
 	local scene = kit:image(root, "card", 0, 0, 570, 240)
 	local rays = kit:image(scene, "rays", 189, 4, 192, 192, C.purple, { ImageTransparency = 0.45 })
 	kit:text(scene, "THE ALTAR AWAKENS SOON", 0, 10, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
@@ -31,7 +32,7 @@ local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 	end
 	kit:image(scene, "altar", 221, 38, 128, 128)
 
-	kit:text(scene, "THE RAREST DRAGONS ARE STILL ON THEIR WAY HERE. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE.", 16, 192, 336, 38, { color = C.white, wrap = true })
+	kit:text(scene, if summon.open and tutorial then "BEAT THE FIRST BOSS TO WAKE THE ALTAR. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE." else "THE RAREST DRAGONS ARE STILL ON THEIR WAY HERE. HATCH EGGS TO GROW YOUR SQUAD MEANWHILE.", 16, 192, 336, 38, { color = C.white, wrap = true })
 	kit:button(scene, 364, 190, 196, 40, {
 		text = "GO TO HATCHERY",
 		icon = "egg_nest",
@@ -152,8 +153,10 @@ local function build(ctx: Context.Context, content: Frame)
 	local refresh: Refresh
 	local function update()
 		-- The altar can open or close while the player is looking at it.
-		if state.summon.open ~= open then
-			open = state.summon.open
+		local step = state.tutorial
+		local now = state.summon.open and (step == nil or step.altarOpen)
+		if now ~= open then
+			open = now
 			if root then
 				root:Destroy()
 			end
@@ -164,7 +167,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	update()
 	return function(changed: Context.Changed?)
-		if not changed or changed.summon or changed.player then
+		if not changed or changed.summon or changed.player or changed.tutorial then
 			update()
 		end
 	end

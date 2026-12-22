@@ -4,6 +4,9 @@
 
 export type Fighter = { hp: number, maxHp: number, energy: number } -- energy is 0 to 1
 
+-- A big boss skill that lands in `seconds`. target is the skill's target from Config/Bosses.
+export type SkillWarning = { name: string, target: string, seconds: number }
+
 export type Dragon = {
 	uid: string,
 	name: string,
@@ -143,6 +146,8 @@ export type State = {
 	-- Secret bosses; nil hides them. fragments are by boss id; `needed` of them hatch the dragon.
 	secret: { keys: number, fragments: { [string]: number }, needed: number }?,
 	daily: Daily?, -- login gifts and quests; nil hides them
+	-- The guided first ten minutes; nil hides the guide. id is nil once it is done.
+	tutorial: { step: number, id: string?, hint: string?, done: boolean, altarOpen: boolean }?,
 	needsStarter: boolean, -- true until the player has picked their first dragon
 	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests
 }

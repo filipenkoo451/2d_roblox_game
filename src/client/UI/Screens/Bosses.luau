@@ -9,11 +9,10 @@ local Waves = require(Config:WaitForChild("Waves"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
-local Types = require(UI:WaitForChild("Types"))
+local Parts = require(UI:WaitForChild("Parts"))
 
 local C = Theme.Colors
 local BLACK = Color3.new(0, 0, 0)
-local TARGETS = { Front = "FRONT DRAGON", Back = "BACK DRAGON", All = "ALL DRAGONS", Random = "RANDOM DRAGON" } :: { [string]: string }
 
 local SECRET_ORDER: { string } = {}
 for world = 1, #Bosses.RushOrder do
@@ -191,7 +190,7 @@ local function build(ctx: Context.Context, content: Frame)
 		for i, row in skills do
 			local skill = boss.skills[i]
 			row.name.Text = if skill then string.upper(skill.name) else ""
-			row.target.Text = if skill then "HITS " .. (TARGETS[skill.target] or string.upper(skill.target)) else ""
+			row.target.Text = if skill then "HITS " .. (Parts.Targets[skill.target] or string.upper(skill.target)) else ""
 		end
 
 		rushSide.Visible, secretSide.Visible = isRush, not isRush

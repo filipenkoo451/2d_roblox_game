@@ -40,7 +40,21 @@ end
 -- The parts of the fight that only the UI cares about.
 local function listenToFight()
 	local combat = ReplicatedStorage:WaitForChild("CombatEvent", math.huge) :: RemoteEvent
+	local warnedBy: any = nil -- the boss whose skill is on its way
 	combat.OnClientEvent:Connect(function(kind: string, data: any)
+		if kind == "BossWarn" then
+			warnedBy = data.id
+			Hud.app().showWarning({ name = data.name, target = data.target, seconds = data.seconds })
+		elseif warnedBy and (kind == "WaveStart" or kind == "WaveRestart" or kind == "BossSkill" or kind == "EnemyDied" and data.id == warnedBy) then
+			warnedBy = nil
+			Hud.app().showWarning(nil)
+		end
+		if kind == "Effect" then
+			-- The server counts in fight time, which runs faster at 2x.
+			Hud.app().addEffect(data.dragon, data.kind, data.seconds / math.max(1, store.state.controls.speed))
+		elseif kind == "WaveStart" or kind == "WaveRestart" then
+			Hud.app().clearEffects()
+		end
 		if kind == "WaveStart" then
 			-- Squad changes join at the next wave, so the cards follow the fight, not the team.
 			local fighting = {}
@@ -52,19 +66,35 @@ local function listenToFight()
 			if boss and (data.bossTier == "World" or data.bossTier == "Secret") then
 				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })
 			end
-		elseif kind == "OfflineEarnings" and data.gold >= 1 then
+		elseif kind == "OfflineEarnings" and (data.gold >= 1 or (data.xp or 0) >= 1) then
 			local hours, minutes = data.seconds // 3600, data.seconds % 3600 // 60
-			Hud.app().showWelcome("+" .. Format.short(data.gold), (if hours > 0 then hours .. "H " else "") .. minutes .. "M")
+			Hud.app().showWelcome("+" .. Format.short(data.gold), (if hours > 0 then hours .. "H " else "") .. minutes .. "M", if (data.xp or 0) >= 1 then "+" .. Format.short(data.xp) .. " XP" else nil, data.levels)
 		end
 	end)
 end
 
--- Pet eggs open with a short scene.
-local function listenToPets()
+-- Pet eggs open with a short scene, and gifts are unwrapped. A gift's egg or gear arrives just
+-- before the Gift message that names it, so that is where its picture comes from.
+local function listenToCollection()
 	local collection = ReplicatedStorage:WaitForChild("CollectionEvent", math.huge) :: RemoteEvent
+	local giftEggs: { [string]: boolean } = {}
+	local inside: Types.Reward? = nil
 	collection.OnClientEvent:Connect(function(kind: string, data: any)
 		if kind == "PetHatched" then
 			Hud.app().showPet(data.petId, data.isNew == true)
+		elseif kind == "EggDropped" and data.gift then
+			giftEggs[data.uid] = true
+			if data.source == "Tutorial" then
+				inside = { icon = "egg", rarity = data.rarity, text = "" }
+			end
+		elseif kind == "GearDropped" and data.gift then
+			inside = { icon = data.slot, rarity = data.rarity, text = "" }
+		elseif kind == "Gift" then
+			Hud.app().showGift(data.title, data.item, inside)
+			inside = nil
+		elseif kind == "EggHatched" and giftEggs[data.eggUid] then
+			giftEggs[data.eggUid] = nil
+			Hud.app().giftHatched(data.dragonId)
 		end
 	end)
 end
@@ -95,7 +125,7 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	Purchases.start(store, Hud.actions, app :: App.App)
 	task.spawn(listenToFight)
-	task.spawn(listenToPets)
+	task.spawn(listenToCollection)
 
 	player:GetAttributeChangedSignal("Pass_AutoHatch"):Connect(function()
 		store:patch({ autoNest = player:GetAttribute("Pass_AutoHatch") == true })
