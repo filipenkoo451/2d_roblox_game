@@ -230,10 +230,10 @@ function CombatConfig.levelCap(worldsOpened: number): number
 	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
 end
 
--- Gold per second a squad earns at a curve wave. Measured idle play clears about one wave
--- every 48 s once the early waves are behind it, so offline (x efficiency) stays well
--- below playing.
-CombatConfig.OFFLINE_WAVE_SECONDS = 48
+-- Gold per second a squad earns at a curve wave. Idle play clears about one wave every
+-- 12 s, and offline pays that times `Offline.efficiency` (25%). At 48 s it paid only
+-- about 5% of playing from world 3 on (monetization check).
+CombatConfig.OFFLINE_WAVE_SECONDS = 12
 function CombatConfig.offlineGoldPerSecond(wave: number): number
 	local w = math.max(1, wave - 1)
 	local perWave = CombatConfig.enemyGold(w, "Dewblob") * CombatConfig.enemyCount(w) + CombatConfig.waveBonusGold(w)
@@ -257,12 +257,12 @@ for _, id in Dragons.StarterIds do
 end
 
 -- Evolution stages (design doc 4.4): visual growth plus a stat bump. `size` scales the
--- dragon's sprite on screen; `statBonus` multiplies its HP and Power.
+-- dragon's sprite on screen (kept small so four Elders don't hide each other, BUG-036); `statBonus` multiplies its HP and Power.
 CombatConfig.Evolution = {
 	{ name = "Hatchling", level = 1, statBonus = 0, size = 1 },
-	{ name = "Juvenile", level = 20, statBonus = 0.1, size = 1.15 },
-	{ name = "Adult", level = 50, statBonus = 0.25, size = 1.3 },
-	{ name = "Elder", level = 100, statBonus = 0.45, size = 1.45 },
+	{ name = "Juvenile", level = 20, statBonus = 0.1, size = 1.08 },
+	{ name = "Adult", level = 50, statBonus = 0.25, size = 1.16 },
+	{ name = "Elder", level = 100, statBonus = 0.45, size = 1.25 },
 }
 
 -- The stage for a level, and its index.

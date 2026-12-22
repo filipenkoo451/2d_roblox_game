@@ -526,6 +526,14 @@ function Roster.update(player: Player)
 			changed = true
 		end
 	end
+	-- Instant eggs (the tutorial Mythic) never queue for a nest (BUG-034).
+	local inNest = eggsInNests(data)
+	for uid, egg in table.clone(data.eggs) do
+		if egg.instant and not inNest[uid] then
+			hatch(player, data, uid)
+			changed = true
+		end
+	end
 	local before = #data.nests
 	fillNests(player, data)
 	if changed or #data.nests ~= before then
