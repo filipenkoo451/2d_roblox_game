@@ -70,5 +70,14 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_spirecrag.png` | Spirecrag (Legendary, Storm), 192 frame | 187 x 184 px |
 | `dragon_cyclorax.png` | Cyclorax (Mythic, Storm), 192 frame | 155 x 174 px |
 | `dragon_voltharion.png` | Voltharion (Secret, Storm), 192 frame | 184 x 165 px |
+| `dragon_halopup.png` | Halopup (Common, Light) | 77 x 89 px |
+| `dragon_featherkin.png` | Featherkin (Common, Light) | 62 x 82 px |
+| `dragon_chimeling.png` | Chimeling (Uncommon, Light) | 80 x 77 px |
+| `dragon_sunspark.png` | Sunspark (Uncommon, Light) | 91 x 89 px |
+| `dragon_dawnfeather.png` | Dawnfeather (Rare, Light) | 94 x 92 px |
+| `dragon_pegasyr.png` | Pegasyr (Epic, Light) | 115 x 104 px |
+| `dragon_solmane.png` | Solmane (Legendary, Light), 192 frame | 182 x 171 px |
+| `dragon_empyrix.png` | Empyrix (Mythic, Light), 192 frame | 166 x 180 px |
+| `dragon_lumenara.png` | Lumenara (Secret, Light), 192 frame | 181 x 154 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
