@@ -12,6 +12,7 @@ export type Context = {
 	store: Store.Store,
 	act: (name: string, ...any) -> (), -- sends a request to the server
 	saveVolumes: (music: number, effects: number) -> (),
+	saveAmbient: (on: boolean) -> (),
 	open: (screen: string, arg: any?) -> (),
 	toggle: (screen: string) -> (),
 	now: () -> number, -- server time

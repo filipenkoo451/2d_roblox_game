@@ -241,7 +241,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 
 	-- Tutorial guide -------------------------------------------------------------------------
 	local activeMenu: string? = nil
-	local guide = Guide.build(ctx, root, {
+	local guide, hushGuide = Guide.build(ctx, root, {
 		menu = function(id)
 			if id == "Summon" then
 				return { root = summon.root, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50 }
@@ -264,6 +264,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		restX = 52,
 		restY = tileTop,
 		maxWidth = math.clamp(controlX - 58, 180, 232),
+		bannerBottom = RIBBON_Y + 46,
 	})
 
 	local fighters: { Types.Fighter } = {}
@@ -322,7 +323,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -346,7 +347,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				questCalls = questCalls or daily.login.canClaim or claimed == #daily.quests and not daily.allDone.claimed
 			end
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -433,6 +434,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end
 			ribbon.Position = kit:at(-1, 0, 0, 0)
 			TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, 0, 0, 0) }):Play()
+			hushGuide(1.4)
 			flash(ribbon, 1.2, function()
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
@@ -455,9 +457,13 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			warnToken += 1
 			local token = warnToken
 			warnPlate.Visible = warning ~= nil and not menuOpen
+			if not warning then
+				hushGuide(0)
+			end
 			if not warning or menuOpen then
 				return
 			end
+			hushGuide(warning.seconds + 60) -- the countdown stops while the game is paused
 			ribbon.Visible = false
 			warnName.Text = string.upper(warning.name)
 			warnTarget.Text = "HITS " .. (Parts.Targets[warning.target] or string.upper(warning.target))
@@ -466,6 +472,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				while token == warnToken and warnPlate.Parent do
 					if left <= 0 then
 						warnPlate.Visible = false
+						hushGuide(0)
 						return
 					end
 					warnTime.Text = string.format("%.1f", left)

@@ -9,7 +9,9 @@ export type Skill = {
 	name: string, -- shown on the skill banner
 	target: Enemies.Target,
 	multiplier: number, -- x the boss's normal hit
-	cooldown: number, -- seconds
+	cooldown: number, -- seconds between uses
+	start: number?, -- seconds after arriving until the first use; default: cooldown
+	windUp: number?, -- seconds of warning on screen before it lands
 	effect: Enemies.Effect?,
 }
 export type TierStats = {
@@ -153,9 +155,10 @@ Bosses.List = {
 		tier = "World",
 		world = 1,
 		element = "Nature",
+		-- Pattern: two fists on the front dragon, then the sails hit everyone.
 		skills = {
-			{ name = "Boulder Fist", target = "Front", multiplier = 2.5, cooldown = 7 },
-			{ name = "Reaping Sails", target = "All", multiplier = 1.8, cooldown = 12 },
+			{ name = "Boulder Fist", target = "Front", multiplier = 2.5, cooldown = 6, start = 3 },
+			{ name = "Reaping Sails", target = "All", multiplier = 1.8, cooldown = 13, start = 12, windUp = 1.5 },
 		},
 		sprite = "boss_grumblemill",
 	},
@@ -165,9 +168,10 @@ Bosses.List = {
 		tier = "World",
 		world = 2,
 		element = "Frost",
+		-- Pattern: mostly quiet, then one big avalanche.
 		skills = {
-			{ name = "Icefall", target = "Random", multiplier = 2.6, cooldown = 7, effect = { kind = "Slow", amount = 0.25, seconds = 3 } },
-			{ name = "Avalanche", target = "All", multiplier = 1.9, cooldown = 12, effect = { kind = "Slow", amount = 0.25, seconds = 3 } },
+			{ name = "Icefall", target = "Random", multiplier = 2, cooldown = 8, start = 4, effect = { kind = "Slow", amount = 0.25, seconds = 3 } },
+			{ name = "Avalanche", target = "All", multiplier = 2.8, cooldown = 17, start = 10, windUp = 2, effect = { kind = "Slow", amount = 0.35, seconds = 4 } },
 		},
 		sprite = "boss_peakback",
 	},
@@ -177,9 +181,10 @@ Bosses.List = {
 		tier = "World",
 		world = 3,
 		element = "Fire",
+		-- Pattern: a steady hammer beat on the front dragon, then slag for everyone.
 		skills = {
-			{ name = "Tempering Blow", target = "Front", multiplier = 2.8, cooldown = 7 },
-			{ name = "Rain of Slag", target = "All", multiplier = 1.8, cooldown = 12, effect = { kind = "Burn", amount = 0.3, seconds = 4 } },
+			{ name = "Tempering Blow", target = "Front", multiplier = 1.5, cooldown = 3, start = 2 },
+			{ name = "Rain of Slag", target = "All", multiplier = 1.7, cooldown = 13, start = 11.5, windUp = 1.5, effect = { kind = "Burn", amount = 0.3, seconds = 4 } },
 		},
 		sprite = "boss_forgemaster_kragmaul",
 	},
@@ -189,9 +194,10 @@ Bosses.List = {
 		tier = "World",
 		world = 4,
 		element = "Storm",
+		-- Pattern: small tentacles grab dragons at random, then the whirlpool.
 		skills = {
-			{ name = "Tentacle Crush", target = "Random", multiplier = 2.8, cooldown = 6 },
-			{ name = "Maelstrom", target = "All", multiplier = 2, cooldown = 12, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
+			{ name = "Tentacle Crush", target = "Random", multiplier = 1.4, cooldown = 2.5, start = 2 },
+			{ name = "Maelstrom", target = "All", multiplier = 1.9, cooldown = 14, start = 10, windUp = 1.5, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
 		},
 		sprite = "boss_krakthrone",
 	},
@@ -201,9 +207,10 @@ Bosses.List = {
 		tier = "World",
 		world = 5,
 		element = "Nature",
+		-- Pattern: snares the rear dragon, then spores, over and over.
 		skills = {
-			{ name = "Root Snare", target = "Front", multiplier = 2.8, cooldown = 7, effect = { kind = "Slow", amount = 0.3, seconds = 3 } },
-			{ name = "Spore Bloom", target = "All", multiplier = 2, cooldown = 12, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
+			{ name = "Root Snare", target = "Back", multiplier = 2.5, cooldown = 7, start = 4, windUp = 1, effect = { kind = "Slow", amount = 0.4, seconds = 3 } },
+			{ name = "Spore Bloom", target = "All", multiplier = 1.2, cooldown = 8, start = 6, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
 		},
 		sprite = "boss_mycelith",
 	},
@@ -213,9 +220,10 @@ Bosses.List = {
 		tier = "World",
 		world = 6,
 		element = "Storm",
+		-- Pattern: quick lightning on random dragons, then the sky falls.
 		skills = {
-			{ name = "Rod Strike", target = "Random", multiplier = 3, cooldown = 6, effect = { kind = "Stun", amount = 1, seconds = 0.6 } },
-			{ name = "Sky Collapse", target = "All", multiplier = 2.1, cooldown = 12 },
+			{ name = "Rod Strike", target = "Random", multiplier = 1.6, cooldown = 3, start = 2, effect = { kind = "Stun", amount = 1, seconds = 0.6 } },
+			{ name = "Sky Collapse", target = "All", multiplier = 2.4, cooldown = 16, start = 9.5, windUp = 2 },
 		},
 		sprite = "boss_tempestarch",
 	},
@@ -225,9 +233,10 @@ Bosses.List = {
 		tier = "World",
 		world = 7,
 		element = "Light",
+		-- Pattern: one huge verdict on the front dragon. Shield it.
 		skills = {
-			{ name = "Verdict", target = "Front", multiplier = 3.2, cooldown = 7 },
-			{ name = "Blinding Dawn", target = "All", multiplier = 2.2, cooldown = 12, effect = { kind = "Weaken", amount = 0.25, seconds = 4 } },
+			{ name = "Blinding Dawn", target = "All", multiplier = 1.6, cooldown = 13, start = 4, effect = { kind = "Weaken", amount = 0.25, seconds = 4 } },
+			{ name = "Verdict", target = "Front", multiplier = 6, cooldown = 12, start = 8, windUp = 2.5 },
 		},
 		sprite = "boss_solthrone",
 	},
@@ -237,9 +246,10 @@ Bosses.List = {
 		tier = "World",
 		world = 8,
 		element = "Shadow",
+		-- Pattern: eats the squad from the back, then ends the nest.
 		skills = {
-			{ name = "Devour", target = "Front", multiplier = 3.5, cooldown = 7 },
-			{ name = "End of the Nest", target = "All", multiplier = 2.4, cooldown = 12, effect = { kind = "Burn", amount = 0.35, seconds = 4 } },
+			{ name = "Devour", target = "Back", multiplier = 3.5, cooldown = 6, start = 3, windUp = 1 },
+			{ name = "End of the Nest", target = "All", multiplier = 2.8, cooldown = 17, start = 11, windUp = 2.5, effect = { kind = "Burn", amount = 0.35, seconds = 4 } },
 		},
 		sprite = "boss_nihilarch",
 	},
@@ -252,7 +262,7 @@ Bosses.List = {
 		world = 1,
 		element = "Nature",
 		skills = {
-			{ name = "Gilded Breath", target = "All", multiplier = 2.2, cooldown = 9 },
+			{ name = "Gilded Breath", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2 },
 			{ name = "Statue Slam", target = "Front", multiplier = 3.5, cooldown = 7, effect = { kind = "Stun", amount = 1, seconds = 0.6 } },
 		},
 		sprite = "boss_goldenroot",
@@ -264,7 +274,7 @@ Bosses.List = {
 		world = 2,
 		element = "Frost",
 		skills = {
-			{ name = "Aurora Veil", target = "All", multiplier = 2.2, cooldown = 9, effect = { kind = "Slow", amount = 0.3, seconds = 3 } },
+			{ name = "Aurora Veil", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2, effect = { kind = "Slow", amount = 0.3, seconds = 3 } },
 			{ name = "Polar Lance", target = "Front", multiplier = 3.5, cooldown = 7 },
 		},
 		sprite = "boss_borealyx",
@@ -276,7 +286,7 @@ Bosses.List = {
 		world = 3,
 		element = "Fire",
 		skills = {
-			{ name = "Magma Tide", target = "All", multiplier = 2.2, cooldown = 9, effect = { kind = "Burn", amount = 0.35, seconds = 4 } },
+			{ name = "Magma Tide", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2, effect = { kind = "Burn", amount = 0.35, seconds = 4 } },
 			{ name = "Obsidian Claw", target = "Front", multiplier = 3.5, cooldown = 7 },
 		},
 		sprite = "boss_vulkarra",
@@ -288,7 +298,7 @@ Bosses.List = {
 		world = 4,
 		element = "Storm",
 		skills = {
-			{ name = "Pressure Wave", target = "All", multiplier = 2.2, cooldown = 9, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
+			{ name = "Pressure Wave", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
 			{ name = "Lure and Snap", target = "Random", multiplier = 3.5, cooldown = 7 },
 		},
 		sprite = "boss_thalassor",
@@ -300,7 +310,7 @@ Bosses.List = {
 		world = 5,
 		element = "Light",
 		skills = {
-			{ name = "Prism Storm", target = "All", multiplier = 2.2, cooldown = 9 },
+			{ name = "Prism Storm", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2 },
 			{ name = "Facet Cut", target = "Front", multiplier = 3.5, cooldown = 7, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
 		},
 		sprite = "boss_prismara",
@@ -312,7 +322,7 @@ Bosses.List = {
 		world = 6,
 		element = "Storm",
 		skills = {
-			{ name = "Chain Thunder", target = "All", multiplier = 2.2, cooldown = 9, effect = { kind = "Stun", amount = 1, seconds = 0.6 } },
+			{ name = "Chain Thunder", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2, effect = { kind = "Stun", amount = 1, seconds = 0.6 } },
 			{ name = "Skysplitter", target = "Front", multiplier = 3.5, cooldown = 7 },
 		},
 		sprite = "boss_voltharion",
@@ -324,7 +334,7 @@ Bosses.List = {
 		world = 7,
 		element = "Light",
 		skills = {
-			{ name = "First Light", target = "All", multiplier = 2.2, cooldown = 9, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
+			{ name = "First Light", target = "All", multiplier = 2.2, cooldown = 9, windUp = 1.2, effect = { kind = "Weaken", amount = 0.2, seconds = 4 } },
 			{ name = "Halo Ram", target = "Front", multiplier = 3.5, cooldown = 7 },
 		},
 		sprite = "boss_lumenara",
@@ -336,7 +346,7 @@ Bosses.List = {
 		world = 8,
 		element = "Shadow",
 		skills = {
-			{ name = "Erase", target = "All", multiplier = 2.4, cooldown = 9 },
+			{ name = "Erase", target = "All", multiplier = 2.4, cooldown = 9, windUp = 1.2 },
 			{ name = "Swallow Stars", target = "Front", multiplier = 3.8, cooldown = 7, effect = { kind = "Weaken", amount = 0.25, seconds = 4 } },
 		},
 		sprite = "boss_oblivyx",

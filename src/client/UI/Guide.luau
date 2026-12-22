@@ -1,7 +1,7 @@
 --!strict
 -- The tutorial guide on the HUD: a short hint, and an arrow at the button to tap. It reads
--- `state.tutorial` and never decides anything itself. (The Gear screen draws its own arrow at
--- the Equip button.)
+-- `state.tutorial` and never decides anything itself. (The Gear and Dragons
+-- screens draw their own arrows at the buttons to tap.)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
@@ -19,6 +19,7 @@ export type Spots = {
 	restX: number, -- the hint's place when there is nothing to tap
 	restY: number,
 	maxWidth: number,
+	bannerBottom: number, -- a hint above this makes way for skill banners
 }
 
 -- How many lines a text takes when it wraps at whole words.
@@ -35,15 +36,22 @@ local function lineCount(text: string, perLine: number): number
 	return lines
 end
 
--- Returns a function that redraws the guide; `menu` is the open window, if any.
-function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: string?) -> ()
+-- Returns a function that redraws the guide (`menu` is the open window, if any), and one that
+-- hides the hint for some seconds while a banner plays; the arrow stays.
+function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: string?) -> (), (seconds: number) -> ())
 	local kit, state = ctx.kit, ctx.store.state
-	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 6 }) -- over the skill banner
+	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 6 })
 	local label: TextLabel? = nil
 	local shown = ""
 	local pointer: GuiObject? = nil
 	local pointedAt: GuiObject? = nil
 	local altarSeen = false
+	local wanted, inTheWay = false, false
+	local quiet, quietToken = false, 0
+
+	local function showPlate()
+		plate.Visible = wanted and not (quiet and inTheWay)
+	end
 
 	local function point(spot: Spot?)
 		local target = if spot then spot.root else nil
@@ -58,8 +66,9 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: st
 	end
 
 	local function say(text: string?, spot: Spot?)
-		plate.Visible = text ~= nil
+		wanted = text ~= nil
 		if not text then
+			showPlate()
 			return
 		end
 		local upper = string.upper(text)
@@ -72,11 +81,11 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: st
 			end
 			shown, label = upper, kit:text(plate, upper, 10, 10, inner + 2, h - 14, { wrap = true, top = true })
 		end
-		if spot then
-			plate.Position = kit:at(0, spot.x, 0, if spot.side == "top" then spot.y - h else spot.y)
-		else
-			plate.Position = kit:at(0, spots.restX, 0, spots.restY)
-		end
+		local x = if spot then spot.x else spots.restX
+		local y = if not spot then spots.restY elseif spot.side == "top" then spot.y - h else spot.y
+		plate.Position = kit:at(0, x, 0, y)
+		inTheWay = y < spots.bannerBottom
+		showPlate()
 	end
 
 	-- What to do now: the hint, and what to tap for it.
@@ -102,13 +111,18 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: st
 				return "PUT GEAR ON A DRAGON TO MAKE IT STRONGER!", spots.menu("Gear")
 			end
 			return COMING, nil
+		elseif step.id == "LevelUp" then
+			if state.levelAll and state.levelAll.levels > 0 then
+				return "LEVEL UP YOUR DRAGONS!", spots.menu("Dragons")
+			end
+			return "WIN WAVES TO EARN GOLD. YOU NEED IT TO LEVEL UP YOUR DRAGONS!", nil
 		elseif step.altarOpen and state.summon.open and not altarSeen then
 			return "THE SUMMON ALTAR IS OPEN. TAKE A LOOK!", spots.menu("Summon")
 		end
 		return step.hint, nil
 	end
 
-	return function(menu: string?)
+	local function refresh(menu: string?)
 		altarSeen = altarSeen or menu == "Summon"
 		local text, spot = current()
 		-- A window covers the hint, so only the arrow stays, and not at the tab that is open.
@@ -120,6 +134,20 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: st
 			say(text, spot)
 		end
 	end
+
+	local function hush(seconds: number)
+		quietToken += 1
+		local token = quietToken
+		quiet = seconds > 0
+		showPlate()
+		task.delay(seconds, function()
+			if token == quietToken and plate.Parent then
+				quiet = false
+				showPlate()
+			end
+		end)
+	end
+	return refresh, hush
 end
 
 return Guide

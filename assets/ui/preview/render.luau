@@ -24,6 +24,9 @@ local overrides = {
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
+	Arenas = function(arenas)
+		arenas.Backdrops = { Altar = "backdrop_altar", RareHatch = "backdrop_rarehatch" }
+	end,
 	Worlds = function(worlds) -- the config, not the screen of the same name
 		if not worlds.List then
 			return
@@ -227,6 +230,22 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	local before = store.state
+	local dragons, player = table.clone(before.dragons), table.clone(before.player)
+	player.level = 24
+	for i, dragon in dragons do
+		if table.find(before.team, dragon.uid) then
+			dragons[i] = table.clone(dragon)
+			dragons[i].level = 24
+		end
+	end
+	local levelAll = before.levelAll
+	local oldDragons, oldPlayer = before.dragons, before.player
+	app.open("Dragons", "d1")
+	store:patch({ dragons = dragons, player = player, levelAll = { levels = 0, gold = 0 } })
+	save(world, device, "dragons_capped")
+	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
+	app.close()
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")
@@ -266,6 +285,15 @@ for _, device in DEVICES do
 	world.load(world.client.SoundPlayer).setMusicVolume(0.6)
 	app.open("Settings")
 	save(world, device, "settings")
+	tap(world, "ON")
+	assert(world.load(world.client.Background).getAmbient() == false, "the world effects switch does nothing")
+	save(world, device, "settings_still")
+	tap(world, "OFF")
+	app.close()
+	guide("LevelUp")
+	app.open("Dragons")
+	world.advance(0.6)
+	save(world, device, "guide_level")
 	app.close()
 	guide("MiniBoss", "Beat the boss at wave 10 to open the Summon Altar.")
 	guide("NestThief")
@@ -273,6 +301,24 @@ for _, device in DEVICES do
 	app.close()
 	guide("NestThief", "A thief stole an egg! Beat it at wave 15 to get it back.")
 	save(world, device, "guide_thief")
+	local function hintShows(inst)
+		for _, child in (inst or world.gui).children do
+			if child.props.Name == "Guide" then
+				return child.props.Visible
+			end
+			local found = hintShows(child)
+			if found ~= nil then
+				return found
+			end
+		end
+		return nil
+	end
+	app.showSkill("Quake", "Ember", "ALL", roblox.Color3.fromRGB(230, 60, 60))
+	world.advance(0.6)
+	assert(not hintShows(), "the hint should make way for a skill banner")
+	save(world, device, "guide_banner")
+	world.advance(1.2)
+	assert(hintShows(), "the hint should come back after the banner")
 	store:patch({ tutorial = { step = 7, done = true, altarOpen = true } })
 	local function reveal()
 		return world.gui.GameUi:FindFirstChild("Reveal")
@@ -312,6 +358,15 @@ for _, device in DEVICES do
 	app.open("Eggs")
 	tap(world, "SKIP")
 	save(world, device, "skip")
+	app.close()
+	local pull = {}
+	for i, name in ART do
+		pull[i] = if i <= 10 then { name = name, art = name, rarity = ({ "Rare", "Epic", "Legendary" })[i % 3 + 1], element = "Fire", isNew = i == 3 } else nil
+	end
+	app.showSummon(pull)
+	world.advance(1.5)
+	save(world, device, "summon_ten")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
 	app.close()
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 	world.advance(1.95)
@@ -397,7 +452,7 @@ do
 	Hud.app().close()
 	world.advance(2)
 	assert(#saved == 1 and saved[1].music == 1 and saved[1].effects == 0.9, "a volume change should be saved once")
-	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 1, "speed should cycle back to 1")
+	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 3, "2x should ask for 3x (the server wraps to 1x while 3x is locked)")
 	save(world, device, "live")
 
 	-- Gifts and offline earnings, pushed the way the server sends them.
@@ -457,6 +512,7 @@ do
 	local device = DEVICES[1]
 	local world = FakeUi.new(".", device.size, device.bar, {
 		UiTheme = overrides.UiTheme,
+		Arenas = overrides.Arenas,
 		SpriteSheets = overrides.SpriteSheets,
 		Products = function(products)
 			for _, group in { products.DeveloperProducts, products.Passes } do

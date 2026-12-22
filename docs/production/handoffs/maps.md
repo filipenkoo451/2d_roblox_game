@@ -37,6 +37,14 @@ New: `src/shared/Config/Worlds.luau`, and `src/client/Background.luau` now draws
 
 **Save:** two numbers from 0 to 1, `musicVolume` and `effectsVolume` (default 1), next to the player's other settings. Clamp them on the server.
 
+### Arenas
+
+Boss Rush, secret bosses and the server world boss get their own place. In `CombatView`, one line in `WaveStart`, next to `SoundPlayer.fight`, on every wave:
+
+`Background.setArena(Arenas.forFight(data.bossTier, data.mode))`
+
+`Arenas` is `Config/Arenas`. It returns nil for ordinary fights, which brings the world back, so there is nothing to call when a fight ends. For the server world boss, send `mode = "worldBoss"` in `WaveStart`. If that boss gets its own screen instead, call `Background.setArena("WorldBoss")` when it opens and `Background.setArena(nil)` when it closes.
+
 ### Moving worlds
 
 Nothing to call: `CombatView` already does it. **Save:** one boolean, `ambient` (default nil, meaning the player never chose), next to the player's other settings.
@@ -54,10 +62,12 @@ For a world map, arrival banner or world name in the top bar, read `Worlds.get(i
 - **Hatching:** `"EggWobble"` on each wobble and `"EggCrack"` when the shell cracks. Also call `SoundPlayer.hatch(rarity, revealIn)` once, when the egg starts to shake. `revealIn` is the seconds until the dragon shows, so the build-up peaks right then. `Reveal.hatch` takes 1.65 s, plus 0.6 s when the hatchling peeks out. Use the same call for pets and single summons, and for a 10-pull use the best rarity in it.
 - **Settings:** two sliders, music and effects, from 0 to 1: `SoundPlayer.setMusicVolume(v)`, `SoundPlayer.setEffectsVolume(v)`, and `SoundPlayer.getVolumes()` for where they stand. Set them once from the save when the game starts.
 
+**Backdrops:** `Arenas.Backdrops.Altar` goes behind summon reveals and the "awakens soon" scene. `Arenas.Backdrops.RareHatch` goes behind `Reveal.hatch` from Legendary up. Both are 480 x 270: full screen, `ScaleType.Crop`, `ResampleMode.Pixelated`. The rare-hatch picture is grey, so set `ImageColor3` to a light version of the rarity colour. An empty id means that it isn't uploaded yet: keep the plain dark layer then.
+
 **Moving worlds:** one switch in the settings, "World effects": `Background.setAmbient(on)`, and `Background.getAmbient()` for where it stands. When the game starts, call `setAmbient` only if the save has a choice. Otherwise leave it, because it already follows the player's own reduced-motion setting.
 
 ## To Testing
 
-**Moving worlds:** please upload `assets/backgrounds/ambient/ambient.png` (256 x 128) and send me the id for `Ambient.SHEET`. Until then the worlds show plain pixels and no clouds. When it's in: visit all 8 worlds, travel twice quickly, and compare the frame rate with `Background.setAmbient(false)`.
+**Arenas:** the six pictures are uploaded. To look at an arena without playing up to it, call `Background.setArena("WorldBoss")`, `"BossRush"`, `"Secret"` and then `nil`.
 
 **Sound:** all 56 ids loaded in Studio on 2026-12-22. Nobody has listened yet, so tell me about sounds that are too loud, too quiet or don't fit.

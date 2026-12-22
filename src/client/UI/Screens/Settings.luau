@@ -1,10 +1,12 @@
 --!strict
--- Settings: how loud the music and the effects are.
+-- Settings: how loud the music and the sounds are, and the moving worlds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
+local Kit = require(UI:WaitForChild("Kit"))
+local Background = require(UI.Parent:WaitForChild("Background"))
 local SoundPlayer = require(UI.Parent:WaitForChild("SoundPlayer"))
 
 local C = Theme.Colors
@@ -69,12 +71,33 @@ local function build(ctx: Context.Context, content: Frame)
 		refresh()
 	end
 
-	row(20, "music", "MUSIC", function()
+	row(2, "music", "MUSIC", function()
 		return (SoundPlayer.getVolumes())
 	end, SoundPlayer.setMusicVolume)
-	row(100, "speaker", "EFFECTS", function()
+	row(82, "speaker", "SOUNDS", function()
 		return (select(2, SoundPlayer.getVolumes()))
 	end, SoundPlayer.setEffectsVolume)
+
+	local card = kit:image(content, "card", 0, 162, Context.WIDTH, 72)
+	kit:image(card, "map", 14, 20, 32, 32)
+	kit:text(card, "WORLD EFFECTS", 60, 22, 380, 9, { outline = true })
+	kit:text(card, "TURN OFF IF THE GAME FEELS SLOW", 60, 42, 380, 9, { color = C.muted })
+	local switch: Kit.Button
+	local function show()
+		local on = Background.getAmbient()
+		switch.setText(if on then "ON" else "OFF")
+		switch.setColor(if on then C.green else C.red)
+	end
+	switch = kit:button(card, 457, 18, 100, 36, {
+		text = "ON",
+		onTap = function()
+			local on = not Background.getAmbient()
+			Background.setAmbient(on)
+			ctx.saveAmbient(on)
+			show()
+		end,
+	})
+	show()
 	return function() end
 end
 

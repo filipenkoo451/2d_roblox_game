@@ -6,10 +6,26 @@ The numbers live in `src/shared/Config/Enemies.luau`, `Bosses.luau` and `Waves.l
 
 - Every world has 4 mobs, one per role, plus an elite, a world boss and a secret boss.
 - **Grunt:** the plain one. **Swift:** weak but fast. **Brute:** slow, tough, hits hard, from wave 6. **Caster:** fragile, hits the rear-most dragon, from wave 11, and from world 2 on it adds a debuff.
+- **Line-ups:** normal waves are fixed, not random. Waves 1 to 9 of each block of ten are nine named line-ups per world (`Waves.Lineups`), so a wave number always means the same fight.
 - **Elite** at waves 10, 20, 30 and 40. **World boss** at wave 50. **Secret boss** has a 0.5% chance to appear after any wave past 40.
 - Bosses get faster at low health. If a fight runs past the time limit, their damage doubles every 10 seconds, so a stuck fight always ends.
 - The wave 15 tutorial boss of world 1 is **Magpilfer, the Nest Thief**: it stole the egg from the intro, and beating it gives back the Mythic egg.
 - The story thread: the void ate the unhatched eggs. World 8's elite is one of those eggs, and its boss, Nihilarch the Egg-Eater, is what drove the dragons away. Each secret boss is a lost ancient dragon, and its fragments hatch into that Secret dragon.
+
+## What makes each world different
+
+| World | Mechanic | What the enemies do | World boss pattern |
+|---|---|---|---|
+| 1 | Thorn Charge | Thistlehogs charge in ahead of the others | two fists on the front dragon, then the sails hit everyone |
+| 2 | Deep Chill | Snowmites and Rime Hexers slow attack speed | mostly quiet, then one big avalanche |
+| 3 | Wildfire | hits are smaller, but keep burning | a steady hammer beat on the front dragon, then slag for everyone |
+| 4 | Undertow | attacks strike random dragons, and Anchorclaws hit the rear one | small tentacles grab dragons at random, then the whirlpool |
+| 5 | Spore Haze | Sporelings and Hexpetals weaken damage | snares the rear dragon, then spores, over and over |
+| 6 | Quickstorm | fast, small hits, and Rodcallers stun | quick lightning on random dragons, then the sky falls |
+| 7 | Judgement | few blows, each one huge | one huge verdict on the front dragon |
+| 8 | Spreading Void | every attack hits the whole squad | eats the squad from the back, then ends the nest |
+
+**Balance rule:** each world's nine line-ups together hold the same share of each role as the old random mix (within one mob), so health and rewards per hour stay the same. Difficulty was checked by playing the real server code: the level a squad needs in each world stayed within about half a level of the old random waves. A squad that is stuck at an elite farms the ninth line-up, so that row sets the pace of the whole world.
 
 ## World 1: Greenvale Meadows
 

@@ -22,6 +22,7 @@ export type World = {
 	far: string, -- image ids, 960 x 270, repeat sideways
 	near: string,
 	farSpeed: number, -- far layer scroll, as a share of the ground's speed
+	nearTint: Color3?, -- the near layer is multiplied by this; no world needs it so far
 }
 
 local Worlds = {}

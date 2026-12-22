@@ -3,8 +3,8 @@
 These run the game's real server code outside Roblox, on a fake clock, in a few seconds. They need [Lune](https://github.com/lune-org/lune) 0.10.4. Run from the repo root:
 
 - `lune run tests/run`: every test. Exits 1 if one fails.
-- `lune run tests/sim/progression 24 1`: how far a player gets in 24 hours at 1x speed.
-- `lune run tests/sim/newplayer 30 1 all 12`: the first 30 minutes of a player who does what the tutorial says, 12 runs per starter.
+- `lune run tests/sim/progression 24 1`: how far a player gets in 24 hours at 1x speed, tapping "level up all" every minute (a third number changes that, 0 is never).
+- `lune run tests/sim/newplayer 30 1 all 12`: the first 30 minutes of a player who does what the tutorial says, 12 runs per starter. A fifth number sets the seconds between "level up all" taps (0 is never).
 
 Every PR that touches `src/server` or `src/shared` should pass `tests/run` before it merges.
 

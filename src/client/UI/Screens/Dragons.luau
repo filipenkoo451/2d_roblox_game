@@ -8,6 +8,7 @@ local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
+local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -22,11 +23,20 @@ local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
 	local selected: string = if typeof(ctx.arg) == "string" then ctx.arg else state.team[1] or ""
 
+	-- What stops this dragon from leveling, besides Gold: the player's level or its stars.
+	local function levelCap(dragon: Types.Dragon): "Player" | "Stars" | nil
+		if dragon.level >= state.player.level then
+			return "Player"
+		end
+		return if dragon.level >= dragon.maxLevel then "Stars" else nil
+	end
+
 	local squadText = kit:text(content, "", 2, 1, 160, 9, { color = C.gold })
 	local countText = kit:text(content, "", 170, 1, 162, 9, { align = "right", color = C.muted })
 
 	local refresh: () -> ()
-	local grid = kit:grid(content, 0, 14, 340, 226, 64, 74, function(cell)
+	local canLevelAll = state.levelAll ~= nil
+	local grid = kit:grid(content, 0, 14, 340, if canLevelAll then 186 else 226, 64, 74, function(cell)
 		local uid = ""
 		local slot = kit:tap(cell, "slot", 0, 0, 64, 74, nil, function()
 			selected = uid
@@ -35,16 +45,36 @@ local function build(ctx: Context.Context, content: Frame)
 		local _, draw = kit:dragon(slot, 5, 5, 54)
 		local level = kit:text(slot, "", 0, 60, 60, 9, { align = "right", outline = true })
 		local mark = kit:image(slot, "check", 5, 5, 10, 8, C.good)
+		local canLevel = kit:image(slot, "plus", 49, 5, 10, 10, C.good)
 		local ring = kit:image(slot, "select", -1, -1, 66, 76)
 		return function(dragon: Types.Dragon)
 			uid = dragon.uid
 			kit:setSprite(slot, "slot", Theme.Rarity[dragon.rarity])
 			draw(dragon.art, dragon.element)
 			level.Text = "LV" .. dragon.level
+			canLevel.Visible = dragon.levelCost > 0 and levelCap(dragon) == nil and state.player.gold >= dragon.levelCost
 			mark.Visible = table.find(state.team, dragon.uid) ~= nil
 			ring.Visible = dragon.uid == selected
 		end
 	end)
+
+	-- Levels the squad for as long as the Gold lasts. The server says what one tap would do.
+	local levelAll: Kit.Button?
+	local levelAllLabel: TextLabel
+	local setAllCost: (string) -> ()
+	local allPointer: GuiObject
+	if canLevelAll then
+		local button = kit:button(content, 0, 206, 334, 34, {
+			color = C.green,
+			onTap = function()
+				ctx.act("levelAll")
+			end,
+		})
+		levelAllLabel = kit:text(button.root, "", 0, 5, 334, 9, { align = "center", outline = true })
+		setAllCost = Parts.price(kit, button, "coin", 334, 15, 12)
+		levelAll = button
+		allPointer = kit:pointer(button.root, 334, 34, "top") -- for the tutorial
+	end
 
 	-- Details of the chosen dragon.
 	local card = kit:image(content, "card", 346, 0, 224, 240)
@@ -108,6 +138,30 @@ local function build(ctx: Context.Context, content: Frame)
 		squadText.Text = "SQUAD " .. #state.team .. "/" .. state.teamSize
 		countText.Text = #state.dragons .. (if #state.dragons == 1 then " DRAGON" else " DRAGONS")
 
+		local all = state.levelAll
+		if levelAll and all then
+			local cheapest: number? = nil
+			for _, uid in state.team do
+				local member = ctx.findDragon(uid)
+				if member and levelCap(member) == nil then
+					cheapest = math.min(cheapest or member.levelCost, member.levelCost)
+				end
+			end
+			if all.levels > 0 then
+				levelAllLabel.Text = "LEVEL UP ALL  +" .. all.levels .. (if all.levels == 1 then " LEVEL" else " LEVELS")
+				setAllCost(Format.short(all.gold))
+			elseif cheapest then
+				levelAllLabel.Text = "LEVEL UP ALL"
+				setAllCost(Format.short(cheapest))
+			else
+				levelAllLabel.Text = "YOUR SQUAD IS FULLY LEVELED"
+				setAllCost("WIN WAVES TO GO HIGHER")
+			end
+			levelAll.setEnabled(all.levels > 0)
+			local step = state.tutorial
+			allPointer.Visible = all.levels > 0 and step ~= nil and not step.done and step.id == "LevelUp"
+		end
+
 		local dragon = ctx.findDragon(selected) or ordered[1]
 		card.Visible = dragon ~= nil
 		if not dragon then
@@ -139,11 +193,11 @@ local function build(ctx: Context.Context, content: Frame)
 		hpText.Text = Format.short(dragon.hp)
 		powerText.Text = Format.short(dragon.power)
 
-		local maxed = dragon.level >= dragon.maxLevel
+		local cap = levelCap(dragon)
 		local follows = dragon.levelCost == 0 -- the prototype squad levels with the player
-		levelLabel.Text = if follows then "LEVELS UP" elseif maxed then "MAX LEVEL" else "LEVEL UP"
-		setCost(if follows then "WITH YOU" elseif maxed then "NEEDS STARS" else Format.short(dragon.levelCost))
-		levelUp.setEnabled(not maxed and state.player.gold >= dragon.levelCost)
+		levelLabel.Text = if follows then "LEVELS UP" elseif cap == "Player" then "AT YOUR LEVEL" elseif cap then "MAX LEVEL" else "LEVEL UP"
+		setCost(if follows then "WITH YOU" elseif cap == "Player" then "WIN WAVES TO GO HIGHER" elseif cap then "NEEDS STARS" else Format.short(dragon.levelCost))
+		levelUp.setEnabled(not follows and cap == nil and state.player.gold >= dragon.levelCost)
 		local inSquad = table.find(state.team, dragon.uid) ~= nil
 		squad.setText(if inSquad then "REMOVE" else "JOIN SQUAD")
 		squad.setColor(if inSquad then C.red else C.blue)
@@ -152,7 +206,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	refresh()
 	return function(changed: Context.Changed?)
-		if not changed or changed.dragons or changed.team or changed.player then
+		if not changed or changed.dragons or changed.team or changed.player or changed.levelAll or changed.tutorial then
 			refresh()
 		end
 	end

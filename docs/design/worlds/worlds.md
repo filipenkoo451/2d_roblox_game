@@ -50,9 +50,23 @@ The far layer scrolls at 12 to 20% of the ground's speed. Pictures are never re-
 - **Cost:** labels are reused from world to world, and things move in whole art pixels, so most of them don't change on most frames.
 - **Low setting:** `Background.setAmbient(false)` turns off the small things, the drifters, the lightning and the columns. Travelling is then a plain fade. It starts off for players who asked their device for less motion.
 
-The pictures are one sheet, `assets/backgrounds/ambient/ambient.png`, made by `build_ambient.py` in the same folder. They are white and grey, and each world tints them. Until `Ambient.SHEET` has an id, plain pixels stand in and there are no drifters.
+The pictures are one sheet, `assets/backgrounds/ambient/ambient.png`, made by `build_ambient.py` in the same folder. They are white and grey, and each world tints them.
 
 After a change, run `lune run docs/design/worlds/ambient-check`.
+
+## Special places
+
+`src/shared/Config/Arenas.luau` holds them.
+
+| Where | Look | How it is made |
+|---|---|---|
+| Server world boss | ruined temple above the clouds at dusk, two dragon statues with braziers, a ring of old portals | its own far and near layer, `arena_worldboss` |
+| Boss Rush | sandstone stadium at night, iron gate under a golden dragon head | its own far and near layer, `arena_bossrush` |
+| Secret boss | the world it appears in goes dark and violet, with rising sparks | the world's own layers, tinted in code |
+| Summon | dark temple with a rune platform, dragon statues and purple crystals | one picture, `backdrop_altar`, 480 x 270 |
+| Legendary or better egg | old dragon nest in a cave, under a ray of light | one picture, `backdrop_rarehatch`, 480 x 270, in greys so the UI can tint it by rarity |
+
+`Background.setArena(name)` draws an arena in place of the world, behind the same curtain. `Arenas.forFight(bossTier, mode)` picks the name. An arena without uploaded pictures is skipped, and the fight stays in the ordinary world. The two backdrops belong to UI screens. Their middle is dark and calm, for the dragon and the text.
 
 ## Adding a world
 

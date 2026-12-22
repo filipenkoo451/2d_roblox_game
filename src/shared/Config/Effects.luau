@@ -168,7 +168,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 16, 0.6 },
 		layers = {
 			{ image = "FireHero", anchor = "Ground", at = 0, life = 0.5, height = 0.71, x = 0.1, y = -0.8, toX = 0.72, toY = -0.2, grow = { 0.6, 1.4 }, ease = "In" },
-			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.71, x = 0.45, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" },
+			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" },
 			shockwave("Fire", 0.5),
 			burstOnTargets("Fire", 0.5, 0.24),
 		},
@@ -183,7 +183,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 12, 0.5 },
 		layers = {
 			{ image = "FrostHero", anchor = "Ground", at = 0, life = 0.65, height = 0.71, x = 0.7, y = -0.42, grow = { 0.2, 1.2 }, spin = { -90, 15 }, fadeIn = 0.1, fadeOut = 0.08, ease = "Out" },
-			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.71, x = 0.47, y = 0.08, foot = true, count = 6, stepX = 0.1, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
 			shockwave("Frost", 0.65),
 			burstOnTargets("Frost", 0.65, 0.24),
 		},
@@ -198,7 +198,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 12, 0.6 },
 		layers = {
 			{ image = "NatureHero", anchor = "Ground", at = 0, life = 1.4, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1 }, spin = { -45, 10 }, fadeOut = 0.35, behind = true, ease = "Out" },
-			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.71, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
 			shockwave("Nature", 0.55),
 			burstOnTargets("Nature", 0.55, 0.24),
 		},
@@ -213,7 +213,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 14, 0.6 },
 		layers = {
 			{ image = "StormHero", anchor = "Ground", at = 0, life = 1.2, height = 0.95, x = 0, y = -0.4, toX = 0.9, fadeIn = 0.1, fadeOut = 0.3, behind = true },
-			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.95, x = 0.48, y = 0.06, foot = true, count = 7, stepX = 0.08, stepT = 0.08, fadeOut = 0.12 },
+			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.95, x = 0.53, y = 0.06, foot = true, count = 7, stepX = 0.07, stepT = 0.08, fadeOut = 0.12 },
 			shockwave("Storm", 0.4),
 			burstOnTargets("Storm", 0.4, 0.24),
 		},
@@ -227,7 +227,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 10, 0.5 },
 		layers = {
 			{ image = "LightHero", anchor = "Ground", at = 0, life = 1.4, height = 0.71, x = 0.7, y = -0.42, grow = { 0.3, 1 }, spin = { -120, 30 }, fadeIn = 0.15, fadeOut = 0.3, behind = true, ease = "Out" },
-			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.95, x = 0.47, y = 0.08, foot = true, count = 5, stepX = 0.12, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 },
+			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.95, x = 0.53, y = 0.08, foot = true, count = 5, stepX = 0.105, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 },
 			shockwave("Light", 0.6),
 			burstOnTargets("Light", 0.6, 0.24),
 		},
@@ -242,7 +242,7 @@ local full: { [Element]: Recipe } = {
 		shake = { 18, 0.6 },
 		layers = {
 			{ image = "ShadowHero", anchor = "Ground", at = 0, life = 0.9, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1.2 }, spin = { 0, -300 }, fadeOut = 0.06, behind = true, ease = "Out" },
-			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.71, x = 0.45, y = 0.09, foot = true, count = 6, stepX = 0.1, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" },
+			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" },
 			shockwave("Shadow", 0.9),
 			burstOnTargets("Shadow", 0.9, 0.24),
 		},
