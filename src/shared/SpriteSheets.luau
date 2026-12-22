@@ -85,6 +85,30 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://96321204782093",
 		size = 128,
 	},
+	Crystalmane = {
+		image = "rbxassetid://104711176633283",
+		flash = "rbxassetid://104251134942414",
+		aura = "rbxassetid://126498614865726",
+		size = 128,
+	},
+	Glaciarch = {
+		image = "rbxassetid://125446585414038",
+		flash = "rbxassetid://107323421475684",
+		aura = "rbxassetid://111556584070102",
+		size = 192,
+	},
+	Tempestfang = {
+		image = "rbxassetid://95775376011669",
+		flash = "rbxassetid://117391969987172",
+		aura = "rbxassetid://73805552833684",
+		size = 192,
+	},
+	Borealyx = {
+		image = "rbxassetid://120023193403679",
+		flash = "rbxassetid://112378037469374",
+		aura = "rbxassetid://122413615804158",
+		size = 192,
+	},
 	Rimeclaw = {
 		image = "rbxassetid://93934954910409",
 		flash = "rbxassetid://70926640414122",
