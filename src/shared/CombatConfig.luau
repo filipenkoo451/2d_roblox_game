@@ -95,10 +95,10 @@ CombatConfig.Offline = {
 -- Pacing curve (copied from docs/design/monetization/progression-curve.luau).
 local Curve = {
 	WAVES_PER_WORLD = 50,
-	WORLD_HOURS = { 5, 5, 11, 42, 66, 66, 66, 64 }, -- with gear and pets (monetization pacing, 2026-12-22)
+	WORLD_HOURS = { 5, 5, 15, 60, 84, 74, 70, 64 }, -- final pacing with Gold levels (2026-12-22)
 	IN_WORLD_GROWTH = 1.06,
 	OTHER_POWER_AT_END = 50, -- rarity, stars, gear and pets together at wave 400
-	KILLS_PER_HOUR = 1450,
+	KILLS_PER_HOUR = 2000,
 	HEAD_START = 13, -- waves the early squad clears without levels
 	HEAD_START_LEVELS = 40, -- the head start fades in over these levels
 }
