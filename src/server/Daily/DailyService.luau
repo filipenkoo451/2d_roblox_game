@@ -117,20 +117,8 @@ function DailyService.progress(player: Player, kind: string, amount: number?)
 			end
 		end
 	end
-	if changed then
-		DailyService.dirty[player] = true
-	end
-end
-
--- Progress pushes are batched (kills happen many times a second).
-DailyService.dirty = {} :: { [Player]: boolean }
-function DailyService.flush()
-	for player in DailyService.dirty do
-		DailyService.dirty[player] = nil
-		if player.Parent then
-			push(player)
-		end
-	end
+	-- (Plain progress rides along with the next State push; kills are too frequent.)
+	local _ = changed
 end
 
 function DailyService.claimLogin(player: Player): (boolean, string?, any)

@@ -956,7 +956,6 @@ while true do
 		end
 		owed[player] = math.max(0, due)
 		if checkHatch then
-			pcall(DailyService.flush)
 			local ok, err = pcall(Roster.update, player)
 			if not ok then
 				warn("[CombatService] hatching failed for", player.Name, err)
