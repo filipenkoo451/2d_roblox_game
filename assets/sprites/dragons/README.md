@@ -52,5 +52,23 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_reefwarden.png` | Reefwarden (Legendary, Frost), 192 frame | 187 x 139 px |
 | `dragon_maelstryx.png` | Maelstryx (Mythic, Storm), 192 frame | 172 x 182 px |
 | `dragon_thalassor.png` | Thalassor (Secret, Storm), 192 frame | 182 x 110 px |
+| `dragon_mosspip.png` | Mosspip (Common, Nature) | 85 x 101 px |
+| `dragon_glintkit.png` | Glintkit (Common, Light) | 97 x 80 px |
+| `dragon_dewwing.png` | Dewwing (Uncommon, Nature) | 97 x 85 px |
+| `dragon_bloomhorn.png` | Bloomhorn (Uncommon, Nature) | 99 x 87 px |
+| `dragon_lumiwing.png` | Lumiwing (Rare, Light) | 90 x 89 px |
+| `dragon_prismoth.png` | Prismoth (Epic, Light) | 116 x 97 px |
+| `dragon_elderbark.png` | Elderbark (Legendary, Nature), 192 frame | 191 x 187 px |
+| `dragon_aurelith.png` | Aurelith (Mythic, Light), 192 frame | 182 x 174 px |
+| `dragon_prismara.png` | Prismara (Secret, Light), 192 frame | 183 x 175 px |
+| `dragon_zapling.png` | Zapling (Common, Storm) | 88 x 82 px |
+| `dragon_puffcloud.png` | Puffcloud (Common, Storm) | 103 x 103 px |
+| `dragon_gustlet.png` | Gustlet (Uncommon, Storm) | 79 x 103 px |
+| `dragon_rockvolt.png` | Rockvolt (Uncommon, Storm) | 87 x 78 px |
+| `dragon_stormpaw.png` | Stormpaw (Rare, Storm) | 85 x 83 px |
+| `dragon_galeharrow.png` | Galeharrow (Epic, Storm) | 119 x 111 px |
+| `dragon_spirecrag.png` | Spirecrag (Legendary, Storm), 192 frame | 187 x 184 px |
+| `dragon_cyclorax.png` | Cyclorax (Mythic, Storm), 192 frame | 155 x 174 px |
+| `dragon_voltharion.png` | Voltharion (Secret, Storm), 192 frame | 184 x 165 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
