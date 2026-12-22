@@ -46,7 +46,7 @@ CombatConfig.Enemy = {
 
 -- The first waves are gentler, so every starter clears them alone in about two minutes and
 -- reaches the tutorial egg (BUG-021). Multiplies enemy HP and damage on curve waves 1, 2, 3...
-CombatConfig.EARLY_EASE = { 0.35, 0.42, 0.5, 0.6, 0.72, 0.85 }
+CombatConfig.EARLY_EASE = { 0.35, 0.42, 0.5, 0.55, 0.6, 0.65, 0.68, 0.7, 0.72, 0.75, 0.8, 0.85, 0.9, 0.95 }
 
 local function ease(wave: number): number
 	return CombatConfig.EARLY_EASE[wave] or 1
