@@ -38,6 +38,99 @@ local function count(list): number
 end
 
 return function()
+	test("an instant gift egg hatches at once, even while the only nest is busy", function()
+		local world, m = server()
+		local player = join(world, "Gifted")
+		ask(world, player, "ChooseStarter", { dragonId = "Frostnip" })
+		local slow = m.Roster.giveEgg(player, "Rare", 1, "Test")
+		equal(ask(world, player, "PlaceEgg", { eggUid = slow }).ok, true, "a Rare egg in the nest")
+		local gift = m.Roster.giveEgg(player, "Mythic", 1, "Tutorial", nil, true)
+		world.advance(3)
+		local state = ask(world, player, "GetState").state
+		equal(state.eggs[gift], nil, "the gift egg, after hatching")
+		equal(state.eggs[slow] ~= nil, true, "the Rare egg is still in its nest")
+		equal(count(state.dragons), 2, "dragons")
+		noErrors(world)
+	end)
+
+	test("the altar opens for whoever bought the Starter Pack, and nobody else early", function()
+		local world, m = server()
+		local tutorial = world.module("ServerScriptService", "Server", "Tutorial", "TutorialService")
+		local player = join(world, "Buyer")
+		local data = m.Data.getData(player)
+		equal(tutorial.altarOpenFor(data), false, "a new player")
+		data.monetization.claimed.StarterPack = true
+		equal(tutorial.altarOpenFor(data), true, "after claiming the Starter Pack")
+	end)
+
+	test("dragons level with Gold: price, player level cap, junk requests and old saves", function()
+		local world, m = server()
+		local config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+		local player = join(world, "Trainer")
+		local data = m.Data.getData(player)
+		local uid = data.team[1]
+		data.level, data.dragons[uid].level = 40, nil
+		m.Roster.ensureStarter(data)
+		equal(data.dragons[uid].level, 40, "a dragon from an old save")
+
+		data.dragons[uid].level, data.gold = 38, config.dragonLevelCost(38) - 1
+		equal(ask(world, player, "LevelDragon", { dragonUid = "someone else's" }).ok, false, "a dragon that isn't theirs")
+		equal(ask(world, player, "LevelDragon", "junk").ok, false, "junk")
+		data.gold = 0
+		equal(m.Roster.levelDragon(player, uid), false, "without Gold")
+		data.gold = config.dragonLevelCost(38)
+		equal(m.Roster.levelDragon(player, uid), true, "with exactly enough Gold")
+		equal(data.gold, 0, "Gold left")
+		data.gold = 1e9
+		equal(m.Roster.levelAll(player), 1, "levels bought before the player's level stops it")
+		equal(data.dragons[uid].level, 40, "level")
+		equal(data.gold, 1e9 - config.dragonLevelCost(39), "Gold paid for one level")
+		equal(m.Roster.levelAll(player), 0, "levels bought at the cap")
+		noErrors(world)
+	end)
+
+	test("the level up step: shown when a level is affordable, and old tutorial saves keep their place", function()
+		local world, m = server()
+		local tutorial = world.module("ServerScriptService", "Server", "Tutorial", "TutorialService")
+		local player = join(world, "Learner")
+		local data = m.Data.getData(player)
+		local function stepAfterUpdate(step: number, flags: { [string]: boolean }): string?
+			data.counters.tutorial, data.counters.tutorialVersion = step, nil
+			for _, name in { "tutorialEgg10", "tutorialMythic", "levelledDragon" } do
+				data.counters[name] = flags[name]
+			end
+			local at = tutorial.snapshot(data)
+			return if at.done then "done" else tutorial.Steps[at.step].id
+		end
+		equal(stepAfterUpdate(7, { tutorialEgg10 = true, tutorialMythic = true }), "done", "a finished tutorial")
+		equal(stepAfterUpdate(6, { tutorialEgg10 = true }), "NestThief", "waiting for the wave 15 thief")
+		equal(stepAfterUpdate(5, {}), "LevelUp", "on the way to the wave 10 boss")
+		equal(stepAfterUpdate(4, {}), "FirstGear", "about to equip gear")
+
+		-- With the version saved, reading the step again changes nothing.
+		equal(tutorial.snapshot(data).step, 4, "step after a second look")
+		data.counters.tutorial = 5
+		data.level, data.gold = 2, 1000
+		equal(ask(world, player, "LevelAll", {}).ok, true, "leveling up")
+		equal(tutorial.Steps[data.counters.tutorial].id, "MiniBoss", "the step after leveling")
+		equal(m.Roster.levelAllPreview(data).levels, 0, "levels left to buy")
+		noErrors(world)
+	end)
+
+	test("the world effects choice is saved, and only yes or no is accepted", function()
+		local cloud = FakeRoblox.newCloud()
+		local world = server(cloud, "A")
+		local player = join(world, "Calm")
+		equal(ask(world, player, "GetState").state.settings.ambient, nil, "never chosen")
+		equal(ask(world, player, "SetAmbient", { on = "yes" }).ok, false, "junk")
+		equal(ask(world, player, "SetAmbient", nil).ok, false, "nothing")
+		equal(ask(world, player, "SetAmbient", { on = false }).ok, true, "off")
+		world.leave(player)
+		world.advance(10)
+		local later = server(cloud, "B")
+		equal(ask(later, join(later, "Calm"), "GetState").state.settings.ambient, false, "after coming back")
+	end)
+
 	test("pick a starter, hatch an egg, use the dragon, leave and come back", function()
 		local cloud = FakeRoblox.newCloud()
 		local world, m = server(cloud, "A")

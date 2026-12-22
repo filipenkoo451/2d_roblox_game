@@ -323,7 +323,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -347,7 +347,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				questCalls = questCalls or daily.login.canClaim or claimed == #daily.quests and not daily.allDone.claimed
 			end
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then

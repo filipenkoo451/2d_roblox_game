@@ -33,6 +33,9 @@ return function()
 		local data = m.Data.getData(player)
 		m.Roster.grantDragons(player, { "Goldenroot", "Frostnip", "Sproutwing" }, "Test")
 		data.level = 500
+		for _, dragon in data.dragons do
+			dragon.level = 500 -- dragon levels cost Gold; the test buys them for free
+		end
 		assert(world.advanceUntil(function()
 			return #world.eventsOf("WaveCleared") > 0
 		end, 60), "the first wave never ended")

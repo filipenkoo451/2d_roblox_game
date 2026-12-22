@@ -134,16 +134,18 @@ Waves.Mechanics = {
 -- means the same fight. Smaller waves use the first letters. Each world's nine rows hold
 -- about 24 G, 14 S, 8 B and 8 C, the same as the role weights, so health and rewards per
 -- hour match the pacing plan. Keep those totals when changing a row.
+-- Row 9 is what a stuck squad farms before each elite, so it decides the pace: never a
+-- tough row with a low reward there.
 Waves.Lineups = {
 	{ -- World 1
 		{ name = "Twin Giants", roles = "SSCGBB" },
 		{ name = "Scarecrow Field", roles = "CCGGCG" },
 		{ name = "Escort", roles = "CSGSBG" },
 		{ name = "Moth Cloud", roles = "GSSSSS" },
-		{ name = "Ambush", roles = "SSSGBS" },
+		{ name = "Ambush", roles = "CSBGBS" },
 		{ name = "Dewblob Parade", roles = "GGGGGG" },
 		{ name = "Patrol", roles = "GGGGSC" },
-		{ name = "Stampede", roles = "GSGGBB" },
+		{ name = "Stampede", roles = "GSGGBS" },
 		{ name = "Shield Wall", roles = "GBGCCG" },
 	},
 	{ -- World 2
@@ -159,14 +161,14 @@ Waves.Lineups = {
 	},
 	{ -- World 3
 		{ name = "Raiding Party", roles = "GSSSCG" },
-		{ name = "Bellows Line", roles = "GCCGCG" },
-		{ name = "Rearguard", roles = "GGSCGB" },
-		{ name = "Chain Gang", roles = "SGSSBS" },
-		{ name = "Twin Giants", roles = "BSBSGC" },
-		{ name = "Open Kennel", roles = "SGBSSB" },
-		{ name = "Shield Wall", roles = "GBCGGC" },
-		{ name = "Imp Riot", roles = "GGGSGG" },
 		{ name = "Heavy Guard", roles = "GGGBGG" },
+		{ name = "Bellows Line", roles = "GCCGCG" },
+		{ name = "Chain Gang", roles = "SGSSBS" },
+		{ name = "Twin Giants", roles = "GSBSCB" },
+		{ name = "Rearguard", roles = "GGSCGB" },
+		{ name = "Open Kennel", roles = "SGSBSB" },
+		{ name = "Imp Riot", roles = "GGGSGG" },
+		{ name = "Shield Wall", roles = "GBCGGC" },
 	},
 	{ -- World 4
 		{ name = "Shield Wall", roles = "BGGGCC" },
