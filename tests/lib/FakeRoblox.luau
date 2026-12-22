@@ -467,6 +467,9 @@ function FakeRoblox.start(seed: number?, options: Options?)
 			time = function()
 				return 1_800_000_000 + math.floor((setup.startAt or 0) + world.now)
 			end,
+			date = function(format: string?, at: number?)
+				return os.date(format, at or 1_800_000_000 + math.floor((setup.startAt or 0) + world.now))
+			end,
 		}, { __index = os }),
 		Random = {
 			new = function()
