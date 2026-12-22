@@ -29,7 +29,7 @@ end
 
 function Sample.state(now: number): Types.State
 	return {
-		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214, power = 18400 },
+		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214 },
 		wave = { world = 1, worldName = "Greenvale Meadows", wave = 34, best = 41, boss = false },
 		controls = { paused = false, speed = 2, auto = true },
 		social = { online = 6, friendsBoost = 0.1 },
@@ -50,6 +50,8 @@ function Sample.state(now: number): Types.State
 		},
 		team = { "d1", "d2", "d3", "d4" },
 		teamSize = 4,
+		fighting = { "d1", "d2", "d3", "d4" },
+		autoNest = false,
 		gear = {
 			gear("g1", "Magma Claws", "Claws", "Legendary", 6, "+184 POWER", { "+8% CRIT", "+12% FIRE", "+5% SPEED" }, "d3", "Lava Rend", "Three fire slashes every 12 seconds"),
 			gear("g2", "Wildgrowth Saddle", "Saddle", "Epic", 4, "+620 HEALTH", { "+6% HEALTH", "+4% GOLD" }, "d3"),
@@ -163,6 +165,7 @@ function Sample.state(now: number): Types.State
 			{ key = "Speed3x", section = "Passes", name = "3x Speed Early", text = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.", icon = "storm", price = 99 },
 			{ key = "AutoHatch", section = "Passes", name = "Auto-Hatch", text = "Eggs from your bag go into free nests on their own.", icon = "egg_nest", price = 199 },
 		},
+		needsStarter = false,
 		badges = { Eggs = true, Shop = true },
 	}
 end
@@ -201,6 +204,9 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 		end,
 		setAuto = function(on)
 			store:patch({ controls = { paused = state.controls.paused, speed = state.controls.speed, auto = on } })
+		end,
+		chooseStarter = function()
+			store:patch({ needsStarter = false })
 		end,
 		levelDragon = function(uid)
 			local d, i = find(state.dragons, uid)
@@ -275,16 +281,6 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			if with ~= "Gems" or spend("gems", 60) then
 				state.nests[i].readyAt = now()
 				store:patch({ nests = state.nests })
-			end
-		end,
-		hatchNest = function(i)
-			local egg = state.nests[i].egg
-			if egg then
-				state.nests[i].egg = nil
-				store:patch({ nests = state.nests })
-				local result = prize(state.dragons[5], true)
-				result.rarity = egg.rarity
-				getApp().showHatch(result)
 			end
 		end,
 		summon = function(count, free)

@@ -91,7 +91,7 @@ export type Product = {
 }
 
 export type State = {
-	player: { level: number, xp: number, xpNeeded: number, gold: number, gems: number, essence: number, starDust: number, power: number },
+	player: { level: number, xp: number, xpNeeded: number, gold: number, gems: number, essence: number, starDust: number },
 	wave: { world: number, worldName: string, wave: number, best: number, boss: boolean },
 	controls: { paused: boolean, speed: number, auto: boolean },
 	social: { online: number, friendsBoost: number }, -- friendsBoost is 0 to 1
@@ -99,10 +99,12 @@ export type State = {
 	dragons: { Dragon },
 	team: { string }, -- dragon uids, front to back
 	teamSize: number,
+	fighting: { string }, -- dragon uids in the running fight; team changes join at the next wave
 	gear: { Gear },
 	gearUnlock: { string }, -- rarity a dragon needs for slot 1, 2, 3...
 	eggs: { Egg },
 	nests: { Nest },
+	autoNest: boolean, -- Auto-Hatch pass: eggs go into free nests by themselves
 	summon: {
 		open: boolean, -- false shows the "opening soon" scene
 		banner: string,
@@ -124,6 +126,7 @@ export type State = {
 	petMerge: number, -- how many of one pet make a golden one
 	worlds: { World },
 	shop: { Product },
+	needsStarter: boolean, -- true until the player has picked their first dragon
 	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon
 }
 
@@ -133,6 +136,7 @@ export type Actions = {
 	setSpeed: (() -> ())?, -- next speed
 	setAuto: ((boolean) -> ())?,
 	ultimate: ((index: number) -> ())?,
+	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
 	toggleTeam: ((uid: string) -> ())?,
 	equipGear: ((dragon: string, gear: string) -> ())?,
@@ -142,7 +146,6 @@ export type Actions = {
 	placeEgg: ((egg: string) -> ())?,
 	quoteSkip: ((nest: number, show: (SkipQuote) -> ()) -> ())?, -- asks the price, then calls show
 	skipNest: ((nest: number, with: string) -> ())?, -- "Skip", "Gems" or "Robux"
-	hatchNest: ((nest: number) -> ())?,
 	summon: ((count: number, free: boolean) -> ())?,
 	exchangeDust: ((dragonId: string) -> ())?,
 	buyPetEgg: (() -> ())?,

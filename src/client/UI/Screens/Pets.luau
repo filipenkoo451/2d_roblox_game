@@ -11,8 +11,32 @@ local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
 
+-- Pets that will follow once the server sells pet eggs.
+local function buildSoon(ctx: Context.Context, content: Frame)
+	local kit = ctx.kit
+	local scene = kit:image(content, "card", 0, 0, 570, 240)
+	kit:text(scene, "THE PETS ARE STILL ASLEEP", 0, 14, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	local pets: { ImageLabel } = {}
+	for i, icon in { "pet_owl", "pet_fairy", "pet_wyvern", "pet_sprite", "pet_cat" } do
+		local spot = kit:image(scene, "slot", 25 + (i - 1) * 106, 56, 96, 96, C.purple)
+		pets[i] = kit:image(spot, icon, 16, 16, 64, 64)
+	end
+	kit:text(scene, "SOON THEY WAKE UP AND MAKE YOUR WHOLE SQUAD STRONGER.", 85, 176, 400, 36, { align = "center", wrap = true })
+	local step = 0
+	ctx.onTick(function()
+		step += 1
+		for i, pet in pets do
+			pet.Position = kit:at(0, 16, 0, if (step + i * 2) % 8 < 4 then 15 else 17)
+		end
+	end)
+	return function(_: Context.Changed?) end
+end
+
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
+	if #state.pets == 0 and #state.petEgg.odds == 0 then
+		return buildSoon(ctx, content)
+	end
 	local selected: string? = nil
 	local showOdds = false
 	local refresh: () -> ()

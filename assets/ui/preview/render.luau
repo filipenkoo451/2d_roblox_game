@@ -29,6 +29,8 @@ local function plain(value)
 	local kind = typeof(value)
 	if kind == "UDim2" then
 		return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
+	elseif kind == "UDim" then
+		return { value.Scale, value.Offset }
 	elseif kind == "Vector2" then
 		return { value.X, value.Y }
 	elseif kind == "Color3" then
@@ -141,6 +143,18 @@ for _, device in DEVICES do
 		world.advance(0.3)
 		save(world, device, string.lower(screen))
 	end
+	store:patch({ needsStarter = true })
+	save(world, device, "starter")
+	tap(world, "SPROUTWING")
+	save(world, device, "starter_picked")
+	if device == DEVICES[1] then
+		tap(world, "START WITH SPROUTWING")
+		assert(not world.gui.GameUi:FindFirstChild("StarterPick"), "picking a starter didn't close the screen")
+		world.gui.GameUi.Reveal:Destroy()
+		world.advance(5)
+	else
+		store:patch({ needsStarter = false })
+	end
 	app.open("Shop", "Passes")
 	save(world, device, "passes")
 	app.open("Shop", "Gems")
@@ -215,6 +229,7 @@ do
 		table.insert(sent, { kind, value })
 	end)
 	Hud.updateCard(1, 200, 242, 40)
+	Hud.showSkill({ name = "Quake", by = "BOSS", target = "AOE", color = roblox.Color3.fromRGB(230, 60, 60) })
 	Hud.setControls({ speed = 2, auto = true, paused = false })
 	Hud.showSkillBanner(2)
 	world.player:SetAttribute("Level", 4)
@@ -297,6 +312,17 @@ do
 		end
 		return n
 	end
+
+	Hud.app().showWelcome("+12.3K", "7H 12M")
+	Hud.app().showHatch({ name = "Ember", art = "Ember", rarity = "Rare", element = "Fire", isNew = true })
+	Hud.app().showHatch({ name = "Mossling", art = "Mossling", rarity = "Common", element = "Nature", isNew = false })
+	world.advance(0.5)
+	save(world, device, "welcome")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(1)
+	assert(world.gui.GameUi:FindFirstChild("Reveal"), "the second reveal never came")
+	world.advance(14)
+	assert(not world.gui.GameUi:FindFirstChild("Reveal"), "an unwatched hatch should close itself, and a common copy shouldn't show")
 
 	Hud.app().open("Summon")
 	world.advance(1)

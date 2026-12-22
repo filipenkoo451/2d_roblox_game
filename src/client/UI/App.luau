@@ -8,12 +8,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Dragons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dragons"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent
 local Context = require(UI:WaitForChild("Context"))
 local HudView = require(UI:WaitForChild("HudView"))
 local Kit = require(UI:WaitForChild("Kit"))
 local Reveal = require(UI:WaitForChild("Reveal"))
+local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -30,6 +32,7 @@ local SCREENS: { [string]: Context.Screen } = {
 
 local WINDOW = Vector2.new(Context.WIDTH + 16, Context.HEIGHT + 36)
 local SIDEBAR = 48
+local REVEAL_FROM = 5 -- Legendary
 local C = Theme.Colors
 
 local App = {}
@@ -41,8 +44,9 @@ export type App = {
 	showSkill: (skill: string, dragon: string, target: string, color: Color3, art: string?, element: string?) -> (),
 	showWave: (text: string, color: Color3?) -> (),
 	toast: (text: string, color: Color3?) -> (),
-	showHatch: (dragon: Reveal.Prize, egg: string?) -> (),
+	showHatch: (dragon: Reveal.Prize) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
+	showWelcome: (gold: string, away: string) -> (),
 	destroy: () -> (),
 }
 
@@ -72,6 +76,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local hud: HudView.Hud
 	local layer: Frame
 	local window: { name: string, arg: any?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
+
+	local starter: Frame? = nil
 
 	local open: (name: string, arg: any?) -> ()
 	local close: () -> ()
@@ -219,6 +225,57 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
+	-- Full-screen moments play one after the other.
+	local reveals: { () -> GuiObject } = {}
+	local revealing = false
+	local function nextReveal()
+		local show = table.remove(reveals, 1)
+		revealing = show ~= nil and alive
+		if show and alive then
+			show().Destroying:Once(function()
+				task.defer(nextReveal)
+			end)
+		end
+	end
+	local function queueReveal(show: () -> GuiObject)
+		table.insert(reveals, show)
+		if not revealing then
+			nextReveal()
+		end
+	end
+	local function showHatch(dragon: Reveal.Prize)
+		-- Eggs hatch all the time. Only a new or a very rare dragon may stop the player.
+		if dragon.isNew or (table.find(Theme.RarityOrder, dragon.rarity) or 0) >= REVEAL_FROM then
+			queueReveal(function()
+				return Reveal.hatch(kit, gui, dragon)
+			end)
+		end
+	end
+
+	-- Shows or removes the starter choice to match the state.
+	local function updateStarter()
+		local needed = store.state.needsStarter
+		if starter and not needed then
+			local picked = starter:GetAttribute("Picked") :: string?
+			starter:Destroy()
+			starter = nil
+			stopTickers("starter")
+			if actions.setPaused then
+				actions.setPaused(false)
+			end
+			if picked then
+				local info = (Dragons.List :: any)[picked]
+				showHatch({ name = info.displayName, art = picked, rarity = info.rarity, element = info.element, isNew = true })
+			end
+		elseif needed and not starter then
+			close()
+			if actions.setPaused then
+				actions.setPaused(true) -- the choice closes after wave 3, so don't let the waves run on
+			end
+			starter = StarterPick.build(context("starter"), gui)
+		end
+	end
+
 	local function rebuild()
 		local size = gui.AbsoluteSize
 		if size.X < 1 or size.Y < 1 then
@@ -242,6 +299,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if reopen then
 			open(reopen.name, reopen.arg)
 		end
+		if starter then
+			starter:Destroy()
+			starter = nil
+			stopTickers("starter")
+		end
+		updateStarter()
 	end
 	rebuild()
 
@@ -268,6 +331,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 	local stopListening = store:onChange(function(changed)
 		hud.refresh(changed)
+		if changed.needsStarter then
+			updateStarter()
+		end
 		if window then
 			window.refresh(changed)
 			hud.setActiveMenu(window.name)
@@ -299,11 +365,16 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		toast = function(...)
 			hud.toast(...)
 		end,
-		showHatch = function(dragon, egg)
-			Reveal.hatch(kit, gui, dragon, egg)
-		end,
+		showHatch = showHatch,
 		showSummon = function(prizes)
-			Reveal.summon(kit, gui, prizes)
+			queueReveal(function()
+				return Reveal.summon(kit, gui, prizes)
+			end)
+		end,
+		showWelcome = function(gold, away)
+			queueReveal(function()
+				return Reveal.welcome(kit, gui, gold, away)
+			end)
 		end,
 		destroy = function()
 			alive = false
