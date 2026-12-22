@@ -49,7 +49,7 @@ Shared ending for both:
 
 > Create an image, wide 16:9: one row of exactly seven dragon eggs standing upright, evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven egg looks above, in order].
 
-**Gear** (one image per slot):
+**Gear** (claws had an image of their own; the other slots were drawn in pairs, "two rows of seven", helm with armor, wings with tail, saddle with charm, all in one chat so the materials match):
 
 > Create an image, wide 16:9: one row of exactly seven versions of the same dragon [slot and shape], evenly spaced, for a fantasy game. Left to right they go from plain to spectacular: [the seven gear materials above, in order].
 
