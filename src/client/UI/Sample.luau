@@ -15,6 +15,7 @@ local function dragon(uid: string, name: string, rarity: string, element: string
 		uid = uid, name = name, art = name, rarity = rarity, element = element, role = role,
 		level = level, maxLevel = 50 + stars * 10, stars = stars,
 		hp = math.floor(180 * 1.1 ^ level), power = math.floor(14 * 1.12 ^ level),
+		stage = if level >= 20 then "Juvenile" else "Hatchling",
 		levelCost = math.floor(25 * 1.15 ^ level), gearSlots = slots,
 	}
 end
@@ -139,6 +140,7 @@ function Sample.state(now: number): Types.State
 			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
+		tutorial = { step = 7, done = true, altarOpen = true },
 		daily = {
 			resetsAt = now + 3600 * 5 + 720,
 			login = { canClaim = true, day = 3, claimedToday = false, calendar = {

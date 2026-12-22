@@ -163,6 +163,28 @@ Requests (`CollectionRequest`):
 - **Save:** `login = { lastDay, claims }` and `daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }`.
 - `State` adds `daily = { resetsAt, login = { canClaim, day, claimedToday, calendar }, quests = { { id, text, goal, progress, done, claimed, reward } }, allDone = { reward, claimed } }`.
 - **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` and `claimDailyBonus`. The GUI chat's field names can replace this shape.
+## Skills, roles and enemy effects (`CombatService`, numbers in `CombatConfig`)
+
+- **Normal skills** (design doc 4.5): every dragon fires one on a cooldown, with a short banner. A dragon's own `special` in `Config/Dragons` wins, otherwise `CombatConfig.RoleSkills[role]` applies:
+  - Striker: Piercing Bite, single target x2.5 every 6 s
+  - Breath: Sweeping Breath, every enemy x1.2 every 7 s
+  - Guardian: Stand Guard, taunts for 5 s and shields itself for 10% of its max HP, every 9 s
+  - Mystic: Mending Song, heals the weakest ally for 15% of its max HP, every 8 s, only when someone is hurt
+
+  Skills start `SKILL_FIRST_DELAY` seconds into a wave. Event: `Skill { dragon, name, target, hits, heals?, shields?, taunt? }`.
+- **Roles** (`CombatConfig.RoleTraits`): Breath basic attacks splash every other enemy for 35% (`Hit` with `splash = true`). Guardians take 15% less damage. While a Guardian taunts, every single-target enemy attack hits it.
+- **Elements both ways:** enemy hits use `Dragons.elementMultiplier(enemyElement, dragonElement)`.
+- **Effects** from mob `effect` (`Enemies.luau`) and boss skill `effect`, matching the enemies chat's rules:
+  - **Slow:** attack interval / (1 - amount).
+  - **Weaken:** damage dealt x (1 - amount), ultimates and skills included.
+  - **Stun:** no attacks, skills or ultimates.
+  - **Burn:** amount x the hit's damage, spread over `seconds` in `BURN_TICK` ticks. Ticks give no energy and arrive as `DragonHit` with `burn = true`.
+  - The same kind never stacks: the newest hit refreshes the time, and the stronger amount stays.
+  - Effects end with the wave, and a hit fully blocked by a shield applies nothing.
+  - After a stun ends, the dragon is immune to stuns for `STUN_IMMUNE_SECONDS` (3).
+  - Slow and Weaken are capped at `EFFECT_MAX_AMOUNT`.
+  - Event: `Effect { dragon, kind, seconds }`.
+- **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

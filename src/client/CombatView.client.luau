@@ -13,6 +13,18 @@ local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
+local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
+
+-- Hits come many times a second: keep at most one hit sound per HIT_SOUND_GAP.
+local HIT_SOUND_GAP = 0.08
+local lastHitSound = 0
+local function hitSound(crit: boolean?)
+	local now = os.clock()
+	if crit or now - lastHitSound >= HIT_SOUND_GAP then
+		lastHitSound = now
+		SoundPlayer.play(if crit then "Crit" else "Hit")
+	end
+end
 local UI = script.Parent:WaitForChild("UI")
 local UiKit = require(UI:WaitForChild("UiKit"))
 local Hud = require(UI:WaitForChild("Hud")) :: any
@@ -153,7 +165,7 @@ local squad: { Member } = {}
 local function squadKey(team): string
 	local parts = {}
 	for _, d in team do
-		table.insert(parts, d.uid .. ":" .. d.id)
+		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage))
 	end
 	return table.concat(parts, "|")
 end
@@ -179,12 +191,13 @@ local function rebuildSquad(team)
 		local sprite = image or PixelSprites.build("Dragon", d.id)
 		sprite.AnchorPoint = Vector2.new(0.5, 1)
 		sprite.Position = UDim2.fromScale(spot.x, spot.y)
-		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE)
+		local grow = d.size or 1 -- evolution stage: bigger as the dragon grows up
+		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE * grow)
 		sprite.ZIndex = 10 - i -- front dragons draw on top
 		sprite.Parent = stage
 		if image then
-			imageSprites[image] = 1
-			fitImage(image, 1)
+			imageSprites[image] = grow
+			fitImage(image, grow)
 			breathe(image, 1.1)
 		end
 		TweenService:Create(
@@ -418,6 +431,10 @@ local effects = EffectPlayer.new({
 local handlers: { [string]: (any) -> () } = {}
 
 function handlers.WaveStart(data)
+	SoundPlayer.fight(data.world, data.bossTier, data.mode == "rush")
+	if data.boss then
+		SoundPlayer.play(if data.bossTier == "World" or data.bossTier == "Secret" then "WorldBossArrives" else "BossArrives")
+	end
 	clearEnemies()
 	marching = false
 	Background.setMarching(false)
@@ -496,12 +513,20 @@ function handlers.Hit(data)
 	if not view then
 		return
 	end
+	if data.splash then
+		-- Breath splash: a quick burst on each other enemy, numbers right away.
+		effects:burst(elementOf(data.dragon) :: any, enemyCentre(view), false)
+		view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
+		popText(shortNumber(data.damage), damageColor(data.element, data.crit), enemyTop(view), 0.8)
+		return
+	end
 	holdFor({ data.id })
 	effects:shot(elementOf(data.dragon) :: any, dragonCentre(data.dragon), enemyCentre(view), data.crit, function()
 		if view.frame.Parent then
 			view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
 			local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
 			popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
+			hitSound(data.crit)
 			wobble(view.frame, 12)
 			tint(view.frame, Color3.fromRGB(255, 150, 150))
 		end
@@ -512,6 +537,9 @@ end
 local function playSkill(data, fromGear: boolean)
 	local member = squad[data.dragon]
 	local def = member and Dragons.List[member.id]
+	if def then
+		SoundPlayer.ultimate(def.element)
+	end
 	local color = if member then member.color else WHITE
 	if not fromGear then
 		updateCard(data.dragon, nil, nil, 0)
@@ -590,6 +618,14 @@ function handlers.EnemyDied(data)
 	enemyViews[data.id] = nil
 	local function die()
 		popText("+" .. shortNumber(data.gold), GOLD, enemyTop(view) - UDim2.fromScale(0, 0.04))
+		SoundPlayer.play("Coin")
+		for _, drop in data.drops or {} do
+			if drop.kind == "egg" then
+				SoundPlayer.play("EggDrop")
+			elseif drop.kind == "gear" then
+				SoundPlayer.play("GearDrop")
+			end
+		end
 		for _, drop in data.drops or {} do
 			if drop.kind == "egg" then
 				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
@@ -615,6 +651,7 @@ function handlers.EnemyDied(data)
 end
 
 local function dragonHurt(hit, attackerId: number?)
+	SoundPlayer.play("DragonHurt")
 	updateCard(hit.dragon, hit.hp, hit.maxHp, hit.energy)
 	local member = squad[hit.dragon]
 	local blocked = hit.blocked or 0
@@ -634,7 +671,42 @@ local function dragonHurt(hit, attackerId: number?)
 	end
 end
 
+local EFFECT_COLOR = {
+	Slow = Color3.fromRGB(120, 180, 255),
+	Weaken = Color3.fromRGB(190, 120, 255),
+	Stun = Color3.fromRGB(255, 230, 90),
+	Burn = Color3.fromRGB(255, 130, 50),
+}
+
+-- An effect lands on a dragon: its name above it and a tint.
+function handlers.Effect(data)
+	local member = squad[data.dragon]
+	local color = EFFECT_COLOR[data.kind] or WHITE
+	popText(string.upper(data.kind) .. "!", color, dragonTop(data.dragon) - UDim2.fromScale(0, 0.05), 1.1)
+	tint(member and member.sprite, color)
+end
+
+-- A boss winds up a big skill: warn the player before it lands.
+function handlers.BossWarn(data)
+	-- (The HUD shows the countdown itself.)
+	local view = enemyViews[data.id]
+	if view then
+		tint(view.frame, RED)
+		wobble(view.frame, 6)
+	end
+end
+
+-- A dragon's normal skill: the same show as a gear attack, with its own name.
+function handlers.Skill(data)
+	playSkill(data, true)
+end
+
 function handlers.DragonHit(data)
+	if data.burn then
+		updateCard(data.dragon, data.hp, data.maxHp, data.energy)
+		popText("-" .. shortNumber(data.damage), EFFECT_COLOR.Burn, dragonTop(data.dragon), 0.8)
+		return
+	end
 	local view = enemyViews[data.id]
 	local element = if view and view.element then view.element else "Nature"
 	if view and view.role == "Caster" then
@@ -648,6 +720,7 @@ function handlers.DragonHit(data)
 end
 
 function handlers.BossSkill(data)
+	SoundPlayer.play("BossSkill")
 	local view = enemyViews[data.id]
 	showSkillBanner({ name = string.upper(data.name), by = "BOSS", target = data.target, color = RED })
 	local targets = {}
@@ -668,6 +741,7 @@ function handlers.BossSkill(data)
 end
 
 function handlers.WaveCleared(data)
+	SoundPlayer.play(if data.worldCleared then "WorldCleared" else "WaveCleared")
 	if data.worldCleared then
 		Hud.showWaveText("WORLD CLEARED! On to world " .. tostring(data.world), GOLD)
 	else
@@ -678,10 +752,18 @@ function handlers.WaveCleared(data)
 end
 
 function handlers.TeamDown(data)
+	SoundPlayer.play("TeamDown")
 	Hud.showWaveText("Squad fainted! Back to wave " .. tostring(data.wave), RED)
 end
 
+function handlers.Evolved(data)
+	popText("EVOLVED: " .. string.upper(data.stage) .. "!", GOLD, UDim2.fromScale(0.3, GROUND_Y - 0.3), 1.8)
+	shake(8, 0.4)
+end
+
 function handlers.LevelUp(data)
+	rebuildSquad(data.team) -- a new stage makes the dragons bigger
+	SoundPlayer.play("LevelUp")
 	for i, d in data.team do
 		updateCard(i, d.hp, d.maxHp, d.energy)
 	end

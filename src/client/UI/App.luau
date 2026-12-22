@@ -19,6 +19,7 @@ local Reveal = require(UI:WaitForChild("Reveal"))
 local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
+local SoundPlayer = require(UI.Parent:WaitForChild("SoundPlayer"))
 
 local ScreenFolder = UI:WaitForChild("Screens")
 local SCREENS: { [string]: Context.Screen } = {
@@ -31,12 +32,31 @@ local SCREENS: { [string]: Context.Screen } = {
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
 	Summon = require(ScreenFolder:WaitForChild("Summon")),
+	Settings = require(ScreenFolder:WaitForChild("Settings")),
 }
 
 local WINDOW = Vector2.new(Context.WIDTH + 16, Context.HEIGHT + 36)
 local SIDEBAR = 48
 local REVEAL_FROM = 5 -- Legendary
+-- Buttons are off when a request can't work, so these sound right away.
+local ACTION_SOUNDS = {
+	equipGear = "Equip",
+	unequipGear = "Equip",
+	togglePet = "Equip",
+	toggleTeam = "Equip",
+	placeEgg = "EggWobble",
+	upgradeGear = "Upgrade",
+	levelDragon = "Upgrade",
+	fuseGear = "Merge",
+	mergePet = "Merge",
+	salvageGear = "Buy",
+	claimQuest = "Buy",
+	claimDailyBonus = "Buy",
+	claimLogin = "Buy",
+} :: { [string]: string }
+local EFFECTS = { "Stun", "Slow", "Weaken", "Burn" } -- in the order the cards show them
 local GIFT_FROM_LEVEL = 3
+local EARLY_STEPS = { Starter = true, Fight = true, FirstEgg = true, FirstGear = true } :: { [string]: boolean }
 local C = Theme.Colors
 
 local App = {}
@@ -54,7 +74,12 @@ export type App = {
 	showRewards: (title: string, payout: Types.Payout) -> (),
 	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
-	showWelcome: (gold: string, away: string) -> (),
+	showWelcome: (gold: string, away: string, xp: string?, levels: number?) -> (),
+	addEffect: (index: number, kind: string, seconds: number) -> (), -- "Slow", "Weaken", "Stun", "Burn"
+	clearEffects: () -> (),
+	showWarning: (warning: Types.SkillWarning?) -> (), -- nil takes it away early
+	showGift: (title: string, item: string, reward: Types.Reward?) -> (),
+	giftHatched: (art: string) -> (), -- this dragon comes from a gift, so its hatch scene says so
 	destroy: () -> (),
 }
 
@@ -78,6 +103,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local tickers: { Ticker } = {}
 	local alive = true
 	local fighters: { [number]: Types.Fighter } = {}
+	local effects: { [number]: { [string]: number } } = {} -- seconds left of each one
 
 	-- Rebuilt whenever the screen size changes.
 	local kit: Kit.Kit
@@ -148,9 +174,17 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			act = function(name: string, ...: any)
 				local action = (actions :: any)[name] :: ((...any) -> ())?
 				if action then
+					if ACTION_SOUNDS[name] then
+						SoundPlayer.play(ACTION_SOUNDS[name])
+					end
 					action(...)
 				else
 					hud.toast("Coming soon", C.gold)
+				end
+			end,
+			saveVolumes = function(music, sounds)
+				if actions.setVolumes then
+					actions.setVolumes(music, sounds)
 				end
 			end,
 			open = function(name: string, openArg: any?)
@@ -240,14 +274,20 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	-- Shows a waiting login gift once per visit, but never in someone's first few minutes. If
 	-- something is on screen it waits for the next chance.
 	local offered = false
+	local offerWindow: any = nil -- the window it opened
 	local function offerGift()
 		local daily = store.state.daily
+		local step = store.state.tutorial
+		if step and step.id and EARLY_STEPS[step.id] then
+			return -- one thing at a time
+		end
 		if offered or window or starter or revealing or not alive then
 			return
 		end
 		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
 			offered = true
 			open("Quests", "Gifts")
+			offerWindow = window
 		end
 	end
 
@@ -264,15 +304,26 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	end
 	local function queueReveal(show: () -> GuiObject)
 		table.insert(reveals, show)
+		-- A login gift nobody asked for makes room, and comes back after the scene.
+		local daily = store.state.daily
+		if window and window == offerWindow and daily and daily.login.canClaim then
+			close()
+			offered = false
+		end
 		if not revealing then
 			nextReveal()
 		end
 	end
+	local gifted: { [string]: boolean } = {}
 	local function showHatch(dragon: Reveal.Prize)
 		-- Eggs hatch all the time. Only a new or a very rare dragon may stop the player.
 		if dragon.isNew or (table.find(Theme.RarityOrder, dragon.rarity) or 0) >= REVEAL_FROM then
 			queueReveal(function()
-				return Reveal.hatch(kit, gui, dragon)
+				return Reveal.hatch(kit, gui, dragon, nil, function()
+					local gift = gifted[dragon.art] == true
+					gifted[dragon.art] = nil
+					return gift
+				end)
 			end)
 		end
 	end
@@ -301,6 +352,37 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
+	local function drawEffects(index: number)
+		local list = {}
+		for _, kind in EFFECTS do
+			if effects[index][kind] then
+				table.insert(list, kind)
+			end
+		end
+		hud.setEffects(index, list)
+	end
+	local function clearEffects()
+		for i, list in effects do
+			table.clear(list)
+			drawEffects(i)
+		end
+	end
+	local function tickEffects(seconds: number)
+		if store.state.controls.paused then
+			return
+		end
+		for i, list in effects do
+			local over = false
+			for kind, left in list do
+				list[kind] = if left > seconds then left - seconds else nil
+				over = over or left <= seconds
+			end
+			if over then
+				drawEffects(i)
+			end
+		end
+	end
+
 	local function rebuild()
 		local size = gui.AbsoluteSize
 		if size.X < 1 or size.Y < 1 then
@@ -320,6 +402,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		hud = HudView.build(context("hud"), layer, size / kit.k, bar.Min.X / kit.k + 4, bar.Max.Y / kit.k)
 		for i, fighter in fighters do
 			hud.setFighter(i, fighter)
+		end
+		for i in effects do
+			drawEffects(i)
 		end
 		if reopen then
 			open(reopen.name, reopen.arg)
@@ -359,7 +444,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if changed.needsStarter then
 			updateStarter()
 		end
-		if changed.daily then
+		if changed.daily or changed.tutorial then
 			offerGift()
 		end
 		if window then
@@ -370,7 +455,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 	task.spawn(function()
 		while alive do
-			task.wait(0.25)
+			tickEffects(task.wait(0.25))
 			for _, ticker in table.clone(tickers) do
 				ticker.run()
 			end
@@ -383,6 +468,16 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		setFighter = function(index, fighter)
 			fighters[index] = fighter
 			hud.setFighter(index, fighter)
+		end,
+		addEffect = function(index, kind, seconds)
+			local list = effects[index] or {}
+			effects[index] = list
+			list[kind] = math.max(list[kind] or 0, seconds)
+			drawEffects(index)
+		end,
+		clearEffects = clearEffects,
+		showWarning = function(warning)
+			hud.showWarning(warning)
 		end,
 		showSkill = function(...)
 			hud.showSkill(...)
@@ -422,10 +517,18 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				return Reveal.summon(kit, gui, prizes)
 			end)
 		end,
-		showWelcome = function(gold, away)
+		showWelcome = function(gold, away, xp, levels)
 			queueReveal(function()
-				return Reveal.welcome(kit, gui, gold, away)
+				return Reveal.welcome(kit, gui, gold, away, xp, levels)
 			end)
+		end,
+		showGift = function(title, item, reward)
+			queueReveal(function()
+				return Reveal.gift(kit, gui, title, item, reward)
+			end)
+		end,
+		giftHatched = function(art)
+			gifted[art] = true
 		end,
 		destroy = function()
 			alive = false

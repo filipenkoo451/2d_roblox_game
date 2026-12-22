@@ -204,8 +204,9 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 					Cancel = function() end,
 					Play = function()
 						local from = {}
-						for key in goals do
-							from[key] = target[key]
+						for key, goal in goals do
+							local now = target[key]
+							from[key] = if now == nil and type(goal) == "number" then 0 else now
 						end
 						table.insert(tweens, { target = target, from = from, goals = goals, start = clock, time = info.Time })
 					end,
@@ -241,8 +242,30 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 
 	local loaded = {}
 	local env
+	-- Sounds are only counted: `sounds.Tap` is how often it was asked for.
+	local sounds, volumes = {}, { 1, 1 }
+	local function heard(name)
+		sounds[name] = (sounds[name] or 0) + 1
+	end
+	local soundPlayer = {
+		play = heard,
+		hatch = function(rarity)
+			heard("Hatch" .. rarity)
+		end,
+		setMusicVolume = function(volume)
+			volumes[1] = volume
+		end,
+		setEffectsVolume = function(volume)
+			volumes[2] = volume
+		end,
+		getVolumes = function()
+			return volumes[1], volumes[2]
+		end,
+	}
 	local function load(module)
-		if loaded[module] == nil then
+		if module.props.Name == "SoundPlayer" then
+			return soundPlayer
+		elseif loaded[module] == nil then
 			local path = sources[module] or error("not a module: " .. tostring(module.props.Name))
 			local scope = table.clone(env)
 			scope.script = module
@@ -294,7 +317,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		env[key] = value
 	end
 
-	local world = { client = client, gui = gui, player = localPlayer, services = services, load = load, spawn = spawnThread, instances = function()
+	local world = { sounds = sounds, client = client, gui = gui, player = localPlayer, services = services, load = load, spawn = spawnThread, instances = function()
 		return live
 	end }
 	function world.advance(seconds)

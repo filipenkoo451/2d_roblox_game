@@ -35,7 +35,8 @@ local function defaults()
 		login = { lastDay = "", claims = 0 }, -- daily login calendar (UTC days)
 		-- daily = { day, quests, allClaimed } is created by DailyService each UTC day
 		counters = {}, -- pity counters, tutorial flags, first-time rewards
-		settings = { speed = 1, auto = true },
+		-- Volumes 0..1. Nobody has listened to the sounds yet, so they start moderate.
+		settings = { speed = 1, auto = true, musicVolume = 0.5, effectsVolume = 0.6 },
 		monetization = nil :: any,
 	}
 end

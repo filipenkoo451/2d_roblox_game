@@ -15,6 +15,10 @@ local names = {}
 local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clovertail", "Hearthscale", "Bramblefang", "Sunpetal", "Blazehorn", "Pyrecrest", "Goldenroot" }
 local BIG = { Blazehorn = true, Pyrecrest = true, Goldenroot = true }
 local overrides = {
+	CombatConfig = function(config)
+		-- Until the evolution stages are in main.
+		config.Evolution = config.Evolution or { { name = "Hatchling", level = 1 }, { name = "Juvenile", level = 20 }, { name = "Adult", level = 50 }, { name = "Elder", level = 100 } }
+	end,
 	UiTheme = function(theme)
 		theme.ATLAS_IMAGE = "atlas"
 		theme.EGG_SHEET = "eggs"
@@ -87,7 +91,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "Quests", "Settings" }
 
 local function mount(device)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
@@ -215,6 +219,14 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	app.showRush(4, 5, { { icon = "coin", text = "+166419 GOLD" }, { icon = "chest", text = "COMMON GEAR" }, { icon = "egg_rare", text = "RARE EGG" }, { icon = "chest", text = "COMMON GEAR" }, { icon = "orb", text = "+2 FRAGMENTS" }, { icon = "chest", text = "EPIC GEAR" }, { icon = "chest", text = "UNCOMMON GEAR" }, { icon = "chest", text = "RARE GEAR" }, { icon = "egg_common", text = "COMMON EGG" }, { icon = "egg_uncommon", text = "UNCOMMON EGG" } })
+	world.advance(1)
+	save(world, device, "rush_many")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")
@@ -227,6 +239,65 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	app.addEffect(1, "Slow", 2)
+	app.addEffect(1, "Burn", 9)
+	for _, kind in { "Slow", "Weaken", "Stun", "Burn" } do
+		app.addEffect(2, kind, 9)
+	end
+	app.showWarning({ name = "Reaping Sails", target = "All", seconds = 3 })
+	world.advance(0.65)
+	save(world, device, "boss_skill")
+	app.showWarning(nil)
+	app.clearEffects()
+
+	-- The guided first ten minutes.
+	local function guide(id, hint)
+		store:patch({ tutorial = { step = 2, id = id, hint = hint, done = false, altarOpen = id == "NestThief" } })
+		world.advance(0.6)
+		save(world, device, "guide_" .. string.lower(id))
+	end
+	guide("Fight")
+	guide("FirstEgg")
+	guide("FirstGear")
+	app.open("Gear")
+	world.advance(0.6)
+	save(world, device, "guide_equip")
+	app.close()
+	world.load(world.client.SoundPlayer).setMusicVolume(0.6)
+	app.open("Settings")
+	save(world, device, "settings")
+	app.close()
+	guide("MiniBoss", "Beat the boss at wave 10 to open the Summon Altar.")
+	guide("NestThief")
+	app.open("Summon")
+	app.close()
+	guide("NestThief", "A thief stole an egg! Beat it at wave 15 to get it back.")
+	save(world, device, "guide_thief")
+	store:patch({ tutorial = { step = 7, done = true, altarOpen = true } })
+	local function reveal()
+		return world.gui.GameUi:FindFirstChild("Reveal")
+	end
+	app.showGift("Your first gear!", "COMMON SADDLE", { icon = "Saddle", rarity = "Common", text = "" })
+	app.showGift("The stolen egg is yours!", "MYTHIC EGG: PYRECREST", { icon = "egg", rarity = "Mythic", text = "" })
+	world.advance(0.5)
+	save(world, device, "present")
+	reveal().events.Activated:Fire()
+	world.advance(1.2)
+	save(world, device, "present_open")
+	reveal().events.Activated:Fire()
+	world.advance(0.5)
+	reveal().events.Activated:Fire()
+	world.advance(1.15)
+	save(world, device, "present_burst")
+	world.advance(1.5)
+	save(world, device, "present_mythic")
+	reveal().events.Activated:Fire()
+	world.advance(0.1)
+	app.showWelcome("+12.4K", "7H 32M", "+3.10K XP", 4)
+	world.advance(0.5)
+	save(world, device, "welcome_xp")
+	reveal().events.Activated:Fire()
+	world.advance(0.1)
 	app.open("Shop", "Gems")
 	save(world, device, "gems")
 	app.open("Summon")
@@ -254,6 +325,11 @@ do
 	local world, app, store = mount(DEVICES[1])
 	store:patch({ daily = store.state.daily })
 	assert(world.gui.GameUi:FindFirstChild("Window"), "a waiting login gift should open by itself")
+	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "a gift shouldn't open on top of the login gift")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(0.2)
+	assert(world.gui.GameUi:FindFirstChild("Window"), "the login gift should come back after the scene")
 	app.close()
 	store:patch({ daily = store.state.daily })
 	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should open only once")
@@ -288,6 +364,7 @@ do
 	world.advance(5)
 	app.destroy()
 	assert(#world.gui.children == 0, "destroy left something behind")
+	assert((world.sounds.Tap or 0) > 50 and world.sounds.Upgrade, "taps should be heard")
 	print(taps .. " taps without an error, no leaks")
 end
 
@@ -310,8 +387,64 @@ do
 	world.player:SetAttribute("Level", 4)
 	world.advance(3)
 	Hud.actions.setSpeed()
+	-- Volumes: saved once after a row of taps.
+	local saved = {}
+	Hud.actions.setVolumes = function(music, effects)
+		table.insert(saved, { music = music, effects = effects })
+	end
+	Hud.app().open("Settings")
+	tap(world, "-")
+	Hud.app().close()
+	world.advance(2)
+	assert(#saved == 1 and saved[1].music == 1 and saved[1].effects == 0.9, "a volume change should be saved once")
 	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 1, "speed should cycle back to 1")
 	save(world, device, "live")
+
+	-- Gifts and offline earnings, pushed the way the server sends them.
+	local pushes = {}
+	for _, name in { "CollectionEvent", "CombatEvent" } do
+		table.insert(world.services.ReplicatedStorage.children, {
+			ClassName = "RemoteEvent",
+			props = { Name = name },
+			OnClientEvent = { Connect = function(_, run)
+				pushes[name] = run
+			end },
+		})
+	end
+	world.advance(0.5)
+	local function reveal()
+		return world.gui.GameUi:FindFirstChild("Reveal")
+	end
+	local function push(name, kind, data)
+		world.spawn(pushes[name], kind, data)
+	end
+	push("CombatEvent", "BossWarn", { id = 1, name = "Quake", target = "Front", seconds = 2 })
+	push("CombatEvent", "Effect", { dragon = 1, kind = "Stun", seconds = 2 }) -- one second at 2x
+	world.advance(0.3)
+	save(world, device, "live_boss_skill")
+	local warning = world.gui.GameUi.Hud.Warning
+	assert(warning.Visible, "a boss warning should show")
+	push("CombatEvent", "EnemyDied", { id = 1 })
+	assert(not warning.Visible, "a beaten boss can't land its skill")
+	world.advance(2)
+	save(world, device, "live_after_effect")
+	push("CombatEvent", "OfflineEarnings", { gold = 12400, xp = 3100, levels = 1, seconds = 27120 })
+	world.advance(0.5)
+	save(world, device, "live_offline")
+	reveal():Destroy()
+	push("CollectionEvent", "EggDropped", { uid = "e1", rarity = "Mythic", source = "Tutorial", gift = true })
+	push("CollectionEvent", "Gift", { title = "The stolen egg is yours!", item = "MYTHIC EGG: PYRECREST" })
+	push("CollectionEvent", "EggHatched", { eggUid = "e1", dragonId = "Pyrecrest", outcome = "new" })
+	Hud.app().showHatch({ name = "Pyrecrest", art = "Pyrecrest", rarity = "Mythic", element = "Fire", isNew = true })
+	world.advance(7) -- opens by itself
+	save(world, device, "live_gift")
+	reveal().events.Activated:Fire()
+	world.advance(4.5)
+	save(world, device, "live_gift_hatch")
+	reveal():Destroy()
+	world.advance(1)
+	assert(not reveal(), "a gift should show once")
+
 	for _, screen in SCREENS do
 		Hud.app().open(screen)
 		world.advance(0.3)

@@ -26,6 +26,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear`, `fuseGear({ uid, uid, uid })` | Logic |
 | `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
 | `daily` | `claimQuest`, `claimDailyBonus`, `claimLogin` | Logic |
+| `tutorial` | none: the HUD guide only points at buttons | Logic |
 | `rush`, `secret` | `startRush`, `useSecretKey`, `hatchFragments` | Logic |
 | `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |

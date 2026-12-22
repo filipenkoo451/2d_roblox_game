@@ -14,6 +14,7 @@ local EnemySheets: { [string]: any }? = if EnemySheetsModule then (require :: an
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local Kit = {}
 Kit.__index = Kit
@@ -313,7 +314,10 @@ function Kit.tap(self: Kit, parent: Instance, name: string, x: number, y: number
 	self:setSprite(button, name, tint)
 	button.Parent = parent
 	if onTap then
-		button.Activated:Connect(onTap)
+		button.Activated:Connect(function()
+			SoundPlayer.play("Tap")
+			onTap()
+		end)
 	end
 	return button
 end
@@ -322,11 +326,13 @@ function Kit.button(self: Kit, parent: Instance, x: number, y: number, w: number
 	local color = options.color or C.purple
 	local enabled = true
 	local root: ImageButton
-	root = self:tap(parent, "button", x, y, w, h, color, function()
+	root = self:tap(parent, "button", x, y, w, h, color, nil, props)
+	root.Activated:Connect(function()
+		SoundPlayer.play(if enabled then "Tap" else "Deny")
 		if enabled and options.onTap then
 			options.onTap()
 		end
-	end, props)
+	end)
 
 	-- Contents sit above the button's thick lower lip and drop with it when pressed.
 	local face = self:box(root, 0, 0, w, h - 4)
@@ -520,6 +526,23 @@ function Kit.stars(self: Kit, parent: Instance, x: number, y: number): (number) 
 			self:setSprite(image, "star", if i <= count then C.gold else Color3.fromRGB(70, 56, 112))
 		end
 	end
+end
+
+-- A bouncing arrow and a blinking frame at something the player should tap. Lives inside the
+-- target, so it hides and moves with it. `side`: where the arrow stands.
+function Kit.pointer(self: Kit, target: Instance, w: number, h: number, side: "right" | "top"): Frame
+	local holder = self:box(target, 0, 0, w, h, { Name = "Pointer", ZIndex = 8 })
+	local frame = self:image(holder, "select", -2, -2, w + 4, h + 4, C.gold)
+	local x, y = if side == "top" then w / 2 else w + 18, if side == "top" then -26 else h / 2
+	local arrow = self:image(holder, "pointer", 0, 0, 32, 32, nil, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = self:at(0, x, 0, y),
+		Rotation = if side == "top" then 90 else 180,
+	})
+	local loop = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(arrow, loop, { Position = if side == "top" then self:at(0, x, 0, y - 7) else self:at(0, x + 7, 0, y) }):Play()
+	TweenService:Create(frame, loop, { ImageTransparency = 0.7 }):Play()
+	return holder
 end
 
 -- Quick grow-in for popups and new items.

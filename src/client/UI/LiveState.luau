@@ -60,6 +60,7 @@ local function squad(level: number): ({ Types.Dragon }, { string })
 			role = ROLE[def.role] or def.role,
 			level = level,
 			maxLevel = level, -- squad levels follow the player until dragons level on their own
+			stage = nil :: string?,
 			stars = 0,
 			hp = stats.maxHp,
 			power = stats.power,

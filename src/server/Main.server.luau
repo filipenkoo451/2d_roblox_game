@@ -76,6 +76,18 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
+	SetVolumes = function(player, payload)
+		local data = DataService.getData(player)
+		if not data or type(payload) ~= "table" then
+			return { ok = false, error = "BadRequest" }
+		end
+		local function clamp(v: any, old: number): number
+			return if type(v) == "number" and v == v then math.clamp(v, 0, 1) else old
+		end
+		data.settings.musicVolume = clamp(payload.music, data.settings.musicVolume or 0.5)
+		data.settings.effectsVolume = clamp(payload.effects, data.settings.effectsVolume or 0.6)
+		return { ok = true }
+	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
 		return if ok then { ok = true } else { ok = false, error = err }
@@ -91,6 +103,10 @@ local actions: { [string]: (Player, any) -> any } = {
 	EquipGear = function(player, payload)
 		local p = if type(payload) == "table" then payload else {}
 		local ok, err = GearService.equip(player, p.dragonUid, p.gearUid)
+		if not ok and err and err:sub(1, 11) == "SlotLocked:" then
+			-- Tell the screen which dragon rarity the slot needs.
+			return { ok = false, error = "SlotLocked", needs = err:sub(12) }
+		end
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	UnequipGear = function(player, payload)
@@ -156,6 +172,9 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 		grantDragons = Roster.grantDragons,
 		getEgg = Roster.getEgg,
 		skipHatch = Roster.skipHatch,
+		-- Summons stay locked until the tutorial opens the altar (never for payers or
+		-- old saves). The monetization chat checks this before every summon.
+		canSummon = TutorialService.altarOpen,
 	})
 	Roster.setExtraNests(function(player)
 		return MonetizationService.passEffect(player, "extraNests", 0)

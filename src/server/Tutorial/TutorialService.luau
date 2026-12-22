@@ -59,11 +59,25 @@ local function stepIndex(id: string): number
 	return TutorialService.DONE
 end
 
+local function anyGearWorn(data): boolean
+	for _, dragon in data.dragons do
+		if next(dragon.gear or {}) ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
 -- Moves the tutorial past `id` (never backwards), and shows the next hint.
 local function finish(player: Player, data, id: string)
 	local at = stepIndex(id)
 	if stepOf(data) <= at then
 		data.counters.tutorial = at + 1
+		-- Already wearing gear? Then the equip step is done at once.
+		if TutorialService.Steps[at + 1] and TutorialService.Steps[at + 1].id == "FirstGear" and anyGearWorn(data) then
+			data.counters.tutorial = at + 2
+			at += 1
+		end
 		local nextStep = TutorialService.Steps[at + 1]
 		notify(player, "Tutorial", { step = at + 1, hint = nextStep and nextStep.hint, done = nextStep == nil })
 		push(player)
@@ -73,6 +87,16 @@ end
 -- A named gift: shown as a gift on screen, with exactly what it is.
 local function gift(player: Player, title: string, item: string)
 	notify(player, "Gift", { title = title, item = item })
+end
+
+-- The first gift egg's dragon: world 1's Common Striker.
+function TutorialService.firstEggDragon(): string
+	for _, id in Dragons.pool(1, "Common") do
+		if Dragons.List[id].role == "Striker" then
+			return id
+		end
+	end
+	return Dragons.pool(1, "Common")[1] or "Ember"
 end
 
 function TutorialService.starterChosen(player: Player)
@@ -121,9 +145,12 @@ function TutorialService.waveCleared(player: Player, world: number, clearedWave:
 	end
 
 	if clearedWave >= TutorialService.EGG_WAVE and not flags.tutorialEgg5 then
-		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
+		-- Always a damage dealer, so every starter gets real help for the wave 10 boss.
+		local fighter = TutorialService.firstEggDragon()
+		if Roster.giveEgg(player, "Common", 1, "Tutorial", fighter) then
 			flags.tutorialEgg5 = true -- only once it is really stored
-			gift(player, "Your first egg!", "COMMON EGG")
+			local def = Dragons.List[fighter]
+			gift(player, "Your first egg!", "COMMON EGG: " .. string.upper(if def then def.displayName else fighter))
 		end
 	end
 	if clearedWave >= TutorialService.GEAR_WAVE and not flags.tutorialGear then
@@ -151,6 +178,24 @@ function TutorialService.waveCleared(player: Player, world: number, clearedWave:
 	end
 end
 
+-- Whether summons are open: after the wave 10 boss in the tutorial. Never locked for
+-- saves from before the tutorial existed, or for anyone who has paid for something.
+function TutorialService.altarOpenFor(data): boolean
+	if data.counters.altarOpen or stepOf(data) >= stepIndex("NestThief") then
+		return true
+	end
+	local m = data.monetization
+	if type(m) == "table" and ((m.receipts and #m.receipts > 0) or (m.boughtGems or 0) > 0) then
+		return true
+	end
+	return false
+end
+
+function TutorialService.altarOpen(player: Player): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and TutorialService.altarOpenFor(data)
+end
+
 function TutorialService.snapshot(data): any
 	local step = stepOf(data)
 	local current = TutorialService.Steps[step]
@@ -159,7 +204,7 @@ function TutorialService.snapshot(data): any
 		id = current and current.id,
 		hint = current and current.hint,
 		done = current == nil,
-		altarOpen = data.counters.altarOpen == true or step >= TutorialService.DONE,
+		altarOpen = TutorialService.altarOpenFor(data),
 	}
 end
 

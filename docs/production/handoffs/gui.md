@@ -26,10 +26,17 @@
 13. **Quests and login gifts:** the Quests screen reads `daily` and calls `claimLogin`, `claimQuest` and `claimDailyBonus` exactly as `logic.md` describes them. Two optional extras:
     - Call `Hud.app().showRewards("Day 7 gift!", r.reward.given)` in place of the toast after a login gift. It takes the server's `given` table as it is.
     - Quest progress only moves on the next `State` push, so push one every 10 seconds or so while a quest counts up.
+14. **Tutorial and gifts (PR 61):** the HUD reads `tutorial` as it is and unwraps every `Gift` push by itself, with the picture taken from the `EggDropped` / `GearDropped` (`gift = true`) just before it. So please remove the `Gift` and `Tutorial` toasts from `Collection.client.luau`, or both show.
+    - A player who put gear on before the FirstGear step opens is asked to do it again, because only a new equip closes the step. Closing it at once if a dragon already wears something would fix that.
+    - Until `altarOpen`, the altar screen says "Beat the first boss to wake the altar". The server still accepts summons then.
+15. **Offline XP (PR 60):** `OfflineEarnings.xp` and `.levels` show in the welcome popup.
+16. **Effects and boss warnings (area/logic-skills):** the HUD listens to `Effect` and `BossWarn` itself: icons on the squad cards, and a red band with a countdown. So `handlers.BossWarn` in `CombatView` doesn't need its `showWaveText`. The band leaves early on `BossSkill`, `WaveStart`, `WaveRestart` or the boss's `EnemyDied`.
+17. **Volumes (PR 71):** the settings window calls `setVolumes(music, effects)` 0.8 seconds after the last change. **Refused requests:** please call `SoundPlayer.play("Deny")` beside the toast that says why. The UI already plays "Equip", "Upgrade", "Merge" and "Buy" on the tap, so don't play those on the answer.
+18. **Evolution (PR 70):** the Dragons screen shows `stage` and the next one from `CombatConfig.Evolution`. Both stay hidden without `stage`.
 
 ## To Testing
 
-The atlas is uploaded as `rbxassetid://88667798449224`. Any change to `assets/ui/ui_atlas.png` needs a new upload and a new id in `UiTheme.luau`.
+The atlas is uploaded as `rbxassetid://79038007256151`. Any change to `assets/ui/ui_atlas.png` needs a new upload and a new id in `UiTheme.luau`.
 
 ## To Monetization
 

@@ -153,6 +153,7 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end,
 	})
+	local equipPointer = kit:pointer(wear.root, 70, 28, "top")
 	local upgrade = kit:button(detail, 79, 77, 100, 28, {
 		color = C.blue,
 		onTap = function()
@@ -283,6 +284,18 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 			known = nil
 		end
+		-- The tutorial asks for a first piece to wear, so start on one that fits.
+		local step = state.tutorial
+		local guided = step ~= nil and step.id == "FirstGear"
+		if guided and not selected then
+			for _, other in list do
+				for i, def in Theme.GearSlots do
+					if not selected and def.id == other.slot and i <= dragon.gearSlots and not other.wornBy then
+						selected = other.uid
+					end
+				end
+			end
+		end
 		local gear: Types.Gear? = findGear(selected) or list[1]
 		selected = if gear then gear.uid else nil
 		if confirmingFor ~= selected then
@@ -327,6 +340,7 @@ local function build(ctx: Context.Context, content: Frame)
 		wear.setText(if wearing then "TAKE OFF" elseif gear.wornBy then "MOVE" else "EQUIP")
 		wear.setColor(if wearing then C.grey else C.green)
 		wear.setEnabled(wearing or fits)
+		equipPointer.Visible = guided and fits and not wearing
 		local maxed = gear.level >= gear.maxLevel
 		local essence = gear.upgradeEssence or 0
 		upgradeLabel.Text = if maxed then "MAX LEVEL" else "UPGRADE"
@@ -346,7 +360,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	refresh()
 	return function(changed: Context.Changed?)
-		if not changed or changed.gear or changed.dragons or changed.player then
+		if not changed or changed.gear or changed.dragons or changed.player or changed.tutorial then
 			refresh()
 		end
 	end

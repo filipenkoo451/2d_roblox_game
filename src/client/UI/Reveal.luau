@@ -7,12 +7,17 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
+local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
 local AWAY_SECONDS = 8
+local MAX_ROWS = 4 -- rewards in one column
+local BURST_FROM = 4 -- Epic: stars fly out
+local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
 
 export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean? }
@@ -51,7 +56,7 @@ local function backdrop(kit: Kit.Kit, gui: ScreenGui): (TextButton, (onClose: ((
 	end
 end
 
-local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string, scale: number): ImageLabel
+local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string, scale: number, speed: number?): ImageLabel
 	local rays = kit:image(layer, "rays", 0, 0, 96 * scale, 96 * scale, colorOf(rarity), { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 	local spin: RBXScriptConnection
 	spin = RunService.RenderStepped:Connect(function(dt)
@@ -59,7 +64,7 @@ local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string
 			spin:Disconnect()
 			return
 		end
-		rays.Rotation = (rays.Rotation + dt * 24) % 360
+		rays.Rotation = (rays.Rotation + dt * (speed or 24)) % 360
 		if rarity == "Secret" then
 			rays.ImageColor3 = colorOf(rarity)
 		end
@@ -71,7 +76,44 @@ local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string
 	return rays
 end
 
-function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?): GuiObject
+-- Stars flying out from the middle.
+local function burst(kit: Kit.Kit, layer: Instance, y: number, color: Color3, count: number)
+	for i = 1, count do
+		local angle = i / count * 2 * math.pi
+		local far = 150 + i % 3 * 50
+		local star = kit:icon(layer, "star", 0, 0, 1 + i % 2, if i % 3 == 0 then C.white else color, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+		TweenService:Create(star, TweenInfo.new(0.9 + i % 4 * 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = kit:at(0.5, math.cos(angle) * far, 0.5, y + math.sin(angle) * far * 0.7),
+			ImageTransparency = 1,
+		}):Play()
+	end
+end
+
+local function flash(kit: Kit.Kit, layer: Instance, color: Color3, seconds: number)
+	local white = kit:box(layer, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BackgroundTransparency = 0, ZIndex = 5 })
+	TweenService:Create(white, TweenInfo.new(seconds), { BackgroundTransparency = 1 }):Play()
+end
+
+-- Shakes the whole scene, fading out. Yields.
+local function quake(kit: Kit.Kit, layer: GuiObject, seconds: number)
+	local steps = math.floor(seconds / 0.04)
+	for i = steps, 1, -1 do
+		if not layer.Parent then
+			return
+		end
+		local reach = math.ceil(8 * i / steps)
+		layer.Position = kit:at(0, if i % 2 == 0 then reach else -reach, 0, if i % 4 < 2 then reach // 2 else -(reach // 2))
+		task.wait(0.04)
+	end
+	layer.Position = UDim2.new()
+end
+
+local function rankOf(rarity: string): number
+	return table.find(Theme.RarityOrder, rarity) or 1
+end
+
+-- `isGift` tells whether the egg was a present, so its dragon isn't announced as a lucky find.
+function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: string?, isGift: (() -> boolean)?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	local size = if eggIcon then 96 else 128
 	local egg = kit:image(layer, eggIcon or "egg_common", 0, 0, size, size, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
@@ -82,14 +124,18 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		end
 	end
 	stage(1)
+	local peeks = not eggIcon and Theme.EGG_SHEET ~= ""
+	SoundPlayer.hatch(prize.rarity, if peeks then 2.25 else 1.65)
 
 	task.spawn(function()
 		-- Three wobbles, each harder than the last. The shell cracks on the second.
 		for i = 1, 3 do
 			if i == 2 then
 				stage(2)
+				SoundPlayer.play("EggCrack")
 			end
 			task.wait(0.35)
+			SoundPlayer.play("EggWobble")
 			for _, angle in { -1, 1, -1, 0 } do
 				if not layer.Parent then
 					return
@@ -98,7 +144,7 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 				task.wait(0.05)
 			end
 		end
-		if not eggIcon and Theme.EGG_SHEET ~= "" then
+		if peeks then
 			stage(3) -- the hatchling peeks out
 			kit:pop(egg, 0.9)
 			task.wait(0.6)
@@ -111,6 +157,11 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		-- Every dragon is drawn at its own size, so the big ones tower over the cubs.
 		local size = Kit.dragonSize(prize.art)
 		local lift = (size - 128) / 2
+		local rank = rankOf(prize.rarity)
+		local grand = rank >= GRAND_FROM
+		if grand then
+			sunburst(kit, layer, -10 - lift, prize.rarity, 5, -14).ImageTransparency = 0.5
+		end
 		sunburst(kit, layer, -10 - lift, prize.rarity, 3)
 		local picture, draw = kit:dragon(layer, 0, 0, size, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14 - lift) })
 		draw(prize.art, prize.element)
@@ -118,13 +169,19 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
+		line(if isGift and isGift() then "YOUR GIFT HATCHED!" elseif prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
 
-		local white = kit:box(layer, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.white, BackgroundTransparency = 0, ZIndex = 5 })
-		TweenService:Create(white, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-		task.wait(0.5)
+		flash(kit, layer, C.white, if grand then 0.7 else 0.35)
+		if rank >= BURST_FROM then
+			burst(kit, layer, -10 - lift, colorOf(prize.rarity), rank * 6)
+		end
+		if grand then
+			quake(kit, layer, 0.7)
+		else
+			task.wait(0.5)
+		end
 		if layer.Parent then
 			allowClose()
 		end
@@ -146,6 +203,7 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 	for _, prize in prizes do
 		best = math.max(best, table.find(Theme.RarityOrder, prize.rarity) or 1)
 	end
+	SoundPlayer.hatch(Theme.RarityOrder[best], 0)
 	sunburst(kit, layer, 0, Theme.RarityOrder[best], 3)
 	kit:text(layer, "SUMMON RESULTS", 0, 0, 400, 20, { size = 2, align = "center", color = C.gold, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -122) })
 
@@ -187,6 +245,7 @@ function Reveal.pet(kit: Kit.Kit, gui: ScreenGui, id: string, isNew: boolean): G
 		allowClose()
 		return layer
 	end
+	SoundPlayer.hatch(pet.rarity, 0.45)
 	local egg = kit:image(layer, "egg_pet", 0, 0, 128, 128, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
 	task.spawn(function()
 		task.wait(0.15)
@@ -264,41 +323,171 @@ function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiOb
 	return band
 end
 
--- A list of things the player just got, under a title.
+-- Best rarity first, the same thing twice as "2X", and long numbers shortened. The rarity may
+-- only be in the text ("EPIC GEAR").
+local function tidy(rewards: { Types.Reward }): { Types.Reward }
+	type Entry = { reward: Types.Reward, count: number, rank: number, at: number }
+	local list: { Entry } = {}
+	for at, reward in rewards do
+		local text = string.gsub(string.upper(reward.text), "%d%d%d%d+", function(digits)
+			return Format.short(tonumber(digits) :: number)
+		end)
+		local rank = 0
+		for i, rarity in Theme.RarityOrder do
+			if reward.rarity == rarity or string.match(text, "%a+") == string.upper(rarity) then
+				rank = i
+			end
+		end
+		local same = nil
+		for _, entry in list do
+			if entry.rank > 0 and entry.reward.text == text and entry.reward.icon == reward.icon then
+				same = entry
+			end
+		end
+		if same then
+			same.count += 1
+		else
+			table.insert(list, { reward = { icon = reward.icon, rarity = reward.rarity, text = text }, count = 1, rank = rank, at = at })
+		end
+	end
+	table.sort(list, function(a: Entry, b: Entry)
+		return if a.rank ~= b.rank then a.rank > b.rank else a.at < b.at
+	end)
+	local out: { Types.Reward } = {}
+	for i, entry in list do
+		if entry.count > 1 then
+			entry.reward.text = entry.count .. "X " .. entry.reward.text
+		end
+		out[i] = entry.reward
+	end
+	return out
+end
+
+-- A list of things the player just got, under a title. Two columns once there are many.
 function Reveal.rewards(kit: Kit.Kit, gui: ScreenGui, title: string, rewards: { Types.Reward }, note: string?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
-	local rows = math.min(#rewards, 5)
+	SoundPlayer.play("Buy")
+	local list = tidy(rewards)
+	local columns = if #list > MAX_ROWS then 2 else 1
+	local shown = if #list > MAX_ROWS * 2 then MAX_ROWS * 2 - 1 else #list
+	local rows = if columns == 2 then math.ceil(math.min(#list, MAX_ROWS * 2) / 2) else #list
+	local width = if columns == 2 then 460 else 340
 	local top = if note then 96 else 46
-	local height = top + rows * 30 + 22
-	local card = kit:image(layer, "panel", 0, 0, 340, height, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
-	kit:text(card, string.upper(title), 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	local card = kit:image(layer, "panel", 0, 0, width, top + rows * 30 + 22, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+	kit:text(card, string.upper(title), 0, 16, width, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	if note then
-		kit:image(card, "trophy", 82, 42, 48, 48)
-		kit:text(card, string.upper(note), 140, 61, 190, 10, { outline = true })
+		kit:image(card, "trophy", width / 2 - 88, 42, 48, 48)
+		kit:text(card, string.upper(note), width / 2 - 30, 61, 200, 10, { outline = true })
 	end
-	for i = 1, rows do
-		local y = top + (i - 1) * 30
-		kit:setReward(kit:image(card, "chest", 88, y, 26, 26), rewards[i])
-		kit:text(card, string.upper(rewards[i].text), 122, y + 9, 210, 9, { outline = true })
+	local function spot(i: number): (number, number)
+		local column = (i - 1) % columns
+		return (if columns == 2 then 24 + column * 216 else 88), top + (i - 1) // columns * 30
+	end
+	for i = 1, shown do
+		local x, y = spot(i)
+		kit:setReward(kit:image(card, "chest", x, y, 26, 26), list[i])
+		kit:text(card, list[i].text, x + 34, y + 9, 182, 9, { outline = true })
+	end
+	if shown < #list then
+		local x, y = spot(shown + 1)
+		kit:text(card, "+" .. #list - shown .. " MORE", x + 34, y + 9, 182, 9, { color = C.muted, outline = true })
 	end
 	kit:pop(card, 0.8)
 	allowClose()
 	return layer
 end
 
+-- A present with a known content. The box and the words say "gift", never luck: no roll, no odds.
+-- The player opens it with a tap; it opens by itself if they are away.
+function Reveal.gift(kit: Kit.Kit, gui: ScreenGui, title: string, item: string, reward: Types.Reward?): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	local rarity = if reward then reward.rarity or "Common" else "Common"
+	local grand = rankOf(rarity) >= GRAND_FROM
+	local size = if grand then 160 else 128
+	local function line(text: string, y: number, textSize: number, color: Color3): TextLabel
+		return kit:text(layer, text, 0, 0, 560, textSize * 8 + 4, { size = textSize, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+	end
+	line("A GIFT FOR YOU!", -134, 2, C.gold)
+	local box = kit:image(layer, "gift", 0, 0, size, size, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -16) })
+	kit:pop(box, 0.3)
+	local tapText = line("TAP TO OPEN", 86, 2, C.white)
+
+	local opened = false
+	local function open()
+		if opened or not layer.Parent then
+			return
+		end
+		opened = true
+		SoundPlayer.hatch(rarity, if grand then 0.7 else 0.3)
+		tapText:Destroy()
+		task.spawn(function()
+			for i = 1, if grand then 14 else 6 do
+				if not layer.Parent then
+					return
+				end
+				box.Rotation = (if i % 2 == 0 then 1 else -1) * (if grand then 3 + i else 7)
+				task.wait(0.05)
+			end
+			box.Rotation = 0
+			local color = colorOf(rarity)
+			if grand then
+				local wide = sunburst(kit, layer, -50, rarity, 5, -14)
+				wide.ImageTransparency, wide.ZIndex = 0.5, 0
+			end
+			sunburst(kit, layer, -50, rarity, 3).ZIndex = 0 -- behind the box
+			kit:setSprite(box, "gift_open")
+			box.Position = kit:at(0.5, 0, 0.5, if grand then 6 else 10)
+			local pictureSize = if grand then 128 else 96
+			local picture = kit:image(layer, "gift", 0, 0, pictureSize, pictureSize, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+			if reward then
+				kit:setReward(picture, reward)
+			end
+			TweenService:Create(picture, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = kit:at(0.5, 0, 0.5, if grand then -56 else -46) }):Play()
+			line(string.upper(title), 94, 2, C.white)
+			line(string.upper(item), 118, 2, color)
+			flash(kit, layer, if grand then color else C.white, if grand then 0.7 else 0.3)
+			burst(kit, layer, -50, color, if grand then 36 else 12)
+			if grand then
+				quake(kit, layer, 0.8)
+			else
+				task.wait(0.4)
+			end
+			if layer.Parent then
+				allowClose()
+				task.wait(AWAY_SECONDS)
+				layer:Destroy()
+			end
+		end)
+	end
+	layer.Activated:Connect(open)
+	task.delay(4, open)
+	return layer
+end
+
 -- What the squad earned while the player was away.
-function Reveal.welcome(kit: Kit.Kit, gui: ScreenGui, gold: string, away: string): GuiObject
+function Reveal.welcome(kit: Kit.Kit, gui: ScreenGui, gold: string, away: string, xp: string?, levels: number?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
-	local card = kit:image(layer, "panel", 0, 0, 340, 210, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+	local gained = levels or 0
+	SoundPlayer.play("Buy")
+	local card = kit:image(layer, "panel", 0, 0, 340, 210 + (if xp then 28 else 0) + (if gained > 0 then 16 else 0), nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
 	kit:text(card, "WELCOME BACK!", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	kit:image(card, "chest", 122, 42, 96, 96)
 	kit:text(card, "YOUR DRAGONS KEPT FIGHTING FOR " .. away, 20, 142, 300, 24, { align = "center", wrap = true })
-	local width = #gold * Theme.TEXT * 2
-	local left = (340 - width - 30) / 2
-	kit:image(card, "coin", left, 171, 24, 24)
-	kit:text(card, gold, left + 30, 174, width + 4, 18, { size = 2, color = C.gold, outline = true })
+	local function row(icon: string, text: string, y: number, color: Color3)
+		local width = #text * Theme.TEXT * 2
+		local left = (340 - width - 30) / 2
+		kit:image(card, icon, left, y, 24, 24)
+		kit:text(card, text, left + 30, y + 3, width + 4, 18, { size = 2, color = color, outline = true })
+	end
+	row("coin", gold, 171, C.gold)
+	if xp then
+		row("xp", xp, 199, Theme.Rarity.Epic)
+	end
+	if gained > 0 then
+		kit:text(card, "YOU GAINED " .. gained .. (if gained == 1 then " LEVEL!" else " LEVELS!"), 10, if xp then 230 else 202, 320, 9, { align = "center", color = C.good, outline = true })
+	end
 	kit:pop(card, 0.8)
 	allowClose()
 	return layer

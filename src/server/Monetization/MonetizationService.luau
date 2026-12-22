@@ -30,6 +30,8 @@ export type Deps = {
 	-- pool = every dragon this egg could have held, each equally likely
 	getEgg: ((player: Player, eggUid: string) -> { secondsLeft: number, dragonId: string, pool: { string }? }?)?,
 	skipHatch: ((player: Player, eggUid: string) -> boolean)?,
+	-- False until the player has opened the altar in the tutorial. Must stay true for anyone who paid.
+	canSummon: ((player: Player) -> boolean)?,
 }
 
 type Session = {
@@ -372,6 +374,10 @@ function actions.Summon(player, data, payload, allowed)
 	local count = payload.count
 	if count ~= 1 and count ~= 10 then
 		return fail("BadRequest")
+	end
+	local canSummon = deps and deps.canSummon
+	if canSummon and canSummon(player) ~= true then
+		return fail("AltarClosed")
 	end
 	local free = payload.free == true
 	local source: Wallet.Source = if allowed then "earnedFirst" else "earnedOnly"
