@@ -62,6 +62,7 @@ local function build(ctx: Context.Context, content: Frame)
 	local levelAll: Kit.Button?
 	local levelAllLabel: TextLabel
 	local setAllCost: (string) -> ()
+	local allPointer: GuiObject
 	if canLevelAll then
 		local button = kit:button(content, 0, 206, 334, 34, {
 			color = C.green,
@@ -72,6 +73,7 @@ local function build(ctx: Context.Context, content: Frame)
 		levelAllLabel = kit:text(button.root, "", 0, 5, 334, 9, { align = "center", outline = true })
 		setAllCost = Parts.price(kit, button, "coin", 334, 15, 12)
 		levelAll = button
+		allPointer = kit:pointer(button.root, 334, 34, "top") -- for the tutorial
 	end
 
 	-- Details of the chosen dragon.
@@ -156,6 +158,8 @@ local function build(ctx: Context.Context, content: Frame)
 				setAllCost("WIN WAVES TO GO HIGHER")
 			end
 			levelAll.setEnabled(all.levels > 0)
+			local step = state.tutorial
+			allPointer.Visible = all.levels > 0 and step ~= nil and not step.done and step.id == "LevelUp"
 		end
 
 		local dragon = ctx.findDragon(selected) or ordered[1]
@@ -202,7 +206,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	refresh()
 	return function(changed: Context.Changed?)
-		if not changed or changed.dragons or changed.team or changed.player or changed.levelAll then
+		if not changed or changed.dragons or changed.team or changed.player or changed.levelAll or changed.tutorial then
 			refresh()
 		end
 	end
