@@ -4,6 +4,7 @@ These run the game's real server code outside Roblox, on a fake clock, in a few 
 
 - `lune run tests/run`: every test. Exits 1 if one fails.
 - `lune run tests/sim/progression 24 1`: how far a player gets in 24 hours at 1x speed.
+- `lune run tests/sim/newplayer 30 1 all 12`: the first 30 minutes of a player who does what the tutorial says, 12 runs per starter.
 
 Every PR that touches `src/server` or `src/shared` should pass `tests/run` before it merges.
 

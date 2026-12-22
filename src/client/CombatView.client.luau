@@ -737,7 +737,9 @@ end)
 -- Collection news (the GUI's screens read the full state themselves).
 collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	-- (Hatches get the full reveal from Controllers/Collection.)
-	if kind == "EggDropped" then
+	if kind == "EggDropped" and data.gift then
+		-- Gifts get their own announcement from the tutorial or reward flow.
+	elseif kind == "EggDropped" then
 		Hud.showToast(string.upper(data.rarity) .. " egg found!")
 	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]

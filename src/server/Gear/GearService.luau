@@ -238,11 +238,11 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	item.gotAt = os.time()
 	local uid = DataService.newUid()
 	data.gear[uid] = item
-	notify(player, "GearDropped", { uid = uid, slot = item.slot, rarity = rarity, source = source })
+	notify(player, "GearDropped", { uid = uid, slot = item.slot, rarity = rarity, source = source, gift = source == "Tutorial" or nil })
 	return uid
 end
 
--- Gear drops of one kill: Waves.GEAR_CHANCE per mob (raised by gear find), or the
+-- Gear drops of one kill: Waves.gearChance(world) per mob (raised by gear find), or the
 -- boss table's guaranteed pieces.
 function GearService.rollKillDrops(player: Player, world: number, bossTier: string?): { { kind: string, rarity: string } }
 	local data = DataService.getData(player)
@@ -270,7 +270,8 @@ function GearService.rollKillDrops(player: Player, world: number, bossTier: stri
 		end
 	else
 		local _, gearFind = GearService.squadFind(data)
-		if math.random() * 100 < Waves.GEAR_CHANCE * (1 + gearFind) then
+		local chance = Waves.gearChance(world)
+		if math.random() * 100 < chance * (1 + gearFind) then
 			local rarity = Waves.pickRarity(world, math.random())
 			if GearService.give(player, rarity, "Wave") then
 				table.insert(drops, { kind = "gear", rarity = rarity })
@@ -297,6 +298,11 @@ local function wearer(data, gearUid: string): (string?, string?)
 	return nil, nil
 end
 
+local equippedListeners: { (Player) -> () } = {}
+function GearService.onEquipped(fn: (Player) -> ())
+	table.insert(equippedListeners, fn)
+end
+
 function GearService.equip(player: Player, dragonUid: any, gearUid: any): (boolean, string?)
 	local data = DataService.getData(player)
 	if not data or type(dragonUid) ~= "string" or type(gearUid) ~= "string" then
@@ -315,6 +321,9 @@ function GearService.equip(player: Player, dragonUid: any, gearUid: any): (boole
 	end
 	dragon.gear = dragon.gear or {}
 	dragon.gear[item.slot] = gearUid -- whatever was there goes back to the bag
+	for _, fn in equippedListeners do
+		task.spawn(fn, player)
+	end
 	push(player)
 	return true, nil
 end
