@@ -1,5 +1,6 @@
 --!strict
--- Quests: today's tasks with a bonus for finishing all of them, and the login gifts.
+-- Quests: today's and this week's tasks, each with a bonus for finishing all of them, and the
+-- login gifts.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
@@ -13,24 +14,26 @@ local C = Theme.Colors
 local ROW_H = 38
 local DAY_W, DAY_GAP = 78, 4
 
-type Row = { root: ImageLabel, set: (title: string, have: number, need: number, rewards: { Types.Reward }, claimed: boolean) -> () }
+type Row = { root: ImageLabel, set: (title: string, have: number, need: number, rewards: { Types.Reward }, claimed: boolean, eggsFull: boolean) -> () }
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
-	local tab = ctx.arg or if state.daily and state.daily.login.canClaim then "Gifts" else "Daily"
+	local daily = state.daily
+	local weekly = if daily then daily.weekly else nil
+	local tab = ctx.arg or if daily and daily.login.canClaim then "Gifts" elseif daily and weekly and not Parts.questsReady(daily) and Parts.questsReady(weekly) then "Weekly" else "Daily"
 	local refresh: () -> ()
 
-	local tabs: { [string]: ImageButton } = {}
-	for _, def in { { "Daily", "DAILY QUESTS", 0, 118 }, { "Gifts", "LOGIN GIFTS", 121, 112 } } :: { any } do
+	local tabs: { [string]: { root: ImageButton, dot: ImageLabel } } = {}
+	for _, def in { { "Daily", "DAILY QUESTS", 0, 118 }, { "Weekly", "WEEKLY QUESTS", 121, 118 }, { "Gifts", "LOGIN GIFTS", 242, 112 } } :: { any } do
 		local id = def[1]
 		local root = kit:tap(content, "tile", def[3], 0, def[4], 28, nil, function()
 			tab = id
 			refresh()
 		end)
 		kit:text(root, def[2], 0, 9, def[4], 9, { align = "center", outline = true })
-		tabs[id] = root
+		tabs[id] = { root = root, dot = kit:icon(root, "dot", def[4] - 7, -2) }
 	end
-	local timer = kit:text(content, "", 296, 10, 272, 9, { align = "right", color = C.muted })
+	local timer = kit:text(content, "", 360, 10, 208, 9, { align = "right", color = C.muted })
 
 	-- One task: what to do, how far it is, what it gives.
 	local function makeRow(parent: Instance, x: number, y: number, w: number, h: number, sprite: string, onClaim: () -> ()): Row
@@ -39,36 +42,54 @@ local function build(ctx: Context.Context, content: Frame)
 		local text = kit:text(root, "", 10, top + 3, 306, 9, { outline = true })
 		local bar = kit:bar(root, 10, top + 16, 306, 13, C.energy, true)
 		local prizes = {}
-		for i = 1, 2 do
+		for i = 1, 3 do
 			prizes[i] = {
 				icon = kit:image(root, "gem", 326, top + (i - 1) * 16, 15, 15),
 				text = kit:text(root, "", 344, top + 3 + (i - 1) * 16, 118, 9),
 			}
 		end
-		local claim = kit:button(root, w - 102, top + 1, 94, 30, { color = C.green, onTap = onClaim })
+		local full = false
+		local claim = kit:button(root, w - 102, top + 1, 94, 30, {
+			color = C.green,
+			onTap = function()
+				if full then
+					ctx.open("Eggs")
+				else
+					onClaim()
+				end
+			end,
+		})
 		local check = kit:image(root, "check", w - 65, top + 8, 20, 16, C.good)
 		return {
 			root = root,
-			set = function(title, have, need, rewards, claimed)
-				text.Text = string.upper(title)
-				text.TextColor3 = if claimed then C.muted else C.white
+			set = function(title, have, need, rewards, claimed, eggsFull)
+				local ready = have >= need
+				local egg = false
+				for _, reward in rewards do
+					egg = egg or reward.icon == "egg"
+				end
+				-- The server keeps the reward until its egg fits.
+				full = eggsFull and egg and ready and not claimed
+				text.Text = if full then "EGG BAG FULL! HATCH ONE TO CLAIM THIS." else string.upper(title)
+				text.TextColor3 = if full then C.gold elseif claimed then C.muted else C.white
 				bar.set(math.clamp(have / math.max(need, 1), 0, 1));
 				(bar.label :: TextLabel).Text = Format.short(math.min(have, need)) .. "/" .. Format.short(need)
 				for i, prize in prizes do
 					local reward = rewards[i]
-					local alone = #rewards == 1
+					local step = if #rewards > 2 then 13 else 16
+					local first = 8 - (#rewards - 1) * step / 2 -- all of them centered
 					prize.icon.Visible = reward ~= nil
 					prize.text.Text = if reward then string.upper(reward.text) else ""
 					if reward then
 						kit:setReward(prize.icon, reward)
-						local shift = if alone then 8 else (i - 1) * 16
+						local shift = first + (i - 1) * step
 						prize.icon.Position = kit:at(0, 326, 0, top + shift)
 						prize.text.Position = kit:at(0, 344, 0, top + 3 + shift)
 					end
 				end
-				local ready = have >= need
 				claim.root.Visible = not claimed
-				claim.setText(if ready then "CLAIM" else "NOT YET")
+				claim.setText(if full then "EGGS" elseif ready then "CLAIM" else "NOT YET")
+				claim.setColor(if full then C.amber else C.green)
 				claim.setEnabled(ready)
 				check.Visible = claimed
 			end,
@@ -77,18 +98,18 @@ local function build(ctx: Context.Context, content: Frame)
 
 	-- Tasks -----------------------------------------------------------------------------------
 	local tasks = kit:box(content, 0, 32, 570, 208)
-	local grid = kit:grid(tasks, 0, 0, 570, 161, 562, ROW_H, function(cell)
+	local grid = kit:grid(tasks, 0, 0, 570, 150, 562, ROW_H, function(cell)
 		local id = ""
 		local row = makeRow(cell, 0, 0, 562, ROW_H, "card", function()
-			ctx.act("claimQuest", id)
+			ctx.act(if tab == "Weekly" then "claimWeeklyQuest" else "claimQuest", id)
 		end)
 		return function(quest)
 			id = quest.id
-			row.set(quest.text, quest.progress, quest.goal, Parts.rewards(quest.reward), quest.claimed)
+			row.set(quest.text, quest.progress, quest.goal, Parts.rewards(quest.reward), quest.claimed, state.eggsFull == true)
 		end
 	end)
-	local bonus = makeRow(tasks, 0, 165, 570, 43, "plate", function()
-		ctx.act("claimDailyBonus")
+	local bonus = makeRow(tasks, 0, 154, 570, 54, "plate", function()
+		ctx.act(if tab == "Weekly" then "claimWeeklyBonus" else "claimDailyBonus")
 	end)
 
 	-- Login gifts -------------------------------------------------------------------------------
@@ -117,7 +138,8 @@ local function build(ctx: Context.Context, content: Frame)
 
 	local function refreshTimer()
 		local daily = state.daily
-		local left = if daily then daily.resetsAt - ctx.now() else 0
+		local page = if daily and tab == "Weekly" then daily.weekly else daily
+		local left = if page then page.resetsAt - ctx.now() else 0
 		if left <= 0 or daily and tab == "Gifts" and daily.login.canClaim then
 			timer.Text = ""
 		else
@@ -127,30 +149,40 @@ local function build(ctx: Context.Context, content: Frame)
 
 	function refresh()
 		local daily = state.daily
-		for id, root in tabs do
-			kit:setSprite(root, "tile", if id == tab then C.amber else C.purple)
+		local weekly = if daily then daily.weekly else nil
+		if tab == "Weekly" and not weekly then
+			tab = "Daily"
 		end
-		tasks.Visible, gifts.Visible = tab == "Daily", tab == "Gifts"
+		for id, def in tabs do
+			kit:setSprite(def.root, "tile", if id == tab then C.amber else C.purple)
+		end
+		tabs.Weekly.root.Visible = weekly ~= nil
+		tabs.Gifts.root.Position = kit:at(0, if weekly then 242 else 121, 0, 0)
+		tabs.Daily.dot.Visible = daily ~= nil and Parts.questsReady(daily)
+		tabs.Weekly.dot.Visible = weekly ~= nil and Parts.questsReady(weekly)
+		tabs.Gifts.dot.Visible = daily ~= nil and daily.login.canClaim
+		tasks.Visible, gifts.Visible = tab ~= "Gifts", tab == "Gifts"
 		refreshTimer()
 		if not daily then
 			return
 		end
 
+		local page: Types.QuestPage = if tab == "Weekly" and weekly then weekly else daily
 		-- Ready ones on top, claimed ones at the bottom, otherwise as the server sent them.
 		local list, claimed = {}, 0
 		for _, want in { "ready", "open", "claimed" } do
-			for _, quest in daily.quests do
+			for _, quest in page.quests do
 				local is = if quest.claimed then "claimed" elseif quest.done then "ready" else "open"
 				if is == want then
 					table.insert(list, quest)
 				end
 			end
 		end
-		for _, quest in daily.quests do
+		for _, quest in page.quests do
 			claimed += if quest.claimed then 1 else 0
 		end
 		grid.set(list)
-		bonus.set("Claim all " .. #daily.quests .. " quests", claimed, #daily.quests, Parts.rewards(daily.allDone.reward), daily.allDone.claimed)
+		bonus.set("Claim all " .. #page.quests .. " quests", claimed, #page.quests, Parts.rewards(page.allDone.reward), page.allDone.claimed, state.eggsFull == true)
 
 		local login = daily.login
 		for i, day in days do
@@ -176,7 +208,7 @@ local function build(ctx: Context.Context, content: Frame)
 	refresh()
 	ctx.onTick(refreshTimer)
 	return function(changed: Context.Changed?)
-		if not changed or changed.daily then
+		if not changed or changed.daily or changed.eggsFull then
 			refresh()
 		end
 	end

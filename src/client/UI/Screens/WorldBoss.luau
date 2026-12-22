@@ -13,17 +13,12 @@ local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
 
+local Parts = require(UI:WaitForChild("Parts"))
+
 local C = Theme.Colors
 local GEAR_ICON = "Helm"
 local RIGHT = 254 -- where the right column starts
 local RIGHT_W = Context.WIDTH - RIGHT
-local NAME_LETTERS = 20 -- the longest Roblox name
-
--- Display names can hold any alphabet, so cut between characters, not bytes.
-local function clip(name: string): string
-	local cut = utf8.offset(name, NAME_LETTERS + 1)
-	return string.upper(if cut then string.sub(name, 1, cut - 1) else name)
-end
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
@@ -85,7 +80,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local y = 23 + (i - 1) * 15
 		rows[i] = {
 			place = kit:text(board, i .. ".", 8, y, 18, 9, { color = C.muted }),
-			name = kit:text(board, "", 28, y, NAME_LETTERS * Theme.TEXT + 2, 9),
+			name = kit:text(board, "", 28, y, Parts.NAME_LETTERS * Theme.TEXT + 2, 9),
 			damage = kit:text(board, "", 188, y, 60, 9, { align = "right" }),
 			rank = kit:text(board, "", 250, y, 58, 9, { align = "right" }),
 		}
@@ -137,7 +132,7 @@ local function build(ctx: Context.Context, content: Frame)
 				label.Visible = entry ~= nil
 			end
 			if entry then
-				row.name.Text = clip(entry.name)
+				row.name.Text = Parts.playerName(entry.name)
 				row.name.TextColor3 = if entry.name == me.DisplayName or entry.name == me.Name then C.gold else C.white
 				row.damage.Text = Format.short(entry.damage)
 				row.rank.Text = string.upper(entry.rank or "")

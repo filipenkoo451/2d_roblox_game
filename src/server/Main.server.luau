@@ -12,6 +12,7 @@ local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearServic
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+local CodexService = require(Server:WaitForChild("Codex"):WaitForChild("CodexService"))
 local WorldBossService = require(Server:WaitForChild("WorldBoss"):WaitForChild("WorldBossService"))
 local LeaderboardService = require(Server:WaitForChild("Social"):WaitForChild("LeaderboardService"))
 
@@ -77,6 +78,14 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err, given = DailyService.claimAllDone(player)
 		return if ok then { ok = true, given = given } else { ok = false, error = err }
 	end,
+	ClaimWeeklyQuest = function(player, payload)
+		local ok, err, given = DailyService.claimWeeklyQuest(player, type(payload) == "table" and payload.questId)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
+	end,
+	ClaimWeeklyBonus = function(player)
+		local ok, err, given = DailyService.claimWeeklyBonus(player)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
+	end,
 	Travel = function(player, payload)
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
 		return if ok then { ok = true } else { ok = false, error = err }
@@ -101,6 +110,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		end
 		data.settings.ambient = payload.on
 		return { ok = true }
+	end,
+	ClaimCodex = function(player, payload)
+		local ok, err = CodexService.claim(player, payload)
+		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	GetLeaderboard = function(player, payload)
 		local board, err = LeaderboardService.get(player, type(payload) == "table" and payload.board)
@@ -192,6 +205,14 @@ end, function(player, amount, source)
 end)
 
 DailyService.setEggRoom(Roster.hasEggRoom)
+
+-- The Codex: collection per world in every State push; Gems through monetization.
+Roster.addSnapshotPart("codex", function(_player, data)
+	return CodexService.snapshot(data)
+end)
+CodexService.setGemGiver(function(player, amount, source)
+	return if earnedGems then earnedGems(player, amount, source) == true else false
+end)
 
 -- The server world boss: its clock and rank in every State push; Gems through monetization.
 Roster.addSnapshotPart("worldBoss", function(_player, data)

@@ -385,4 +385,71 @@ function Enemies.statsOf(id: string): RoleStats
 	return stats[id]
 end
 
+-- Empty space above the creature, as a share of its picture's height, for mobs and
+-- bosses by `sprite`. Health bars and damage numbers sit right above the head with it.
+-- Measured from the pictures in assets/sprites; measure again when one is redrawn.
+local tops: { [string]: number } = {
+	mob_anchorclaw = 0.4,
+	mob_bellowsmith = 0.15,
+	mob_boltbeak = 0.16,
+	mob_bubblurk = 0.38,
+	mob_chainwisp = 0.14,
+	mob_chimeling = 0.3,
+	mob_choir_mask = 0.36,
+	mob_cinder_imp = 0.25,
+	mob_dewblob = 0.37,
+	mob_geode_beetle = 0.34,
+	mob_glimmerfly = 0.27,
+	mob_gustmoth = 0.31,
+	mob_hexpetal = 0.2,
+	mob_marblemane = 0.35,
+	mob_nowhere_eye = 0.27,
+	mob_null_whelp = 0.29,
+	mob_pearl_hexer = 0.27,
+	mob_plumedart = 0.5,
+	mob_rift_skitter = 0.27,
+	mob_rime_hexer = 0.32,
+	mob_rodcaller = 0.12,
+	mob_ruin_sentinel = 0.2,
+	mob_shockjelly = 0.25,
+	mob_slaghound = 0.33,
+	mob_sleetwing = 0.27,
+	mob_snowmite = 0.34,
+	mob_sporeling = 0.26,
+	mob_starhusk = 0.13,
+	mob_static_puff = 0.31,
+	mob_strawjack = 0.2,
+	mob_thistlehog = 0.38,
+	mob_tuskling = 0.34,
+	boss_antlerveil = 0.02,
+	boss_anvilgore = 0.59,
+	boss_borealyx = 0.05,
+	boss_cyclomane = 0.46,
+	boss_drowned_admiral = 0.23,
+	boss_echo_of_the_nest = 0.16,
+	boss_forgemaster_kragmaul = 0.04,
+	boss_gatewarden = 0.34,
+	boss_goldenroot = 0.11,
+	boss_grumblemill = 0.08,
+	boss_hoarfang = 0.59,
+	boss_krakthrone = 0.09,
+	boss_lumenara = 0.07,
+	boss_magpilfer = 0.29,
+	boss_mycelith = 0.07,
+	boss_nihilarch = 0.1,
+	boss_oblivyx = 0.12,
+	boss_old_millhorn = 0.24,
+	boss_peakback = 0.18,
+	boss_prismara = 0.08,
+	boss_solthrone = 0.09,
+	boss_tempestarch = 0.06,
+	boss_thalassor = 0.09,
+	boss_voltharion = 0.1,
+	boss_vulkarra = 0.09,
+}
+
+function Enemies.topOf(sprite: string): number
+	return tops[sprite] or 0.22
+end
+
 return Enemies
