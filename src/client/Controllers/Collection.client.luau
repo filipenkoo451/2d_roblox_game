@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
+local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
 local Client = script.Parent.Parent
 local Hud = require(Client:WaitForChild("UI"):WaitForChild("Hud")) :: any
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
@@ -57,6 +58,51 @@ local function toDragon(uid: string, dragon, level: number, cap: number)
 		power = math.floor(stats.power),
 		levelCost = 0, -- dragons level with the player for now
 		gearSlots = if rarityInfo then rarityInfo.gearSlots else 1,
+	}
+end
+
+-- Stat names on the gear cards (each line stays under 14 letters).
+local STAT_TEXT = {
+	Health = "HEALTH",
+	Power = "POWER",
+	Defense = "DEFENSE",
+	AttackSpeed = "ATK SPEED",
+	CritChance = "CRIT",
+	CritDamage = "CRIT DMG",
+	Energy = "ENERGY",
+	GoldFind = "GOLD FIND",
+	GearFind = "GEAR FIND",
+}
+
+local function statText(stat: string, value: number): string
+	return string.format("+%d%% %s", math.floor(value * 100 + 0.5), STAT_TEXT[stat] or string.upper(stat))
+end
+
+local function toGear(uid: string, item)
+	local slotInfo = (Gear.Slots :: any)[item.slot]
+	local mainLines = {}
+	for stat, value in item.main or {} do
+		table.insert(mainLines, statText(stat, value))
+	end
+	table.sort(mainLines)
+	local bonuses = {}
+	for _, bonus in item.bonuses or {} do
+		table.insert(bonuses, statText(bonus.stat, bonus.value))
+	end
+	return {
+		uid = uid,
+		name = string.upper(item.rarity .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		slot = item.slot,
+		rarity = item.rarity,
+		level = item.level,
+		maxLevel = item.maxLevel or Gear.MAX_LEVEL,
+		stat = table.concat(mainLines, " "),
+		bonuses = bonuses,
+		ability = nil,
+		abilityText = nil,
+		wornBy = item.wornBy,
+		upgradeCost = item.upgradeGold,
+		salvage = item.salvage,
 	}
 end
 
@@ -118,14 +164,82 @@ local function apply(state)
 		end
 	end
 
+	local gear = {}
+	for uid, item in state.gear or {} do
+		table.insert(gear, toGear(uid, item))
+	end
+	table.sort(gear, function(a, b)
+		local ra = table.find(Dragons.RarityOrder, a.rarity) or 0
+		local rb = table.find(Dragons.RarityOrder, b.rarity) or 0
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a.uid < b.uid
+	end)
+
+	-- Squad power for the HUD, and Gear Essence (the upgrade currency).
+	local power = 0
+	for _, uid in state.team do
+		for _, d in dragons do
+			if d.uid == uid then
+				power += d.power
+			end
+		end
+	end
+	local function read(name: string, default: number): number
+		return (player:GetAttribute(name) or default) :: number
+	end
+
 	Hud.patch({
 		dragons = dragons,
 		team = state.team,
 		teamSize = CombatConfig.SQUAD_SIZE,
 		eggs = eggs,
 		nests = nests,
+		gear = gear,
 		needsStarter = state.canChooseStarter == true,
+		player = {
+			level = level,
+			xp = read("XP", 0),
+			xpNeeded = read("XPNeeded", 1),
+			gold = read("Gold", 0),
+			gems = read("Gems", 0),
+			essence = state.gearEssence or 0,
+			starDust = read("StarDust", 0),
+			power = power,
+		},
 	})
+end
+
+local function result(r, okText: string?)
+	if r.ok then
+		if okText then
+			Hud.showToast(okText)
+		end
+		return
+	end
+	local messages = {
+		SlotLocked = "This dragon's rarity can't use that slot yet",
+		NotEnoughGold = "Not enough gold",
+		NotEnoughEssence = "Not enough essence: salvage gear for more",
+		MaxLevel = "Already at the top level",
+		NotWorn = "Nobody is wearing that",
+		Full = "Your gear bag is full",
+	}
+	Hud.showToast(messages[r.error] or "That didn't work")
+end
+
+Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
+	result(ask("EquipGear", { dragonUid = dragonUid, gearUid = gearUid }))
+end
+Hud.actions.unequipGear = function(gearUid: string)
+	result(ask("UnequipGear", { gearUid = gearUid }))
+end
+Hud.actions.upgradeGear = function(gearUid: string)
+	result(ask("UpgradeGear", { gearUid = gearUid }))
+end
+Hud.actions.salvageGear = function(gearUid: string)
+	result(ask("SalvageGear", { gearUid = gearUid }), "Salvaged into essence")
 end
 
 -- Requests -------------------------------------------------------------------------
