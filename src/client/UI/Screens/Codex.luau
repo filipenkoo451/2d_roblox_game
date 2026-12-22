@@ -172,8 +172,8 @@ local function build(ctx: Context.Context, content: Frame)
 			name.Text = string.upper(if info then info.name else entry.key)
 			kindText.Text = string.upper(set or "")
 			kindText.TextColor3 = Worlds.get(world).accent:Lerp(C.white, 0.35)
-			-- Every slot is equally likely.
-			enemy, boss = 1 / #Gear.SlotOrder, 1 / #Gear.SlotOrder
+			local chance = Gear.slotChance(world, slot :: any)
+			enemy, boss = chance, chance
 			note.Text = `{Waves.gearChance(world)}% OF ENEMIES HERE DROP GEAR. BOSSES ALWAYS DO.`
 		end
 		local chances: { number? } = { enemy, boss }
