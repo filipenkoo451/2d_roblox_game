@@ -227,6 +227,22 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	local before = store.state
+	local dragons, player = table.clone(before.dragons), table.clone(before.player)
+	player.level = 24
+	for i, dragon in dragons do
+		if table.find(before.team, dragon.uid) then
+			dragons[i] = table.clone(dragon)
+			dragons[i].level = 24
+		end
+	end
+	local levelAll = before.levelAll
+	local oldDragons, oldPlayer = before.dragons, before.player
+	app.open("Dragons", "d1")
+	store:patch({ dragons = dragons, player = player, levelAll = { levels = 0, gold = 0 } })
+	save(world, device, "dragons_capped")
+	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
+	app.close()
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")
@@ -266,6 +282,10 @@ for _, device in DEVICES do
 	world.load(world.client.SoundPlayer).setMusicVolume(0.6)
 	app.open("Settings")
 	save(world, device, "settings")
+	tap(world, "ON")
+	assert(world.load(world.client.Background).getAmbient() == false, "the world effects switch does nothing")
+	save(world, device, "settings_still")
+	tap(world, "OFF")
 	app.close()
 	guide("MiniBoss", "Beat the boss at wave 10 to open the Summon Altar.")
 	guide("NestThief")
@@ -397,7 +417,7 @@ do
 	Hud.app().close()
 	world.advance(2)
 	assert(#saved == 1 and saved[1].music == 1 and saved[1].effects == 0.9, "a volume change should be saved once")
-	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 1, "speed should cycle back to 1")
+	assert(sent[1][1] == "SetSpeed" and sent[1][2] == 3, "2x should ask for 3x (the server wraps to 1x while 3x is locked)")
 	save(world, device, "live")
 
 	-- Gifts and offline earnings, pushed the way the server sends them.

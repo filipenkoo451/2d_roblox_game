@@ -32,10 +32,6 @@ Waves.RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
 Waves.EggChances = { 1.5, 1.5, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5 }
 Waves.GearChances = { 3, 2, 0.8, 0.3, 0.3, 0.3, 0.3, 0.3 }
 
--- Old flat chances. Kept until the server rolls with the functions below.
-Waves.EGG_CHANCE = 1.5
-Waves.GEAR_CHANCE = 3
-
 -- Rarity of a dropped egg or gear piece, by world.
 Waves.RarityOdds = {
 	{ Common = 65, Uncommon = 25, Rare = 8, Epic = 1.8, Legendary = 0.19, Mythic = 0.01 },
@@ -120,37 +116,150 @@ function Waves.bossFor(world: number, wave: number, tutorial: boolean?): string?
 	return nil
 end
 
-local mobsByWorld: { { string } } = {}
+-- Mechanics: what makes each world's fights different. The numbers are in Enemies
+-- (`effect` and `change`); these are the words for the world map and the first visit.
+Waves.Mechanics = {
+	{ name = "Thorn Charge", hint = "Thistlehogs charge in faster than anyone else." },
+	{ name = "Deep Chill", hint = "Hits slow your dragons' attacks." },
+	{ name = "Wildfire", hint = "Hits keep burning after they land." },
+	{ name = "Undertow", hint = "Nobody is safe in the back: enemies strike any dragon." },
+	{ name = "Spore Haze", hint = "Spores weaken your dragons' damage." },
+	{ name = "Quickstorm", hint = "Everything strikes fast, and lightning stuns." },
+	{ name = "Judgement", hint = "Few blows, but each one is huge. Save your shields." },
+	{ name = "Spreading Void", hint = "Void attacks hit the whole squad at once." },
+} :: { { name: string, hint: string } }
+
+-- Line-ups: who walks in, in order. G Grunt, S Swift, B Brute, C Caster. Waves 1 to 9
+-- of each block of ten use rows 1 to 9 (the tenth is the elite), so a wave number always
+-- means the same fight. Smaller waves use the first letters. Each world's nine rows hold
+-- about 24 G, 14 S, 8 B and 8 C, the same as the role weights, so health and rewards per
+-- hour match the pacing plan. Keep those totals when changing a row.
+Waves.Lineups = {
+	{ -- World 1
+		{ name = "Twin Giants", roles = "SSCGBB" },
+		{ name = "Scarecrow Field", roles = "CCGGCG" },
+		{ name = "Escort", roles = "CSGSBG" },
+		{ name = "Moth Cloud", roles = "GSSSSS" },
+		{ name = "Ambush", roles = "SSSGBS" },
+		{ name = "Dewblob Parade", roles = "GGGGGG" },
+		{ name = "Patrol", roles = "GGGGSC" },
+		{ name = "Stampede", roles = "GSGGBB" },
+		{ name = "Shield Wall", roles = "GBGCCG" },
+	},
+	{ -- World 2
+		{ name = "Vanguard", roles = "SSGGGB" },
+		{ name = "Frozen Wall", roles = "BGGCCC" },
+		{ name = "Outriders", roles = "GSGSGS" },
+		{ name = "Hail Flight", roles = "SCSSSS" },
+		{ name = "Rearguard", roles = "GGSCGB" },
+		{ name = "Snowball Fight", roles = "GGCGGG" },
+		{ name = "Hunting Party", roles = "CSGGSB" },
+		{ name = "Mammoth March", roles = "CGGGBB" },
+		{ name = "Warband", roles = "GSBGBG" },
+	},
+	{ -- World 3
+		{ name = "Raiding Party", roles = "GSSSCG" },
+		{ name = "Bellows Line", roles = "GCCGCG" },
+		{ name = "Rearguard", roles = "GGSCGB" },
+		{ name = "Chain Gang", roles = "SGSSBS" },
+		{ name = "Twin Giants", roles = "BSBSGC" },
+		{ name = "Open Kennel", roles = "SGBSSB" },
+		{ name = "Shield Wall", roles = "GBCGGC" },
+		{ name = "Imp Riot", roles = "GGGSGG" },
+		{ name = "Heavy Guard", roles = "GGGBGG" },
+	},
+	{ -- World 4
+		{ name = "Shield Wall", roles = "BGGGCC" },
+		{ name = "Jelly Bloom", roles = "SGSSSS" },
+		{ name = "Vanguard", roles = "GSGBSG" },
+		{ name = "Anchors Down", roles = "GBGBGC" },
+		{ name = "Warband", roles = "GGSGBB" },
+		{ name = "Riptide", roles = "GGSSSG" },
+		{ name = "Escort", roles = "CGBGSS" },
+		{ name = "Pearl Court", roles = "BCCCGG" },
+		{ name = "Patrol", roles = "GGGCSG" },
+	},
+	{ -- World 5
+		{ name = "Raiding Party", roles = "SGSGCS" },
+		{ name = "Spore Cloud", roles = "CCGGGG" },
+		{ name = "Hunting Party", roles = "GCSSBG" },
+		{ name = "Firefly Dance", roles = "SCSSSS" },
+		{ name = "Rearguard", roles = "CSGGBG" },
+		{ name = "Geode Wall", roles = "CCGGBB" },
+		{ name = "Vanguard", roles = "GSGGBS" },
+		{ name = "Overgrowth", roles = "GGGGGB" },
+		{ name = "Warband", roles = "BGSGBG" },
+	},
+	{ -- World 6
+		{ name = "Bolt Flock", roles = "SSSSSS" },
+		{ name = "Vanguard", roles = "SGGGSB" },
+		{ name = "Thunderhead", roles = "BGCCCG" },
+		{ name = "Escort", roles = "GSBCSG" },
+		{ name = "Ruin Guard", roles = "SSBBCS" },
+		{ name = "Shield Wall", roles = "CCBGGG" },
+		{ name = "Static Field", roles = "GGGGGG" },
+		{ name = "Rearguard", roles = "GGBGSC" },
+		{ name = "Heavy Guard", roles = "GGGGBG" },
+	},
+	{ -- World 7
+		{ name = "Shield Wall", roles = "CCGGGB" },
+		{ name = "Full Choir", roles = "CGGCCC" },
+		{ name = "Outriders", roles = "SSGGGS" },
+		{ name = "Feather Rain", roles = "SGSSSS" },
+		{ name = "Vanguard", roles = "SGSGBG" },
+		{ name = "Statue Garden", roles = "SSBBSB" },
+		{ name = "Heavy Guard", roles = "GGGGGB" },
+		{ name = "Procession", roles = "GGCGBB" },
+		{ name = "Patrol", roles = "CGGGSG" },
+	},
+	{ -- World 8
+		{ name = "Rearguard", roles = "GGSCGB" },
+		{ name = "Staring Dark", roles = "CSBSCC" },
+		{ name = "Escort", roles = "GSGSCB" },
+		{ name = "Rift Storm", roles = "CSSSSS" },
+		{ name = "Patrol", roles = "GGSGCG" },
+		{ name = "Black Tide", roles = "GGGGGG" },
+		{ name = "Heavy Guard", roles = "GGGBGG" },
+		{ name = "Hollow March", roles = "SGGBBG" },
+		{ name = "Twin Giants", roles = "SBSGCB" },
+	},
+} :: { { { name: string, roles: string } } }
+
+local ROLE_OF: { [string]: Enemies.Role } = { G = "Grunt", S = "Swift", B = "Brute", C = "Caster" }
+
+local mobByRole: { { [Enemies.Role]: string } } = {}
 for id, mob in Enemies.Mobs do
-	local list = mobsByWorld[mob.world] or {}
-	mobsByWorld[mob.world] = list
-	table.insert(list, id)
-end
-for _, list in mobsByWorld do
-	table.sort(list) -- fixed order, so the same rolls always give the same wave
+	mobByRole[mob.world] = mobByRole[mob.world] or {}
+	mobByRole[mob.world][mob.role] = id
 end
 
--- Mob ids for a normal wave. `random` returns a number from 0 up to 1.
-function Waves.mobsFor(world: number, wave: number, count: number, random: () -> number): { string }
-	local pool, total = {}, 0
-	for _, id in mobsByWorld[world] do
-		local role = Enemies.statsOf(id)
-		if wave >= role.minWave then
-			table.insert(pool, id)
-			total += role.weight
-		end
+local function lineupOf(world: number, wave: number): { name: string, roles: string }
+	local list = Waves.Lineups[world]
+	return list[(wave - 1) % Waves.ELITE_EVERY % #list + 1]
+end
+
+-- The line-up's name for the wave banner. Nil on boss waves, and on the first waves of a
+-- world, where some of its enemies haven't appeared yet.
+function Waves.lineupName(world: number, wave: number): string?
+	if wave <= Waves.ELITE_EVERY or Waves.bossFor(world, wave) then
+		return nil
 	end
+	return lineupOf(world, wave).name
+end
+
+-- Mob ids for a normal wave, in the order they walk in. A role that hasn't appeared yet
+-- in this world is replaced by the Grunt. Nothing is random any more; callers may still
+-- pass a random function, which is ignored.
+function Waves.mobsFor(world: number, wave: number, count: number, _random: (() -> number)?): { string }
+	local roles, mobs = lineupOf(world, wave).roles, mobByRole[world]
 	local picked = {}
 	for i = 1, count do
-		local left = random() * total
-		picked[i] = pool[#pool]
-		for _, id in pool do
-			left -= Enemies.statsOf(id).weight
-			if left < 0 then
-				picked[i] = id
-				break
-			end
+		local at = (i - 1) % #roles + 1
+		local id = mobs[ROLE_OF[string.sub(roles, at, at)]]
+		if wave < Enemies.statsOf(id).minWave then
+			id = mobs.Grunt
 		end
+		picked[i] = id
 	end
 	return picked
 end

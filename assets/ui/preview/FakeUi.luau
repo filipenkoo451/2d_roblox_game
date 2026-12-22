@@ -262,9 +262,20 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			return volumes[1], volumes[2]
 		end,
 	}
+	local ambient = true
+	local background = {
+		getAmbient = function()
+			return ambient
+		end,
+		setAmbient = function(on)
+			ambient = on
+		end,
+	}
 	local function load(module)
 		if module.props.Name == "SoundPlayer" then
 			return soundPlayer
+		elseif module.props.Name == "Background" then
+			return background
 		elseif loaded[module] == nil then
 			local path = sources[module] or error("not a module: " .. tostring(module.props.Name))
 			local scope = table.clone(env)
