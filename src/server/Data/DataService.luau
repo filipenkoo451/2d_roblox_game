@@ -74,6 +74,30 @@ local function offlineGold(data, now: number): number
 	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)) * petGold)
 end
 
+-- Offline XP at the same rate and cap as offline gold, with the level-ups it pays for,
+-- up to the level cap. Pure: called inside UpdateAsync. Returns xp and levels gained.
+local function offlineXp(data, now: number): (number, number)
+	local away = now - (data.lastSeen or now)
+	local cfg = Config.Offline
+	if away < cfg.minSeconds or data.lastSeen == 0 then
+		return 0, 0
+	end
+	local seconds = math.min(away, cfg.capHours * 3600)
+	local xp = math.floor(seconds * Config.offlineXpPerSecond(Config.curveWave(data.world or 1, data.wave)))
+	local cap = Config.levelCap(data.worldsOpened or 1)
+	local levels = 0
+	data.xp += xp
+	while data.level < cap and data.xp >= Config.xpToNext(data.level) do
+		data.xp -= Config.xpToNext(data.level)
+		data.level += 1
+		levels += 1
+	end
+	if data.level >= cap then
+		data.xp = 0
+	end
+	return xp, levels
+end
+
 local function loadOnce(player: Player): (boolean, any)
 	local jobId = game.JobId
 	local now = os.time()
@@ -89,7 +113,8 @@ local function loadOnce(player: Player): (boolean, any)
 			local data = Schema.migrate(record.data)
 			local gold = offlineGold(data, now)
 			data.gold += gold
-			data.pendingOffline = { gold = gold, seconds = now - data.lastSeen }
+			local xp, levels = offlineXp(data, now)
+			data.pendingOffline = { gold = gold, xp = xp, levels = levels, seconds = now - data.lastSeen }
 			data.lastSeen = now
 			record.data = data
 			record.lock = { jobId = jobId, time = now }
