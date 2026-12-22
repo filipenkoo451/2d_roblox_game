@@ -455,7 +455,12 @@ function handlers.WaveStart(data)
 		Hud.showWaveText(title .. "!", RED)
 		shake(6, 0.4)
 	else
-		Hud.showWaveText("WAVE " .. tostring(data.wave), WHITE)
+		-- "WAVE 27: DEWBLOB PARADE" on fixed line-ups (40 letters fit on a phone).
+		local text = "WAVE " .. tostring(data.wave)
+		if type(data.lineupName) == "string" and data.lineupName ~= "" then
+			text = string.sub(text .. ": " .. string.upper(data.lineupName), 1, 40)
+		end
+		Hud.showWaveText(text, WHITE)
 	end
 end
 
