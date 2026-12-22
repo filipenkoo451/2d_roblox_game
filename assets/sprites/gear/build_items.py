@@ -25,7 +25,8 @@ RARITIES = 7
 EGG_ROWS = ["eggs_whole", "eggs_cracked", "eggs_hatching"]
 EGG_PIXEL = 2.8  # source pixels per art pixel
 GEAR_ROWS = ["claws", "helm", "armor", "wings", "tail", "saddle", "charm"]
-GEAR_PIXEL = 4.05  # the finest step used; bigger pictures are fitted to the frame
+CLAWS_PIXEL = 4.05  # the claws were drawn one slot per picture, at the frame's own pixel size
+FITTED = 0.0  # the other slots share a picture in pairs, with finer pixels: fit each row to the frame
 
 
 def greenness(rgb: np.ndarray) -> np.ndarray:
@@ -54,6 +55,29 @@ def frame_of(rgb: np.ndarray, solid: np.ndarray, centre: float, base: int, pixel
     return remove_spill(out)
 
 
+def fitted_frame(rgb: np.ndarray, solid: np.ndarray, centre: float, base: int, pixel: float) -> np.ndarray:
+    """Shrink finely drawn art: each frame pixel is the average of the art under it."""
+    size = round(FRAME * pixel)
+    left, top = round(centre - size / 2), base - size
+    patch = np.zeros((size, size, 4))
+    ys = slice(max(top, 0), base)
+    xs = slice(max(left, 0), min(left + size, rgb.shape[1]))
+    cover = solid[ys, xs]
+    colour = rgb[ys, xs].astype(int)
+    colour[..., 1] = np.minimum(colour[..., 1], colour[..., [0, 2]].max(axis=2) + 15)  # less green on the rim
+    patch[ys.start - top : ys.stop - top, xs.start - left : xs.stop - left] = np.dstack([colour * cover[..., None], cover])
+    channels = [
+        np.array(Image.fromarray(patch[..., i].astype(np.float32)).resize((FRAME, FRAME), Image.BOX)) for i in range(4)
+    ]
+    share = channels[3]
+    out = np.zeros((FRAME, FRAME, 4), np.uint8)
+    shown = share >= 0.45
+    for i in range(3):
+        out[..., i][shown] = np.clip(channels[i][shown] / share[shown], 0, 255)
+    out[..., 3][shown] = 255
+    return remove_spill(out)
+
+
 def remove_spill(frame: np.ndarray) -> np.ndarray:
     """Take the green tint off pixels that touch the cut-out."""
     clear = np.pad(frame[..., 3] == 0, 1, constant_values=True)
@@ -63,30 +87,37 @@ def remove_spill(frame: np.ndarray) -> np.ndarray:
     return frame
 
 
-def build(folder: Path, names: list[str], pixel: float, share_centres: bool) -> np.ndarray:
+def build(folder: Path, names: list[str], pixels: list[float], share_centres: bool) -> np.ndarray:
     rows = []
     centres: list[float] = []
-    for name in names:
+    for name, pixel in zip(names, pixels):
         rgb = np.array(Image.open(folder / "source" / f"{name}.png").convert("RGB"))[:750]  # the last rows can hold page edges
         solid = greenness(rgb) < 90
         items = columns(solid)
         base = np.where(solid.any(axis=1))[0][-1] + 1
         if not (share_centres and centres):
             centres = [(a + b) / 2 for a, b in items]
+        fitted = pixel == FITTED
+        if fitted:
+            top = np.where(solid.any(axis=1))[0][0]
+            pixel = max(base - top, *(b - a for a, b in items)) / FRAME
         frames = []
         for (a, b), centre in zip(items, centres):
             own = solid.copy()
             own[:, :a] = False
             own[:, b:] = False
             tall = base - np.where(own.any(axis=1))[0][0]
-            frames.append(frame_of(rgb, own, centre, base, max(pixel, tall / FRAME, (b - a) / FRAME)))
+            if fitted:
+                frames.append(fitted_frame(rgb, own, centre, base, pixel))
+            else:
+                frames.append(frame_of(rgb, own, centre, base, max(pixel, tall / FRAME, (b - a) / FRAME)))
         rows.append(np.hstack(frames))
     return np.vstack(rows)
 
 
 if __name__ == "__main__":
     # The three egg states share centres and base, so hatching doesn't jump.
-    eggs = build(SPRITES / "eggs", EGG_ROWS, EGG_PIXEL, share_centres=True)
+    eggs = build(SPRITES / "eggs", EGG_ROWS, [EGG_PIXEL] * 3, share_centres=True)
     Image.fromarray(eggs).save(SPRITES / "eggs" / "eggs.png")
     print("eggs", eggs.shape)
 
@@ -94,6 +125,6 @@ if __name__ == "__main__":
     if missing:
         print("gear sheet not written, missing:", ", ".join(missing))
     else:
-        gear = build(SPRITES / "gear", GEAR_ROWS, GEAR_PIXEL, share_centres=False)
+        gear = build(SPRITES / "gear", GEAR_ROWS, [CLAWS_PIXEL] + [FITTED] * 6, share_centres=False)
         Image.fromarray(gear).save(SPRITES / "gear" / "gear.png")
         print("gear", gear.shape)
