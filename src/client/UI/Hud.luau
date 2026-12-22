@@ -75,6 +75,14 @@ local function listenToFight()
 			warnedBy = nil
 			Hud.app().showWarning(nil)
 		end
+		if kind == "WaveCleared" then
+			if data.worldCleared then
+				local rewards = data.rewards or {}
+				Hud.app().showVictory(data.world - 1, { gems = rewards.gems, egg = rewards.egg, gold = data.gold })
+			else
+				Hud.app().waveCleared(CombatConfig.isBossWave(data.nextWave or 1))
+			end
+		end
 		if kind == "Effect" then
 			-- The server counts in fight time, which runs faster at 2x.
 			Hud.app().addEffect(data.dragon, data.kind, data.seconds / math.max(1, store.state.controls.speed))

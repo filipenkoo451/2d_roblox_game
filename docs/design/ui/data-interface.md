@@ -35,9 +35,18 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `leaderboard` (the board asked for last) | `loadLeaderboard(board)`: `Wave1` to `Wave8` or `WorldBoss` | Logic |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
+| `retry` (nil hides it) | `retryWave`: fight that wave right away | Logic |
 | `player`, `wave`, `controls`, `social.online` | pause, speed, auto, ultimate | connected already |
 
 `player.starDust` follows the `StarDust` attribute. `player.essence` needs a patch from its owner. Squad power is added up from `dragons`. Patch the whole `player` table.
+
+## When something shows by itself
+
+- **Scenes** (hatches, gifts, a beaten world) play one at a time, a second apart, and wait while a menu is open. What the player asked for (a summon, a pet egg, a claimed reward) shows right away.
+- **The login gift** opens once per visit, in the pause after a wave, never before a boss, and only its own buttons close it.
+- **A new dragon** has no squad card, and no toast names it, until its hatch scene ends.
+- **Menus** open one by one (`OPENS_AT` in `HudView.luau`): each when the player has something for it, or at the wave in that list. From World 2 on everything is open.
+- **Dragon skills** show as a label at the dragon's card. Only boss skills use the wide banner.
 
 ## Rules that matter
 
