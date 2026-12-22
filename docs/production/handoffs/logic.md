@@ -9,41 +9,146 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
   - `getData(player)` returns the live table, or nil until it has loaded.
   - `waitForData(player)` yields until the save has loaded.
   - `saveNow(player)` yields until the save is written, then returns true or false.
-  - `loaded` is a signal that fires with `(player, data)`.
+  - `onLoaded(fn)` calls `fn(player, data)` once each save loads.
   - `newUid()` returns a fresh id.
 - The player gets the attribute `DataLoaded = true` once their save is ready.
-- Autosave runs every 60 s, plus on leave and on shutdown (all players saved at once).
-- Offline gold is paid when the save loads: up to 8 h, nothing for under 2 minutes, at 50% of the online rate for the player's best wave. Tune it in `CombatConfig.Offline`. The client gets `CombatEvent("OfflineEarnings", { gold, seconds })`.
+- Autosave runs every 60 s, plus on leave and on shutdown. Every player is saved at once, and the final save retries through short outages.
+- Offline gold is paid when the save loads: up to 8 h, nothing for under 2 minutes, at 25% of the 1x rate at the current wave. Tune it in `CombatConfig.Offline`. The client gets `CombatEvent("OfflineEarnings", { gold, seconds })`.
 
 ### Save shape (`Schema.luau`, version 1)
 
 | Field | Meaning |
 |---|---|
-| `level`, `xp`, `gold`, `wave`, `bestWave` | Player progress |
+| `level`, `xp`, `gold` | Player progress. The level is capped at 50 x `worldsOpened` |
+| `world`, `wave` | Where the squad fights: the world, and the wave inside it |
+| `worldsOpened` | Highest world unlocked. Beating a world's wave 50 boss opens the next and moves the squad there |
+| `bestWave` | Best wave counted across worlds (`(world - 1) * 50 + wave`) |
+| `bestByWorld` | `["1"] = best wave inside world 1`, and so on |
 | `lastSeen`, `createdAt` | `os.time()` values |
 | `settings` | `{ speed, auto }` |
-| `dragons` | `[uid] = { id, rarity, level, stars, gear = { [slot] = gearUid } }`, filled in by the egg system |
-| `team` | Up to 4 dragon uids, front to back |
-| `eggs` | `[uid] = { rarity, dragonId, source, gotAt }`. The dragon is rolled when the egg drops |
-| `nests` | `[i] = { eggUid, startedAt, readyAt }` |
-| `gear` | `[uid] = { id, slot, rarity, level, bonuses }` |
-| `counters` | Pity counters, tutorial flags, one-time rewards |
+| `dragons` | `[uid] = { id, rarity, stars, gear = { [slot] = gearUid }, gotAt }` |
+| `team` | 1 to 4 dragon uids, front to back |
+| `eggs` | `[uid] = { rarity, dragonId, world, source, gotAt, instant? }`. The dragon is rolled when the egg drops |
+| `nests` | `[i] = { eggUid, startedAt, readyAt }` or `false` |
+| `gear` | `[uid] = { id, slot, rarity, level, bonuses }` (the gear milestone) |
+| `counters` | `essence`, `starterUid`, `starterChosen`, tutorial flags |
 | `monetization` | Owned and created by `src/server/Monetization`. Saved whole, and logic never edits it |
 
 ## Player attributes the HUD can read
 
-`Level`, `XP`, `XPNeeded`, `Gold`, `Wave`, `BestWave`, `DataLoaded`. `Gems` is set by monetization.
+`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization.
+
+## Dragons and eggs (`src/server/Dragons/Roster.luau`)
+
+### Requests: RemoteFunction `ReplicatedStorage.CollectionRequest`
+
+`InvokeServer(action, payload)` returns `{ ok = true, ... }` or `{ ok = false, error }`. Calls less than 0.2 s apart return `TooFast`.
+
+| Action | Payload | Gives back |
+|---|---|---|
+| `GetState` | none | `state` (below), or `Loading` until the save holds its starter (ask again) |
+| `ChooseStarter` | `{ dragonId = "Ember" \| "Frostnip" \| "Sproutwing" }` | ok, or `NotAllowed` |
+| `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
+| `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
+
+**Starter.** A new player gets Ember the moment their save loads, so the first fight can start. While `state.canChooseStarter` is true (world 1, best wave 3 or lower, no choice made yet), `ChooseStarter` turns that dragon into the chosen starter once, and the current wave restarts with it (`CombatEvent` `WaveRestart`). The starter screen should open when `canChooseStarter` is true.
+
+The squad changes take effect at the next wave.
+
+### Pushes: RemoteEvent `ReplicatedStorage.CollectionEvent` (server to client)
+
+| Kind | Data |
+|---|---|
+| `State` | The whole state (below). Sent on join and after every change |
+| `EggDropped` | `{ uid, rarity, source }` (`Wave`, `Boss`, `Tutorial`) |
+| `EggHatched` | `{ eggUid, dragonUid, dragonId, rarity, outcome = "new" \| "star" \| "essence", stars }` |
+| `DragonsGranted` | `{ source, results = { { uid, dragonId, outcome } } }` (summons, products) |
+
+### State
+
+```lua
+{
+	now = os.time(), -- the server clock (nests use it)
+	dragons = { [uid] = { id, rarity, stars, gear = { [slot] = gearUid } } }, -- id is the key in Config/Dragons and SpriteSheets
+	team = { uid, ... }, -- front to back
+	eggs = { [uid] = { rarity, source, gotAt } }, -- the dragon inside stays secret
+	nests = { { eggUid, startedAt, readyAt } or { empty = true }, ... }, -- one per unlocked nest
+	essence = 0,
+	canChooseStarter = true,
+}
+```
+
+- **Nests.** 1 to start, plus 1 at wave 30, 1 at world 3, plus the pass bonus (4 at most). Free players tap a waiting egg to put it in a free nest (`PlaceEgg`). With the Auto-Hatch pass (`passEffect autoHatch`), waiting eggs go in by themselves, oldest first. The instant tutorial Mythic always goes in by itself. They hatch when `readyAt` passes, also while the player is offline. Hatch times are `Dragons.Rarity[rarity].hatchSeconds`.
+- **Duplicates.** A duplicate adds a star, up to 5. After that it turns into Essence.
+- **Eggs** are stored up to 40. Past that, drops are skipped.
+- **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
+- **Egg skips** go through monetization (`QuoteHatchSkip` / `SkipHatch`). `egg uid` is the same id.
+
+### What reaches the HUD (`src/client/Controllers/Collection.client.luau`)
+
+This controller turns every `State` push into `Hud.patch` parts with the shapes in `src/client/UI/Types.luau`:
+
+- `dragons`: every owned dragon as `Types.Dragon`. `art` is the dragon id. Level, HP and power come from the player level and stars. `levelCost = 0` until dragons level with Gold.
+- `team`: the squad uids, front to back. `teamSize = 4`.
+- `eggs`: eggs waiting for a nest. `nests`: 4 entries, either locked (`unlockText`), empty, or holding an egg. `readyAt` is already converted to `workspace:GetServerTimeNow()` time.
+
+It also fills these actions:
+- `Hud.actions.toggleTeam(uid)` adds a dragon to the squad, or takes one out (the squad keeps at least 1).
+- `Hud.actions.chooseStarter(dragonId)` is the starter screen's button. The patch also has `needsStarter` (true while the pick is open).
+- `Hud.actions.placeEgg(eggUid)` puts a waiting egg into a free nest.
+
+Hatches open `Hud.app().showHatch(...)`. The battle view's skill banner calls `Hud.app().showSkill(name, by, target, color, art, element)` with the real dragon, so `Hud.showSkillBanner(index)` and `CombatConfig.Team` are no longer needed for it.
+
+## Gear (`src/server/Gear/GearService.luau`, numbers in `src/shared/Config/Gear.luau`)
+
+`Config/Gear.luau` is a first version written by Logic so gear can run. The Dragon design area owns it from now on: retune freely, keep the shape.
+
+- **Slots.** A dragon uses the first N slots of `Gear.SlotOrder` (Saddle, Armor, Helm, Claws, Tail, Wings, Charm), where N is `Dragons.Rarity[rarity].gearSlots`.
+- **Stats** are percentages: Health, Power, Defense (cut from hits, max 60%), AttackSpeed, CritChance, CritDamage, Energy (gain), GoldFind and GearFind (summed over the squad). Main stats come from the slot x the rarity multiplier x (1 + 8% per level). Bonuses roll at drop and grow 25% at +5, +10 and +15.
+- **Attunement:** gear rarer than its dragon works at 60%, and gear of the same rarity gets +10%.
+- **Drops:** `Waves.GEAR_CHANCE` per mob kill (raised by gear find), and bosses use `Waves.BossDrops` (`gear`, `gearMin`, `mythicGearChance`). `EnemyDied.drops` lists `{ kind = "gear", rarity }`. The bag holds 150 pieces.
+- **Upgrade** costs Gold and Gear Essence, up to +15. **Salvage** gives Gear Essence. **Fuse** turns 3 pieces of the same slot and rarity into 1 of the next rarity, same slot.
+
+Requests (`CollectionRequest`):
+
+| Action | Payload | Errors |
+|---|---|---|
+| `EquipGear` | `{ dragonUid, gearUid }` | `SlotLocked`, `NotOwned` |
+| `UnequipGear` | `{ gearUid }` | `NotWorn` |
+| `UpgradeGear` | `{ gearUid }` | `NotEnoughGold`, `NotEnoughEssence`, `MaxLevel` |
+| `SalvageGear` | `{ gearUid }` | `NotOwned` |
+| `FuseGear` | `{ gearUids = { a, b, c } }` | `Mismatch`, `MaxRarity`, `Full` |
+
+`State` adds `gear = { [uid] = { slot, rarity, level, maxLevel, charm?, main = { [stat] = value }, bonuses = { { stat, value } }, stats, wornBy, upgradeGold, upgradeEssence, salvage } }` and `gearEssence`. Pushes: `GearDropped { uid, slot, rarity, source }`.
+
+`Controllers/Collection` patches `gear` as `Types.Gear`: `stat` and `bonuses` are ready text, like "+12% HEALTH". `player.essence` is the Gear Essence. It also fills `equipGear`, `unequipGear`, `upgradeGear` and `salvageGear`. Fusing has no button yet. Gear abilities (Epic passives, Legendary attacks) are the next step.
 
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
-`WaveStart`, `Hit`, `Ultimate`, `EnemyDied`, `DragonHit`, `WaveCleared`, `TeamDown`, `LevelUp`, `Controls`, `OfflineEarnings`. The payloads are in `src/server/CombatService.server.luau`.
+| Kind | Data |
+|---|---|
+| `WaveStart` | `{ world, wave, boss, bossTier?, enemies = { { id, kind, name, title?, tier?, role?, element, sprite, flying, maxHp, spawnIn, walkTime } }, team = { { uid, id, hp, maxHp, energy, shield } } }` |
+| `Hit` | `{ dragon (slot), id, damage, crit, element (1.25 strong / 0.85 weak / 1), hp, maxHp, energy }` |
+| `Ultimate` | `{ dragon, name, target ("Single" \| "AOE" \| "Heal" \| "Shield"), hits = { {id, damage, crit, hp, maxHp, element} }, heals? = { [slot] = hp }, shields? = { [slot] = shield } }` |
+| `DragonHit` | `{ dragon, id, damage, blocked (soaked by a shield), hp, maxHp, shield, energy }` |
+| `BossSkill` | `{ id, name, target, hits = { { dragon, damage, blocked, hp, maxHp, shield, energy } } }` |
+| `EnemyDied` | `{ id, gold, drops = { { kind = "egg", rarity } } }` |
+| `WaveCleared` | `{ gold, nextWave, world, worldCleared? }` |
+| `TeamDown` | `{ wave }`. After a loss, the squad farms the last cleared wave until its next level-up, then tries again |
+| `LevelUp` | `{ level, team }` |
+| `Controls` | `{ speed, auto, paused }` |
+| `OfflineEarnings` | `{ gold, seconds }` |
 
-Client to server: `Ready`, `SetSpeed(n)`, `SetAuto(bool)`, `SetPaused(bool)`, `Ultimate(index)`. These are type-checked and rate-limited.
+Client to server: `Ready`, `SetSpeed(n)`, `SetAuto(bool)`, `SetPaused(bool)`, `Ultimate(slot)`. These are type-checked and rate-limited.
 
 ## Monetization hook (`src/server/Main.server.luau`)
 
-`MonetizationService.start(deps)` is called once at boot if `Server.Monetization.MonetizationService` exists. Today `deps` has `getData` and `saveNow`. `grantDragons`, `getEgg` and `skipHatch` are added with the egg system.
+`MonetizationService.start(deps)` is called once at boot with `getData`, `saveNow`, `getPool`, `grantDragons`, `getEgg` and `skipHatch` (from `Roster`). `Roster.setExtraNests` reads `passEffect(player, "extraNests", 0)`.
 
 ## Requests to other areas
 
-- **GUI:** show a "Welcome back" popup for `OfflineEarnings`. For now the battle view uses `Hud.showToast`.
+- **GUI:**
+  - `LiveState.squad` still builds prototype cards from `CombatConfig.Team` (the 3 starters) until the first `State` push arrives. It can go once the controller above is in.
+  - Add the starter-pick screen (`canChooseStarter`).
+- **Enemies:** mob and boss art can go in `SpriteSheets` under the `sprite` name (for example `mob_dewblob`). The battle view uses it as soon as it's there. Until then it draws placeholders by role.
+- **Testing:** the combat specs need a full squad in `begin()`. A new player has only the starter. Logic posted the exact change to the coordinator.

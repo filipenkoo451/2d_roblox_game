@@ -1,0 +1,527 @@
+--!strict
+-- The player's dragons, squad, eggs and nests (design doc sections 3, 4 and 6).
+--
+-- All of it lives in the player's save (DataService), so dragons, eggs and
+-- data.monetization share one session-locked key. Nothing here yields, so
+-- monetization can call grantDragons/getEgg/skipHatch from inside a purchase.
+--
+-- Client contract: docs/production/handoffs/logic.md ("Dragons and eggs").
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
+local Waves = require(ConfigFolder:WaitForChild("Waves"))
+local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+
+local Roster = {}
+
+Roster.MAX_STARS = 5
+Roster.MAX_STORED_EGGS = 40
+Roster.STARTER = "Ember" -- given right away so the fight can start; swappable early
+Roster.STARTER_SWAP_UNTIL_WAVE = 3
+
+local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
+local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
+
+-- Server -> client: ("State", snapshot), ("EggDropped", ...), ("EggHatched", ...), ("DragonsGranted", ...)
+local collectionEvent = Instance.new("RemoteEvent")
+collectionEvent.Name = "CollectionEvent"
+collectionEvent.Parent = ReplicatedStorage
+
+local extraNestsFn: (Player) -> number = function(_)
+	return 0
+end
+-- Main wires this to monetization's "extraNests" pass effect.
+function Roster.setExtraNests(fn: (Player) -> number)
+	extraNestsFn = fn
+end
+
+local autoHatchFn: (Player) -> boolean = function(_)
+	return false
+end
+-- Main wires this to monetization's "autoHatch" pass effect.
+function Roster.setAutoHatch(fn: (Player) -> boolean)
+	autoHatchFn = fn
+end
+
+-- Called after the starter changes, so the fight can restart with it (CombatService).
+local starterListeners: { (Player) -> () } = {}
+function Roster.onStarterChosen(fn: (Player) -> ())
+	table.insert(starterListeners, fn)
+end
+
+local deps = {
+	getData = DataService.getData,
+	newUid = DataService.newUid,
+	now = function(): number
+		return os.time()
+	end,
+	notify = function(player: Player, kind: string, payload: any)
+		collectionEvent:FireClient(player, kind, payload)
+	end,
+	extraNests = function(player: Player): number
+		return extraNestsFn(player)
+	end,
+	autoHatch = function(player: Player): boolean
+		return autoHatchFn(player) == true
+	end,
+}
+
+local function rarityIndex(rarity: string): number
+	return table.find(Dragons.RarityOrder, rarity) or 1
+end
+
+-- Owned uid of a dragon id, if any.
+local function findOwned(data, dragonId: string): string?
+	for uid, dragon in data.dragons do
+		if dragon.id == dragonId then
+			return uid
+		end
+	end
+	return nil
+end
+
+-- Adds one dragon. A duplicate adds a star; past 5 stars it becomes Essence.
+-- Returns uid, isNew, and what happened ("new", "star", "essence").
+local function addDragon(data, dragonId: string): (string, string)
+	local uid = findOwned(data, dragonId)
+	if uid then
+		local dragon = data.dragons[uid]
+		if dragon.stars < Roster.MAX_STARS then
+			dragon.stars += 1
+			return uid, "star"
+		end
+		data.counters.essence = (data.counters.essence or 0) + 1
+		return uid, "essence"
+	end
+	uid = deps.newUid()
+	data.dragons[uid] = { id = dragonId, rarity = Dragons.List[dragonId].rarity, stars = 0, gear = {}, gotAt = deps.now() }
+	if #data.team < CombatConfig.SQUAD_SIZE then
+		table.insert(data.team, uid)
+	end
+	return uid, "new"
+end
+
+-- Gives new players their starter. Safe to call on every load.
+function Roster.ensureStarter(data)
+	if next(data.dragons) == nil then
+		local uid = addDragon(data, Roster.STARTER)
+		data.counters.starterUid = uid
+	end
+	-- Drop squad entries that no longer exist (bad data never breaks the fight).
+	local clean = {}
+	for _, uid in data.team do
+		if data.dragons[uid] and not table.find(clean, uid) and #clean < CombatConfig.SQUAD_SIZE then
+			table.insert(clean, uid)
+		end
+	end
+	if #clean == 0 then
+		local uid = next(data.dragons)
+		if uid then
+			table.insert(clean, uid)
+		end
+	end
+	data.team = clean
+end
+
+-- The squad, front to back: { uid, id, stars }.
+function Roster.squad(data): { { uid: string, id: string, stars: number } }
+	local list = {}
+	for _, uid in data.team do
+		local dragon = data.dragons[uid]
+		if dragon then
+			table.insert(list, { uid = uid, id = dragon.id, stars = dragon.stars })
+		end
+	end
+	return list
+end
+
+-- What the client may see. Egg contents stay secret until they hatch.
+function Roster.snapshot(player: Player): any
+	local data = deps.getData(player)
+	if not data then
+		return nil
+	end
+	local now = deps.now()
+	local eggs = {}
+	for uid, egg in data.eggs do
+		eggs[uid] = { rarity = egg.rarity, source = egg.source, gotAt = egg.gotAt }
+	end
+	local nests = {}
+	for i = 1, Roster.nestCount(player) do
+		local nest = data.nests[i]
+		if nest then
+			nests[i] = { eggUid = nest.eggUid, startedAt = nest.startedAt, readyAt = nest.readyAt }
+		else
+			nests[i] = { empty = true }
+		end
+	end
+	local dragons = {}
+	for uid, dragon in data.dragons do
+		dragons[uid] = { id = dragon.id, rarity = dragon.rarity, stars = dragon.stars, gear = table.clone(dragon.gear) }
+	end
+	return {
+		now = now,
+		dragons = dragons,
+		team = table.clone(data.team),
+		eggs = eggs,
+		nests = nests,
+		essence = data.counters.essence or 0,
+		gear = GearService.snapshot(data),
+		gearEssence = data.counters.gearEssence or 0,
+		canChooseStarter = Roster.canChooseStarter(data),
+	}
+end
+
+function Roster.push(player: Player)
+	local snapshot = Roster.snapshot(player)
+	if snapshot then
+		deps.notify(player, "State", snapshot)
+	end
+end
+
+GearService.setNotifier(deps.notify, Roster.push)
+
+-- Starter choice (design doc 3.1): Ember is given at once; it can be swapped for
+-- another starter until wave 3.
+function Roster.canChooseStarter(data): boolean
+	local uid = data.counters.starterUid
+	return uid ~= nil and data.dragons[uid] ~= nil and not data.counters.starterChosen
+		and data.bestWave <= Roster.STARTER_SWAP_UNTIL_WAVE and (data.world or 1) == 1
+end
+
+function Roster.chooseStarter(player: Player, dragonId: any): boolean
+	local data = deps.getData(player)
+	if not data or type(dragonId) ~= "string" or not table.find(Dragons.StarterIds, dragonId) then
+		return false
+	end
+	if not Roster.canChooseStarter(data) then
+		return false
+	end
+	local dragon = data.dragons[data.counters.starterUid]
+	dragon.id = dragonId
+	dragon.rarity = Dragons.List[dragonId].rarity
+	data.counters.starterChosen = true
+	Roster.push(player)
+	for _, fn in starterListeners do
+		task.spawn(fn, player)
+	end
+	return true
+end
+
+-- Squad order, front to back. 1 to 4 owned, different dragons.
+function Roster.setTeam(player: Player, uids: any): boolean
+	local data = deps.getData(player)
+	if not data or type(uids) ~= "table" then
+		return false
+	end
+	local team = {}
+	for i = 1, CombatConfig.SQUAD_SIZE + 1 do
+		local uid = uids[i]
+		if uid == nil then
+			break
+		end
+		if i > CombatConfig.SQUAD_SIZE or type(uid) ~= "string" or not data.dragons[uid] or table.find(team, uid) then
+			return false
+		end
+		table.insert(team, uid)
+	end
+	if #team == 0 then
+		return false
+	end
+	data.team = team
+	Roster.push(player)
+	return true
+end
+
+-- Gives dragons (summons, products, quests). All or nothing; never yields.
+function Roster.grantDragons(player: Player, ids: any, source: string): boolean
+	local data = deps.getData(player)
+	if not data or type(ids) ~= "table" or #ids == 0 then
+		return false
+	end
+	for _, id in ids do
+		if type(id) ~= "string" or not Dragons.List[id] then
+			return false
+		end
+	end
+	local results = {}
+	for _, id in ids do
+		local uid, outcome = addDragon(data, id)
+		table.insert(results, { uid = uid, dragonId = id, outcome = outcome })
+	end
+	deps.notify(player, "DragonsGranted", { source = source, results = results })
+	Roster.push(player)
+	return true
+end
+
+-- Every dragon an egg of this rarity from this world could hold. Falls back to the
+-- nearest lower rarity with dragons, so an egg is never empty.
+function Roster.eggPool(world: number, rarity: string): ({ string }, string)
+	for i = rarityIndex(rarity), 1, -1 do
+		local r = Dragons.RarityOrder[i]
+		local pool = Dragons.pool(world, r :: any)
+		if #pool > 0 then
+			return pool, r
+		end
+	end
+	return { Roster.STARTER }, "Rare"
+end
+
+-- Rarity -> dragon ids for a summon banner (all worlds' egg pools).
+-- (World 1's pools for now; every rarity has a dragon there, Secret included.)
+function Roster.getPool(_bannerId: string): { [string]: { string } }
+	local pools = {}
+	for _, rarity in Dragons.RarityOrder do
+		pools[rarity] = Dragons.pool(1, rarity :: any)
+	end
+	return pools
+end
+
+function Roster.nestCount(player: Player): number
+	local data = deps.getData(player)
+	if not data then
+		return 1
+	end
+	local count = 1
+	if data.bestWave >= 30 or (data.world or 1) > 1 then
+		count += 1
+	end
+	if (data.world or 1) >= 3 then
+		count += 1
+	end
+	return math.min(4, count + deps.extraNests(player))
+end
+
+local function hatchSeconds(rarity: string): number
+	local info = Dragons.Rarity[rarity :: any]
+	return if info then info.hatchSeconds else 5
+end
+
+local function eggsInNests(data): { [string]: boolean }
+	local inNest = {}
+	for _, nest in data.nests do
+		if nest then
+			inNest[nest.eggUid] = true
+		end
+	end
+	return inNest
+end
+
+local function placeInNest(data, index: number, eggUid: string)
+	local egg = data.eggs[eggUid]
+	local now = deps.now()
+	local seconds = if egg.instant then 0 else hatchSeconds(egg.rarity)
+	data.nests[index] = { eggUid = eggUid, startedAt = now, readyAt = now + seconds }
+end
+
+-- Keeps the nest list dense (DataStores dislike holes in arrays), and fills empty
+-- nests. Free players place each egg with one tap (Roster.placeEgg); with the
+-- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Story eggs that
+-- hatch at once always go in by themselves.
+local function fillNests(player: Player, data)
+	for i = #data.nests + 1, Roster.nestCount(player) do
+		data.nests[i] = data.nests[i] or false
+	end
+	local auto = deps.autoHatch(player)
+	local inNest = eggsInNests(data)
+	for i = 1, Roster.nestCount(player) do
+		if not data.nests[i] then
+			local pick, pickAt = nil, math.huge
+			for uid, egg in data.eggs do
+				if not inNest[uid] and (auto or egg.instant) and egg.gotAt < pickAt then
+					pick, pickAt = uid, egg.gotAt
+				end
+			end
+			if not pick then
+				break
+			end
+			placeInNest(data, i, pick)
+			inNest[pick] = true
+		end
+	end
+end
+
+-- One tap: puts a waiting egg into the first free nest.
+function Roster.placeEgg(player: Player, eggUid: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(eggUid) ~= "string" or not data.eggs[eggUid] then
+		return false, "NotOwned"
+	end
+	if eggsInNests(data)[eggUid] then
+		return false, "AlreadyInNest"
+	end
+	fillNests(player, data)
+	for i = 1, Roster.nestCount(player) do
+		if not data.nests[i] then
+			placeInNest(data, i, eggUid)
+			Roster.push(player)
+			return true, nil
+		end
+	end
+	return false, "NoFreeNest"
+end
+
+-- A dropped egg. Its dragon is rolled now and saved (monetization rule).
+-- `fixedDragon` is for story rewards. Returns the egg uid, or nil if storage is full.
+function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): string?
+	local data = deps.getData(player)
+	if not data then
+		return nil
+	end
+	local count = 0
+	for _ in data.eggs do
+		count += 1
+	end
+	if count >= Roster.MAX_STORED_EGGS then
+		return nil
+	end
+	local pool, poolRarity = Roster.eggPool(world, rarity)
+	local dragonId = fixedDragon or pool[math.random(1, #pool)]
+	local uid = deps.newUid()
+	data.eggs[uid] = {
+		rarity = if fixedDragon then Dragons.List[fixedDragon].rarity else poolRarity,
+		dragonId = dragonId,
+		world = world,
+		source = source,
+		gotAt = deps.now() + count * 1e-3, -- keeps arrival order stable
+		instant = instant or nil,
+	}
+	fillNests(player, data)
+	deps.notify(player, "EggDropped", { uid = uid, rarity = data.eggs[uid].rarity, source = source })
+	Roster.push(player)
+	return uid
+end
+
+local function hatch(player: Player, data, eggUid: string)
+	local egg = data.eggs[eggUid]
+	if not egg then
+		return
+	end
+	data.eggs[eggUid] = nil
+	for i, nest in data.nests do
+		if nest and nest.eggUid == eggUid then
+			data.nests[i] = false
+		end
+	end
+	local uid, outcome = addDragon(data, egg.dragonId)
+	deps.notify(player, "EggHatched", {
+		eggUid = eggUid,
+		dragonUid = uid,
+		dragonId = egg.dragonId,
+		rarity = egg.rarity,
+		outcome = outcome,
+		stars = data.dragons[uid].stars,
+	})
+end
+
+-- Hatches every egg whose timer is done (also eggs that finished while offline).
+function Roster.update(player: Player)
+	local data = deps.getData(player)
+	if not data then
+		return
+	end
+	local now = deps.now()
+	local changed = false
+	for _, nest in table.clone(data.nests) do
+		if nest and nest.readyAt <= now then
+			hatch(player, data, nest.eggUid)
+			changed = true
+		end
+	end
+	local before = #data.nests
+	fillNests(player, data)
+	if changed or #data.nests ~= before then
+		Roster.push(player)
+	end
+end
+
+-- For monetization: { secondsLeft, dragonId, pool }, or nil. Never yields.
+function Roster.getEgg(player: Player, eggUid: any): any
+	local data = deps.getData(player)
+	local egg = data and type(eggUid) == "string" and data.eggs[eggUid]
+	if not egg then
+		return nil
+	end
+	local secondsLeft = hatchSeconds(egg.rarity)
+	for _, nest in data.nests do
+		if nest and nest.eggUid == eggUid then
+			secondsLeft = math.max(0, nest.readyAt - deps.now())
+		end
+	end
+	local pool = Roster.eggPool(egg.world or 1, egg.rarity)
+	return { secondsLeft = secondsLeft, dragonId = egg.dragonId, pool = pool }
+end
+
+-- For monetization: finish an egg now. Never yields.
+function Roster.skipHatch(player: Player, eggUid: any): boolean
+	local data = deps.getData(player)
+	if not data or type(eggUid) ~= "string" or not data.eggs[eggUid] then
+		return false
+	end
+	hatch(player, data, eggUid)
+	fillNests(player, data)
+	Roster.push(player)
+	return true
+end
+
+-- The rarity actually stored for an egg (a pool can fall back to a lower one).
+function Roster.eggRarity(player: Player, uid: string): string?
+	local data = deps.getData(player)
+	local egg = data and data.eggs[uid]
+	return egg and egg.rarity
+end
+
+-- Rolls the egg drops of one kill. Bosses use Waves.BossDrops.
+function Roster.rollKillDrops(player: Player, world: number, bossTier: string?): { { kind: string, rarity: string } }
+	local drops = {}
+	if bossTier then
+		local table_ = Waves.BossDrops[bossTier :: any]
+		if table_ then
+			for _ = 1, table_.eggs do
+				local rarity = Waves.pickRarity(world, math.random(), table_.eggMin)
+				local uid = Roster.giveEgg(player, rarity, world, "Boss")
+				if uid then
+					table.insert(drops, { kind = "egg", rarity = Roster.eggRarity(player, uid) or rarity })
+				end
+			end
+		end
+	elseif math.random() * 100 < Waves.EGG_CHANCE then
+		local rarity = Waves.pickRarity(world, math.random())
+		local uid = Roster.giveEgg(player, rarity, world, "Wave")
+		if uid then
+			table.insert(drops, { kind = "egg", rarity = Roster.eggRarity(player, uid) or rarity })
+		end
+	end
+	return drops
+end
+
+-- Story eggs from the first 10 minutes (design doc section 3). Once per save.
+function Roster.tutorialReward(player: Player, world: number, clearedWave: number)
+	local data = deps.getData(player)
+	if not data or world ~= 1 then
+		return
+	end
+	local flags = data.counters
+	if clearedWave == 5 and not flags.tutorialEgg5 then
+		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
+			flags.tutorialEgg5 = true -- only once it is really stored
+		end
+	elseif clearedWave == 15 and not flags.tutorialMythic then
+		local mythic = Roster.eggPool(1, "Mythic")[1]
+		if Roster.giveEgg(player, "Mythic", 1, "Tutorial", mythic, true) then
+			flags.tutorialMythic = true
+		end
+	end
+end
+
+-- A fresh save gets its starter the moment it loads, so the first GetState and
+-- State push already hold it (BUG-020).
+DataService.onLoaded(function(player: Player, data)
+	Roster.ensureStarter(data)
+	Roster.push(player)
+end)
+
+return Roster
