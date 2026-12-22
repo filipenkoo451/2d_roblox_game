@@ -293,6 +293,24 @@ for _, device in DEVICES do
 	app.close()
 	guide("NestThief", "A thief stole an egg! Beat it at wave 15 to get it back.")
 	save(world, device, "guide_thief")
+	local function hintShows(inst)
+		for _, child in (inst or world.gui).children do
+			if child.props.Name == "Guide" then
+				return child.props.Visible
+			end
+			local found = hintShows(child)
+			if found ~= nil then
+				return found
+			end
+		end
+		return nil
+	end
+	app.showSkill("Quake", "Ember", "ALL", roblox.Color3.fromRGB(230, 60, 60))
+	world.advance(0.6)
+	assert(not hintShows(), "the hint should make way for a skill banner")
+	save(world, device, "guide_banner")
+	world.advance(1.2)
+	assert(hintShows(), "the hint should come back after the banner")
 	store:patch({ tutorial = { step = 7, done = true, altarOpen = true } })
 	local function reveal()
 		return world.gui.GameUi:FindFirstChild("Reveal")
