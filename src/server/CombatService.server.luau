@@ -18,6 +18,7 @@ local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
 local DataService = require(script.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
+local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
@@ -85,10 +86,11 @@ local function memberStats(data, uid: string, id: string)
 	local dragon = data.dragons[uid]
 	local stats = Config.dragonStats(id, data.level, dragon and dragon.stars or 0)
 	local gear = GearService.totalsFor(data, uid)
+	local pets = PetService.buffs(data) -- squad-wide multipliers
 	return {
 		maxHp = math.floor(stats.maxHp * (1 + gear.Health)),
-		power = stats.power * (1 + gear.Power),
-		interval = Dragons.List[id].attackInterval / (1 + gear.AttackSpeed),
+		power = stats.power * (1 + gear.Power) * pets.Power,
+		interval = Dragons.List[id].attackInterval / ((1 + gear.AttackSpeed) * pets.AttackSpeed),
 		critChance = Config.CRIT_CHANCE + gear.CritChance,
 		critMultiplier = Config.CRIT_MULTIPLIER + gear.CritDamage,
 		energyGain = 1 + gear.Energy,
@@ -283,7 +285,7 @@ local function checkKill(player: Player, state, enemy)
 	enemy.dead = true
 	local data = state.data
 	local curve = curveWave(data)
-	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)))
+	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold)
 	data.gold += gold
 	addXp(player, state, Config.enemyXp(curve, enemy.kind))
 	local drops = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
@@ -525,7 +527,7 @@ local function waveCleared(player: Player, state, now: number)
 	local data = state.data
 	local world = data.world or 1
 	local cleared = data.wave
-	local bonus = Config.waveBonusGold(curveWave(data))
+	local bonus = math.floor(Config.waveBonusGold(curveWave(data)) * PetService.buffs(data).Gold)
 	data.gold += bonus
 	if state.bossId and state.enemies[1] and state.enemies[1].info.tier == "Tutorial" then
 		data.counters.tutorialBossDone = true

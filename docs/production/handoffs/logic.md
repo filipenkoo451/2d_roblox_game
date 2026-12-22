@@ -127,6 +127,24 @@ Requests (`CollectionRequest`):
 
 **Gear abilities** (`Gear.Abilities`, design doc 5.4). They work only when the gear isn't rarer than its dragon. From Epic, each slot has a passive: a stat, `BossDamage` or `BossGuard`. From Legendary, each slot also has a timed attack: `Single`, `AOE` (with `hits` and `energy`) or `Shield`. Mythic is x1.5 and Secret x2.2. Attack timers keep running across waves. A gear attack sends `CombatEvent` `GearSkill { dragon, name, target, slot, rarity, hits, shields?, energy? }`, and the battle view plays it like an ultimate. In `State`, each gear piece adds `passive`, `active` and `abilityLocked`.
 
+## Pets (`src/server/Pets/PetService.luau`, numbers in `Config/Pets.luau`, owned by Maps)
+
+- Save: `pets = { [petId] = { count, golden } }` and `petTeam = { petId, ... }`.
+- **Pet eggs** cost `Pets.eggCost` (`EGG_COST_KILLS` normal kills at the best wave) in Gold, and are rolled on the server with `Pets.roll`. The Pet Nest opens with the first slot (wave 20). A new pet takes a free slot by itself.
+- **Slots:** `Pets.slots(bestWave)`. Each pet can be equipped once. **Merge:** 5 of one pet turn it golden (x1.5 buff).
+- **Buffs** (`Pets.teamBuffs`): Power and AttackSpeed apply to all squad dragons. Gold applies to kill, wave and offline gold. EggFind applies to the egg chance per kill.
+
+Requests (`CollectionRequest`):
+
+| Action | Payload | Gives back |
+|---|---|---|
+| `BuyPetEgg` | none | `pet = { petId, name, rarity, isNew, count }`, or `Locked` or `NotEnoughGold` |
+| `TogglePet` | `{ petId }` | ok, or `SlotsFull` or `NotOwned` |
+| `MergePet` | `{ petId }` | ok, or `NotEnough` or `AlreadyGolden` |
+
+`State` adds `pets = { pets = { [petId] = { count, golden, equipped } }, petTeam, petSlots, petEggCost }`. Push: `PetHatched`.
+
+`Controllers/Collection` patches `pets` (`uid` is the pet id, `buff` comes from `Pets.buffText`, and `icon` is an atlas name until `Pets.SHEET` is filled in), plus `petSlots`, `petEgg = { cost, odds = Pets.odds() }` and `petMerge`. It fills `buyPetEgg`, `togglePet` and `mergePet`.
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
