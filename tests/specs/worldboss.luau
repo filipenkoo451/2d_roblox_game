@@ -6,7 +6,7 @@ local Suite = require("../lib/Suite")
 local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
 local ask = Player.ask
 
-local HERE = 1_800_000_000 -- on a visit's first second
+local HERE = 0 -- the test clock starts on a visit's first second
 
 -- A player with a squad of `level`, somewhere past wave 15.
 local function fighter(startAt: number?, level: number?): (any, any, any, any)
