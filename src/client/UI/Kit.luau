@@ -120,15 +120,15 @@ end
 
 local ITEM_FRAME = 64
 
-local function showFrame(target: any, sheet: string, frame: number, column: number, row: number)
+local function showPart(target: any, sheet: string, offset: Vector2, size: Vector2)
 	target.BackgroundTransparency = 1
 	target.Image = sheet
-	target.ImageRectOffset = Vector2.new(column * frame, row * frame)
-	target.ImageRectSize = Vector2.new(frame, frame)
+	target.ImageRectOffset = offset
+	target.ImageRectSize = size
 	target.ImageColor3 = C.white
 	target.ScaleType = Enum.ScaleType.Stretch
 	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
-	target.ResampleMode = if target.Size.X.Offset >= frame then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+	target.ResampleMode = if target.Size.X.Offset >= size.X then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 end
 
 -- Points an image at one item picture, or at an atlas icon while the sheet isn't uploaded.
@@ -138,7 +138,7 @@ local function setItem(self: Kit, target: any, sheet: string, rarity: string, ro
 		self:setSprite(target, fallback)
 		return
 	end
-	showFrame(target, sheet, ITEM_FRAME, column - 1, row - 1)
+	showPart(target, sheet, Vector2.new(column - 1, row - 1) * ITEM_FRAME, Vector2.new(ITEM_FRAME, ITEM_FRAME))
 end
 
 -- stage: 1 whole, 2 cracked, 3 hatching.
@@ -163,7 +163,8 @@ function Kit.setPet(self: Kit, target: any, id: string, golden: boolean?)
 	local pet = Pets.get(id)
 	local sheet = if golden and Pets.SHEET_GOLDEN ~= "" then Pets.SHEET_GOLDEN else Pets.SHEET
 	if pet and sheet ~= "" then
-		showFrame(target, sheet, Pets.FRAME_SIZE, (pet.cell - 1) % Pets.SHEET_COLUMNS, (pet.cell - 1) // Pets.SHEET_COLUMNS)
+		local offset, size = Pets.frame(pet)
+		showPart(target, sheet, offset, size)
 		return
 	end
 	for word, icon in PET_ICONS do
@@ -180,7 +181,7 @@ function Kit.setBoss(self: Kit, target: any, id: string)
 	local boss = Bosses.List[id]
 	local sheet = if boss and EnemySheets then EnemySheets[boss.sprite] else nil
 	if sheet then
-		showFrame(target, sheet.image, sheet.size, sheet.offset.X // sheet.size, sheet.offset.Y // sheet.size)
+		showPart(target, sheet.image, sheet.offset, Vector2.new(sheet.size, sheet.size))
 	else
 		self:setSprite(target, if boss then string.lower(boss.element) else "swords")
 	end
