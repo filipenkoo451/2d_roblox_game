@@ -9,10 +9,9 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
 | BUG-006 | S2 | Logic | World 1 is far too fast, then hits a wall | `tests/sim/progression` |
-| BUG-025 | S3 | GUI | The skill banner covers the title and close button of an open window, and the Bosses button | no, seen in Studio |
+| BUG-032 | S3 | GUI | The Boss Rush results list only the first few rewards, so the best drop can be missing, and Gold is not shortened | no, seen in Studio |
 | BUG-017 | S3 | Logic | Ember is about 1.6x the size of the other dragons on a phone | no, seen in Studio |
 | BUG-008 | S3 | Logic | Pausing or changing speed mid-wave puts the picture out of step with the fight | no, found by reading |
-| BUG-009 | S3 | GUI | Big numbers read badly: 999,999 shows as "1000.0K", a billion as "1000.0M" | no, found by reading |
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
 
 ### BUG-006: world 1 is over in minutes, then a wall
@@ -53,6 +52,7 @@ No holes found. The server decides every hit, kill and reward, and the client ca
 - **2026-12-21, Studio, the logic chat's working copy (PR 14 on top of main):** waves 1 to 14 at 1x and 2x. Speed, Auto, Pause, an ultimate tap and a menu button all worked. 60 fps on Filip's PC, no growth in UI objects over 10 seconds, and no errors in the output. Saving itself can't be tested in Studio until the place is published.
 - **2026-12-22, Studio, PRs 30, 35 and 37 with the real enemy pictures:** starter pick, an egg hatched into a new dragon that joined the squad, gear equipped, the Gear, Worlds and Summon windows, normal waves, a boss and a lost boss fight. No errors in the output.
 - **2026-12-22, Studio, PRs 37, 44, 46 and 47 together:** hits, ultimates and gear attacks with their effects (soft circles until the pictures are uploaded), the wave 2 egg, pet eggs, travel, a Boss Rush that ended at the second boss, and every window. 60 fps throughout, slowest frame 0.02 s. The only errors were BUG-029 and BUG-030, fixed since; the rush results screen has not been seen again after that fix.
+- **2026-12-22, Studio, PRs 49 and 55:** the login gift opened by itself, the gift, three quests and the bonus paid once each, new icons are in place, and the Boss Rush results show rewards. No errors.
 
 ## Fixed
 
@@ -62,3 +62,4 @@ Each has a regular test now.
 - **PR 30 (2026-12-22):** BUG-018 leaving at the moment of an autosave locked the save. BUG-019 playing on after losing the save. BUG-020 empty dragon cards right after joining.
 - **PRs 20 and 32 (2026-12-22):** BUG-007 buttons and text too small on a phone, checked in a 667 x 375 box.
 - **PRs 44, 46, 47 and 50 (2026-12-22):** BUG-021 Sproutwing stuck before the first egg. BUG-022 gear upgrades cheaper in an easy world. BUG-023 every world looked like world 1. BUG-024 health bars too high. BUG-026 repeating wave 1 after travelling away from a lost fight. BUG-027 secret bosses weak when called from an easy wave. BUG-028 travelling restarted a Boss Rush fight. BUG-029 the HUD stopped when Boss Rush data arrived. BUG-030 no rewards on the Boss Rush results.
+- **PRs 49 and 55 (2026-12-22):** BUG-009 big numbers. BUG-025 skill banner over open windows. BUG-031 a login egg lost when the egg bag is full.

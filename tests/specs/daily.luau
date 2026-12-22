@@ -4,7 +4,7 @@
 local FakeRoblox = require("../lib/FakeRoblox")
 local Player = require("../lib/Player")
 local Suite = require("../lib/Suite")
-local test, knownBug, equal, noErrors = Suite.test, Suite.knownBug, Suite.equal, Suite.noErrors
+local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
 local ask = Player.ask
 
 local DAY = 86400
@@ -74,7 +74,7 @@ return function()
 		noErrors(world)
 	end)
 
-	knownBug("BUG-031", "a login egg isn't lost when the egg bag is full", function()
+	test("a login egg isn't lost when the egg bag is full", function()
 		local world, m = Player.server()
 		local player = Player.join(world, "Hoarder")
 		local data = m.Data.getData(player)
