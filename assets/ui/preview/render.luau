@@ -24,6 +24,11 @@ local overrides = {
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
+	Icons = function(icons)
+		if fs.isFile("assets/sprites/icons/icons.png") then
+			icons.SHEET = "icons"
+		end
+	end,
 	Arenas = function(arenas)
 		arenas.WorldBoss.far, arenas.WorldBoss.near = "arena_worldboss_far", "arena_worldboss_near"
 		arenas.Backdrops = { Altar = "backdrop_altar", RareHatch = "backdrop_rarehatch" }
@@ -712,6 +717,7 @@ do
 	local device = DEVICES[1]
 	local world = FakeUi.new(".", device.size, device.bar, {
 		UiTheme = overrides.UiTheme,
+		Icons = overrides.Icons,
 		Arenas = overrides.Arenas,
 		SpriteSheets = overrides.SpriteSheets,
 		Products = function(products)

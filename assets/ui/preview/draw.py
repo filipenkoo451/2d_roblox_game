@@ -14,7 +14,7 @@ OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ATLAS = Image.open(os.path.join(HERE, "..", "ui_atlas.png")).convert("RGBA")
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -81,7 +81,7 @@ def sprite(node, w, h, s):
             cw, ch = round(w * part), round(h * part)
             left, top = (im.width - cw) // 2, (im.height - ch) // 2
             im = im.crop((left, top, left + cw, top + ch))
-        im = im.resize((w, h), Image.NEAREST)
+        im = im.resize((w, h), Image.BILINEAR if node.get("ResampleMode") == "Default" else Image.NEAREST)
     return tint(im, node.get("ImageColor3"), node.get("ImageTransparency", 0))
 
 
