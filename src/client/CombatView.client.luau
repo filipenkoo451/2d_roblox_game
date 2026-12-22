@@ -13,6 +13,18 @@ local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
+local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
+
+-- Hits come many times a second: keep at most one hit sound per HIT_SOUND_GAP.
+local HIT_SOUND_GAP = 0.08
+local lastHitSound = 0
+local function hitSound(crit: boolean?)
+	local now = os.clock()
+	if crit or now - lastHitSound >= HIT_SOUND_GAP then
+		lastHitSound = now
+		SoundPlayer.play(if crit then "Crit" else "Hit")
+	end
+end
 local UI = script.Parent:WaitForChild("UI")
 local UiKit = require(UI:WaitForChild("UiKit"))
 local Hud = require(UI:WaitForChild("Hud")) :: any
@@ -419,6 +431,10 @@ local effects = EffectPlayer.new({
 local handlers: { [string]: (any) -> () } = {}
 
 function handlers.WaveStart(data)
+	SoundPlayer.fight(data.world, data.bossTier, data.mode == "rush")
+	if data.boss then
+		SoundPlayer.play(if data.bossTier == "World" or data.bossTier == "Secret" then "WorldBossArrives" else "BossArrives")
+	end
 	clearEnemies()
 	marching = false
 	Background.setMarching(false)
@@ -510,6 +526,7 @@ function handlers.Hit(data)
 			view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
 			local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
 			popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
+			hitSound(data.crit)
 			wobble(view.frame, 12)
 			tint(view.frame, Color3.fromRGB(255, 150, 150))
 		end
@@ -520,6 +537,9 @@ end
 local function playSkill(data, fromGear: boolean)
 	local member = squad[data.dragon]
 	local def = member and Dragons.List[member.id]
+	if def then
+		SoundPlayer.ultimate(def.element)
+	end
 	local color = if member then member.color else WHITE
 	if not fromGear then
 		updateCard(data.dragon, nil, nil, 0)
@@ -598,6 +618,14 @@ function handlers.EnemyDied(data)
 	enemyViews[data.id] = nil
 	local function die()
 		popText("+" .. shortNumber(data.gold), GOLD, enemyTop(view) - UDim2.fromScale(0, 0.04))
+		SoundPlayer.play("Coin")
+		for _, drop in data.drops or {} do
+			if drop.kind == "egg" then
+				SoundPlayer.play("EggDrop")
+			elseif drop.kind == "gear" then
+				SoundPlayer.play("GearDrop")
+			end
+		end
 		for _, drop in data.drops or {} do
 			if drop.kind == "egg" then
 				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
@@ -623,6 +651,7 @@ function handlers.EnemyDied(data)
 end
 
 local function dragonHurt(hit, attackerId: number?)
+	SoundPlayer.play("DragonHurt")
 	updateCard(hit.dragon, hit.hp, hit.maxHp, hit.energy)
 	local member = squad[hit.dragon]
 	local blocked = hit.blocked or 0
@@ -691,6 +720,7 @@ function handlers.DragonHit(data)
 end
 
 function handlers.BossSkill(data)
+	SoundPlayer.play("BossSkill")
 	local view = enemyViews[data.id]
 	showSkillBanner({ name = string.upper(data.name), by = "BOSS", target = data.target, color = RED })
 	local targets = {}
@@ -711,6 +741,7 @@ function handlers.BossSkill(data)
 end
 
 function handlers.WaveCleared(data)
+	SoundPlayer.play(if data.worldCleared then "WorldCleared" else "WaveCleared")
 	if data.worldCleared then
 		Hud.showWaveText("WORLD CLEARED! On to world " .. tostring(data.world), GOLD)
 	else
@@ -721,6 +752,7 @@ function handlers.WaveCleared(data)
 end
 
 function handlers.TeamDown(data)
+	SoundPlayer.play("TeamDown")
 	Hud.showWaveText("Squad fainted! Back to wave " .. tostring(data.wave), RED)
 end
 
@@ -731,6 +763,7 @@ end
 
 function handlers.LevelUp(data)
 	rebuildSquad(data.team) -- a new stage makes the dragons bigger
+	SoundPlayer.play("LevelUp")
 	for i, d in data.team do
 		updateCard(i, d.hp, d.maxHp, d.energy)
 	end
