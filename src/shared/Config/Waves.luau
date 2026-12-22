@@ -27,7 +27,12 @@ Waves.SECRET_CHANCE = 0.5 -- percent, rolled after each cleared wave
 
 Waves.RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } :: { Rarity }
 
--- Percent chance per mob kill (design doc 8.3).
+-- Percent chance per mob kill, worlds 1 to 8. Lower in later worlds, where drops are
+-- rarer kinds; from the pacing simulation in docs/design/monetization/progression.md.
+Waves.EggChances = { 1.5, 1.5, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5 }
+Waves.GearChances = { 3, 2, 0.8, 0.3, 0.3, 0.3, 0.3, 0.3 }
+
+-- Old flat chances. Kept until the server rolls with the functions below.
 Waves.EGG_CHANCE = 1.5
 Waves.GEAR_CHANCE = 3
 
@@ -57,6 +62,16 @@ Waves.BossDrops = {
 		mythicGearChance = 5,
 	},
 } :: { [Bosses.Tier]: BossDrop }
+
+-- Percent chance that a mob in this world drops an egg or a gear piece, before the
+-- player's own bonuses. The server and the Codex must both use these.
+function Waves.eggChance(world: number): number
+	return Waves.EggChances[math.clamp(world, 1, #Waves.EggChances)]
+end
+
+function Waves.gearChance(world: number): number
+	return Waves.GearChances[math.clamp(world, 1, #Waves.GearChances)]
+end
 
 -- A world's odds with everything below `min` removed and the rest scaled back to 100%.
 function Waves.oddsFor(world: number, min: Rarity?): Odds
