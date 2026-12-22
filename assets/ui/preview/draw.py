@@ -29,7 +29,7 @@ def load(ref):
     elif ref.startswith("enemy:"):
         name = ref.split(":")[1]
         images[ref] = Image.open(os.path.join(ASSETS, "sprites", "bosses" if name.startswith("boss") else "mobs", name + ".png")).convert("RGBA")
-    elif ref.startswith(("world", "backdrop")):
+    elif ref.startswith(("world", "backdrop", "arena")):
         images[ref] = Image.open(os.path.join(ASSETS, "backgrounds", ref + ".png")).convert("RGBA")
     else:
         images[ref] = Image.open(os.path.join(HERE, "..", "..", "sprites", "dragons", "dragon_%s.png" % ref.split(":")[1])).convert("RGBA")
