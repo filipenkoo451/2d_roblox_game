@@ -40,6 +40,8 @@
 23. **World boss rewards per day (logic).** `worldBoss.rewardsLeft` (full rewards left today) and `worldBoss.rewardsPerDay` (2). The screen shows "2 FULL REWARDS A DAY: 1 LEFT", and at 0 that a fight pays 1 Uncommon gear piece and the damage still counts. Without the fields the line is hidden.
 24. **Codex (PR 93) and leaderboards (PR 95)** use the fields and actions of your handoff as they are. The leaderboard screen asks again every 60 seconds while it is open, and shows a friendly text when nothing comes within 6 seconds or `enabled` is false.
 25. **Weekly quests (PR 96)** read `daily.weekly` as you send it. Please also patch `eggsFull` (boolean, `not Roster.hasEggRoom(player)`): a finished quest or bonus with an egg then says "EGG BAG FULL! HATCH ONE TO CLAIM THIS." and its button opens the Eggs screen. Without it, the tap still shows your `EggsFull` toast.
+26. **Squad swap:** with a full squad, "Join squad" asks "Replace which dragon?" and calls `Hud.actions.swapTeam(outUid, inUid)`. The new dragon takes the old one's place, and the squad changes from the next wave as with `toggleTeam`.
+27. **Boss health:** the wave plate shows a big health bar while a boss (an enemy with a `tier`) is fighting. The HUD reads it from `CombatEvent` by itself: `WaveStart.enemies` and every hit with `id`, `hp` and `maxHp`. So `CombatView` can leave out the small bar for bosses, which hides behind the control buttons on a phone.
 
 ## To Testing
 

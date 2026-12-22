@@ -289,6 +289,15 @@ for _, device in DEVICES do
 	app.open("Dragons", "d1")
 	store:patch({ dragons = dragons, player = player, levelAll = { levels = 0, gold = 0 } })
 	save(world, device, "dragons_capped")
+	for _, dragon in store.state.dragons do
+		if not table.find(store.state.team, dragon.uid) then
+			app.open("Dragons", dragon.uid)
+			break
+		end
+	end
+	tap(world, "JOIN SQUAD")
+	save(world, device, "dragons_swap")
+	app.close()
 	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
 	app.close()
 	app.open("Pets")
@@ -518,6 +527,10 @@ do
 	local function push(name, kind, data)
 		world.spawn(pushes[name], kind, data)
 	end
+	push("CombatEvent", "WaveStart", { wave = 34, world = 1, team = { { uid = "d1" }, { uid = "d2" }, { uid = "d3" }, { uid = "d4" } }, enemies = { { id = 1, name = "Grumblemill", tier = "World", element = "Nature" } } })
+	push("CombatEvent", "Hit", { id = 1, dragon = 1, hp = 90, maxHp = 100 })
+	push("CombatEvent", "Ultimate", { dragon = 1, hits = { { id = 1, hp = 62, maxHp = 100 } } })
+	world.advance(5)
 	push("CombatEvent", "BossWarn", { id = 1, name = "Quake", target = "Front", seconds = 2 })
 	push("CombatEvent", "Effect", { dragon = 1, kind = "Stun", seconds = 2 }) -- one second at 2x
 	world.advance(0.3)
