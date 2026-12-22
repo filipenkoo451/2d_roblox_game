@@ -213,7 +213,7 @@ local function build(ctx: Context.Context, content: Frame)
 			slot.icon.Visible = open
 			slot.lock.Visible, slot.word.Visible, slot.number.Visible = not open, not open, not open
 		end
-		local total = Pets.teamBuffs(equipped)
+		local total = Pets.teamBuffs(equipped) :: any
 		local line = 0
 		for _, text in bonus do
 			text.Text = ""

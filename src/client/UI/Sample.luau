@@ -181,19 +181,19 @@ function Sample.state(now: number): Types.State
 				{ gems = 50 },
 				{ goldMinutes = 20 },
 				{ gems = 60, egg = "Epic" },
-			} },
+			} :: { Types.Payout } },
 			quests = {
-				{ id = "Kills", text = "DEFEAT 180 ENEMIES", goal = 180, progress = 96, done = false, claimed = false, reward = { gems = 30, goldMinutes = 5 } },
-				{ id = "Hatch", text = "HATCH 2 EGGS", goal = 2, progress = 2, done = true, claimed = true, reward = { gems = 40 } },
+				{ id = "Kills", text = "DEFEAT 180 ENEMIES", goal = 180, progress = 96, done = false, claimed = false, reward = { gems = 30, goldMinutes = 5 } :: Types.Payout },
+				{ id = "Hatch", text = "HATCH 2 EGGS", goal = 2, progress = 2, done = true, claimed = true, reward = { gems = 40 } :: Types.Payout },
 				{ id = "Bosses", text = "BEAT 3 BOSSES", goal = 3, progress = 3, done = true, claimed = false, reward = { gems = 40, goldMinutes = 10 } },
 			},
 			allDone = { reward = { gems = 30, secretKeys = 1 }, claimed = false },
 			weekly = {
 				resetsAt = now + 86400 * 3 + 3600 * 5 + 720,
 				quests = {
-					{ id = "WeekKills", text = "DEFEAT 7500 ENEMIES THIS WEEK", goal = 7500, progress = 3120, done = false, claimed = false, reward = { gems = 80, goldMinutes = 30 } },
-					{ id = "WeekHatch", text = "HATCH 15 EGGS THIS WEEK", goal = 15, progress = 15, done = true, claimed = false, reward = { gems = 100, egg = "Rare" } },
-					{ id = "WeekUltimates", text = "USE 900 ULTIMATES THIS WEEK", goal = 900, progress = 900, done = true, claimed = true, reward = { gems = 80 } },
+					{ id = "WeekKills", text = "DEFEAT 7500 ENEMIES THIS WEEK", goal = 7500, progress = 3120, done = false, claimed = false, reward = { gems = 80, goldMinutes = 30 } :: Types.Payout },
+					{ id = "WeekHatch", text = "HATCH 15 EGGS THIS WEEK", goal = 15, progress = 15, done = true, claimed = false, reward = { gems = 100, egg = "Rare" } :: Types.Payout },
+					{ id = "WeekUltimates", text = "USE 900 ULTIMATES THIS WEEK", goal = 900, progress = 900, done = true, claimed = true, reward = { gems = 80 } :: Types.Payout },
 				},
 				allDone = { reward = { gems = 150, egg = "Epic", secretKeys = 1 }, claimed = false },
 			},
@@ -430,12 +430,12 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			store:patch({ rush = rush })
 		end,
 		useSecretKey = function()
-			local secret = table.clone(state.secret :: any)
+			local secret: any = table.clone(state.secret :: any)
 			secret.keys -= 1
 			store:patch({ secret = secret })
 		end,
 		hatchFragments = function(id)
-			local secret = table.clone(state.secret :: any)
+			local secret: any = table.clone(state.secret :: any)
 			secret.fragments = table.clone(secret.fragments)
 			secret.fragments[id] -= secret.needed
 			store:patch({ secret = secret })

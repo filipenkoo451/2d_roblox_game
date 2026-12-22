@@ -70,7 +70,7 @@ end
 
 local function dragonOdds(list: { any }, tenthList: { any }?): { Types.DragonOdds }
 	local tenth: { [string]: number } = {}
-	for _, entry in tenthList or {} do
+	for _, entry in (tenthList or {}) :: { any } do
 		tenth[entry.dragonId] = entry.percent / 100
 	end
 	local result: { Types.DragonOdds } = {}

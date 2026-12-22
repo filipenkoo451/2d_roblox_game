@@ -163,7 +163,7 @@ local function build(ctx: Context.Context, content: Frame)
 			elseif dragon.rarity == "Secret" then
 				note.Text = "HATCHES FROM THE SHARDS OF THIS WORLD'S SECRET BOSS."
 			else
-				enemy, boss = eggChance(world, entry.key), eggChance(world, entry.key, Waves.BossDrops.World.eggMin)
+				enemy, boss = eggChance(world, entry.key), eggChance(world, entry.key, (Waves.BossDrops :: any).World.eggMin)
 				note.Text = `{Waves.eggChance(world)}% OF ENEMIES HERE DROP AN EGG. BIG BOSSES ALWAYS DO.`
 			end
 		else

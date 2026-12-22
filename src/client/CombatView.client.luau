@@ -33,7 +33,7 @@ local Hud = require(UI:WaitForChild("Hud")) :: any
 local remote = ReplicatedStorage:WaitForChild("CombatEvent") :: RemoteEvent
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
 
-local make, corner, label, shortNumber = UiKit.make, UiKit.corner, UiKit.label, UiKit.shortNumber
+local make, label, shortNumber = UiKit.make, UiKit.label, UiKit.shortNumber
 local WHITE, GOLD, RED, GREEN, ENERGY = UiKit.WHITE, UiKit.GOLD, UiKit.RED, UiKit.GREEN, UiKit.ENERGY
 local SHIELD_BLUE = Color3.fromRGB(140, 200, 255)
 local STRONG = Color3.fromRGB(255, 150, 60)
@@ -83,7 +83,7 @@ local gui = make("ScreenGui", {
 }, player:WaitForChild("PlayerGui"))
 
 local world = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1 }, gui)
-Background.create(world, GROUND_Y)
+Background.create(world)
 -- Each world has its own backdrop (BUG-023): set it now and whenever the world changes.
 local function showWorld()
 	pcall(Background.setWorld, (player:GetAttribute("World") or 1) :: number)
@@ -279,7 +279,8 @@ layoutSquad = function()
 			TweenInfo.new(0.8 + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ Position = UDim2.fromScale(member.x, member.y - 0.012) }
 		)
-		member.bob:Play()
+		local bob = member.bob :: Tween
+		bob:Play()
 	end
 end
 local function rebuildSquad(team)
@@ -345,12 +346,6 @@ local function showSkillBanner(info: { name: string, by: string, target: string,
 end
 
 -- Effects --------------------------------------------------------------------
-
-local function screenFlash(color: Color3)
-	flash.BackgroundColor3 = color
-	flash.BackgroundTransparency = 0.35
-	TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-end
 
 local shakeToken = 0
 local function shake(strength: number, duration: number)
@@ -475,7 +470,7 @@ local function clearEnemies()
 	table.clear(enemyViews)
 end
 
-local function spawnEnemy(info)
+local function spawnEnemy(info: any)
 	local isBoss = info.tier ~= nil
 	local size = if isBoss then TIER_SIZE[info.tier] or 0.2 else (ROLE_LOOK[info.role] or ROLE_LOOK.Grunt).size
 	local y = GROUND_Y + 0.03 - (if info.flying then FLY_LIFT else 0)
@@ -633,7 +628,7 @@ end
 local function releaseFor(ids: { number })
 	for _, id in ids do
 		local left = (awaitingImpact[id] or 1) - 1
-		awaitingImpact[id] = if left > 0 then left else nil
+		awaitingImpact[id] = if left > 0 then left else nil :: any
 		if not awaitingImpact[id] and heldDeaths[id] then
 			local run = heldDeaths[id]
 			heldDeaths[id] = nil
@@ -787,7 +782,7 @@ function handlers.EnemyDied(data)
 	end
 end
 
-local function dragonHurt(hit, attackerId: number?)
+local function dragonHurt(hit: any, attackerId: number?)
 	SoundPlayer.play("DragonHurt")
 	updateCard(hit.dragon, hit.hp, hit.maxHp, hit.energy)
 	local member = squad[hit.dragon]

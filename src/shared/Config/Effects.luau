@@ -167,8 +167,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.25,
 		shake = { 16, 0.6 },
 		layers = {
-			{ image = "FireHero", anchor = "Ground", at = 0, life = 0.5, height = 0.71, x = 0.1, y = -0.8, toX = 0.72, toY = -0.2, grow = { 0.6, 1.4 }, ease = "In" },
-			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" },
+			{ image = "FireHero", anchor = "Ground", at = 0, life = 0.5, height = 0.71, x = 0.1, y = -0.8, toX = 0.72, toY = -0.2, grow = { 0.6, 1.4 }, ease = "In" } :: Layer,
+			{ image = "FireRise", anchor = "Ground", at = 0.5, life = 0.55, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.06, grow = { 0.4, 1 }, fadeOut = 0.25, ease = "Out" } :: Layer,
 			shockwave("Fire", 0.5),
 			burstOnTargets("Fire", 0.5, 0.24),
 		},
@@ -182,8 +182,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.25,
 		shake = { 12, 0.5 },
 		layers = {
-			{ image = "FrostHero", anchor = "Ground", at = 0, life = 0.65, height = 0.71, x = 0.7, y = -0.42, grow = { 0.2, 1.2 }, spin = { -90, 15 }, fadeIn = 0.1, fadeOut = 0.08, ease = "Out" },
-			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			{ image = "FrostHero", anchor = "Ground", at = 0, life = 0.65, height = 0.71, x = 0.7, y = -0.42, grow = { 0.2, 1.2 }, spin = { -90, 15 }, fadeIn = 0.1, fadeOut = 0.08, ease = "Out" } :: Layer,
+			{ image = "FrostRise", anchor = "Ground", at = 0.6, life = 0.7, height = 0.71, x = 0.53, y = 0.08, foot = true, count = 6, stepX = 0.084, stepT = 0.04, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" } :: Layer,
 			shockwave("Frost", 0.65),
 			burstOnTargets("Frost", 0.65, 0.24),
 		},
@@ -197,8 +197,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.2,
 		shake = { 12, 0.6 },
 		layers = {
-			{ image = "NatureHero", anchor = "Ground", at = 0, life = 1.4, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1 }, spin = { -45, 10 }, fadeOut = 0.35, behind = true, ease = "Out" },
-			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" },
+			{ image = "NatureHero", anchor = "Ground", at = 0, life = 1.4, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1 }, spin = { -45, 10 }, fadeOut = 0.35, behind = true, ease = "Out" } :: Layer,
+			{ image = "NatureRise", anchor = "Ground", at = 0.35, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.3, ease = "Out" } :: Layer,
 			shockwave("Nature", 0.55),
 			burstOnTargets("Nature", 0.55, 0.24),
 		},
@@ -212,8 +212,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.25,
 		shake = { 14, 0.6 },
 		layers = {
-			{ image = "StormHero", anchor = "Ground", at = 0, life = 1.2, height = 0.95, x = 0, y = -0.4, toX = 0.9, fadeIn = 0.1, fadeOut = 0.3, behind = true },
-			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.95, x = 0.53, y = 0.06, foot = true, count = 7, stepX = 0.07, stepT = 0.08, fadeOut = 0.12 },
+			{ image = "StormHero", anchor = "Ground", at = 0, life = 1.2, height = 0.95, x = 0, y = -0.4, toX = 0.9, fadeIn = 0.1, fadeOut = 0.3, behind = true } :: Layer,
+			{ image = "StormRise", anchor = "Ground", at = 0.35, life = 0.22, height = 0.95, x = 0.53, y = 0.06, foot = true, count = 7, stepX = 0.07, stepT = 0.08, fadeOut = 0.12 } :: Layer,
 			shockwave("Storm", 0.4),
 			burstOnTargets("Storm", 0.4, 0.24),
 		},
@@ -226,8 +226,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.25,
 		shake = { 10, 0.5 },
 		layers = {
-			{ image = "LightHero", anchor = "Ground", at = 0, life = 1.4, height = 0.71, x = 0.7, y = -0.42, grow = { 0.3, 1 }, spin = { -120, 30 }, fadeIn = 0.15, fadeOut = 0.3, behind = true, ease = "Out" },
-			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.95, x = 0.53, y = 0.08, foot = true, count = 5, stepX = 0.105, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 },
+			{ image = "LightHero", anchor = "Ground", at = 0, life = 1.4, height = 0.71, x = 0.7, y = -0.42, grow = { 0.3, 1 }, spin = { -120, 30 }, fadeIn = 0.15, fadeOut = 0.3, behind = true, ease = "Out" } :: Layer,
+			{ image = "LightRise", anchor = "Ground", at = 0.55, life = 0.6, height = 0.95, x = 0.53, y = 0.08, foot = true, count = 5, stepX = 0.105, stepT = 0.05, fadeIn = 0.05, fadeOut = 0.3 } :: Layer,
 			shockwave("Light", 0.6),
 			burstOnTargets("Light", 0.6, 0.24),
 		},
@@ -241,8 +241,8 @@ local full: { [Element]: Recipe } = {
 		flash = 0.25,
 		shake = { 18, 0.6 },
 		layers = {
-			{ image = "ShadowHero", anchor = "Ground", at = 0, life = 0.9, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1.2 }, spin = { 0, -300 }, fadeOut = 0.06, behind = true, ease = "Out" },
-			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" },
+			{ image = "ShadowHero", anchor = "Ground", at = 0, life = 0.9, height = 0.95, x = 0.7, y = -0.3, grow = { 0.1, 1.2 }, spin = { 0, -300 }, fadeOut = 0.06, behind = true, ease = "Out" } :: Layer,
+			{ image = "ShadowRise", anchor = "Ground", at = 0.3, life = 0.8, height = 0.71, x = 0.53, y = 0.09, foot = true, count = 6, stepX = 0.084, stepT = 0.05, grow = { 0.3, 1 }, fadeOut = 0.25, ease = "Out" } :: Layer,
 			shockwave("Shadow", 0.9),
 			burstOnTargets("Shadow", 0.9, 0.24),
 		},
@@ -251,7 +251,7 @@ local full: { [Element]: Recipe } = {
 
 Effects.Ultimates = {} :: { [Element]: { full: Recipe, short: Recipe } }
 for element, recipe in full do
-	Effects.Ultimates[element] = { full = recipe, short = short(element) }
+	Effects.Ultimates[element :: any] = { full = recipe, short = short(element :: any) }
 end
 
 -- Support ultimates: same for every element, tinted with its colour.
@@ -261,7 +261,7 @@ Effects.Support = {
 		impactAt = 0.3,
 		flash = 0.15,
 		layers = {
-			{ image = "HealBloom", anchor = "Squad", at = 0, life = 0.8, height = 0.36, y = -0.07, stepT = 0.08, fadeOut = 0.2 },
+			{ image = "HealBloom", anchor = "Squad", at = 0, life = 0.8, height = 0.36, y = -0.07, stepT = 0.08, fadeOut = 0.2 } :: Layer,
 		},
 	},
 	Shield = {
@@ -270,7 +270,7 @@ Effects.Support = {
 		flash = 0.15,
 		layers = {
 			-- One giant ring of scales that opens behind the whole squad.
-			{ image = "ShieldDome", anchor = "Ground", at = 0, life = 0.95, height = 0.71, x = 0.295, y = -0.08, grow = { 0.3, 1 }, spin = { -30, 0 }, fadeIn = 0.1, fadeOut = 0.35, behind = true, ease = "Out" },
+			{ image = "ShieldDome", anchor = "Ground", at = 0, life = 0.95, height = 0.71, x = 0.295, y = -0.08, grow = { 0.3, 1 }, spin = { -30, 0 }, fadeIn = 0.1, fadeOut = 0.35, behind = true, ease = "Out" } :: Layer,
 		},
 	},
 } :: { [string]: Recipe }
@@ -300,7 +300,7 @@ for element, base in full do
 		later.at += Effects.BossWarning
 		table.insert(layers, later)
 	end
-	bossRecipes[element] = {
+	bossRecipes[element :: any] = {
 		length = base.length + Effects.BossWarning,
 		impactAt = base.impactAt + Effects.BossWarning,
 		dim = math.min(0.85, (base.dim or 0) + 0.15),

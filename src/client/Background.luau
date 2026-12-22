@@ -290,7 +290,7 @@ function Background.create(parent: GuiObject)
 	preload(Worlds.get(1))
 	preload(Worlds.get(2))
 
-	RunService.RenderStepped:Connect(function(dt)
+	RunService.RenderStepped:Connect(function(dt: number)
 		local screen = root.AbsoluteSize
 		if screen.X < 1 or screen.Y < 1 then
 			return

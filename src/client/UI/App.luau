@@ -394,7 +394,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		for i, list in effects do
 			local over = false
 			for kind, left in list do
-				list[kind] = if left > seconds then left - seconds else nil
+				list[kind] = if left > seconds then left - seconds else nil :: any
 				over = over or left <= seconds
 			end
 			if over then

@@ -64,7 +64,7 @@ local SIZES: { [string]: number } = { LanternMoth = 96 }
 
 local BUFF_TEXT = { Power = "POWER", AttackSpeed = "SPEED", Gold = "GOLD", EggFind = "EGG FIND" }
 
-Pets.List = {
+Pets.List = ({
 	{ id = "CloudPuff", name = "Cloud Puff", rarity = "Common", buff = "AttackSpeed", blurb = "Lighter than air, and twice as sleepy." },
 	{ id = "CinderKitten", name = "Cinder Kitten", rarity = "Common", buff = "Power", blurb = "Naps in fireplaces. Purrs in sparks." },
 	{ id = "BarnOwlet", name = "Barn Owlet", rarity = "Common", buff = "EggFind", blurb = "Knows a good nest when it sees one." },
@@ -81,7 +81,7 @@ Pets.List = {
 	{ id = "PyrePhoenix", name = "Pyre Phoenix", rarity = "Mythic", buff = "Power", blurb = "Has died nine times. Did not enjoy one of them." },
 	{ id = "MoonFairyQueen", name = "Moon Fairy Queen", rarity = "Mythic", buff = "EggFind", blurb = "Sings, and lost eggs roll towards her." },
 	{ id = "CosmicWyvern", name = "Cosmic Wyvern", rarity = "Secret", buff = "Power", blurb = "The night sky was missing a piece. Here it is." },
-} :: { Pet }
+} :: { any }) :: { Pet } -- `cell` and `size` are filled in below
 
 local byId: { [string]: Pet } = {}
 local byRarity: { [string]: { Pet } } = {}
