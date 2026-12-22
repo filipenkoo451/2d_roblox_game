@@ -409,13 +409,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Gloomlet = {
-		image = "rbxassetid://117334645052150",
-		flash = "rbxassetid://125356462843606",
+		image = "rbxassetid://100402344520745",
+		flash = "rbxassetid://74211234158847",
 		size = 128,
 	},
 	Shellbit = {
-		image = "rbxassetid://135895571568218",
-		flash = "rbxassetid://91049190106456",
+		image = "rbxassetid://107446116670569",
+		flash = "rbxassetid://86429805184130",
 		size = 128,
 	},
 	Wispling = {
@@ -425,8 +425,8 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Riftpup = {
-		image = "rbxassetid://137874589253748",
-		flash = "rbxassetid://112294956864042",
+		image = "rbxassetid://81836220870939",
+		flash = "rbxassetid://86230299444835",
 		size = 128,
 	},
 	Starveil = {
