@@ -20,6 +20,7 @@ local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
 local DataService = require(script.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
 local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
+local DailyService = require(script.Parent:WaitForChild("Daily"):WaitForChild("DailyService"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
@@ -301,6 +302,10 @@ local function checkKill(player: Player, state, enemy)
 	end
 	enemy.dead = true
 	local data = state.data
+	DailyService.progress(player, "kill", 1)
+	if enemy.info.tier then
+		DailyService.progress(player, "boss", 1)
+	end
 	local curve = state.curve or curveWave(data)
 	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold)
 	data.gold += gold
@@ -368,6 +373,7 @@ local function useUltimate(player: Player, state, index: number): boolean
 		end
 	end
 
+	DailyService.progress(player, "ultimate", 1)
 	remote:FireClient(player, "Ultimate", {
 		dragon = index,
 		name = ultimate.name,
@@ -665,6 +671,7 @@ local function waveCleared(player: Player, state, now: number)
 		data.counters.tutorialBossDone = true
 	end
 	TutorialService.waveCleared(player, world, cleared, if state.bossId and state.enemies[1] then state.enemies[1].info.tier else nil)
+	DailyService.progress(player, "wave", 1)
 
 	local worldCleared = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world < #Config.Curve.WORLD_HOURS
 		and world >= (data.worldsOpened or 1)

@@ -153,6 +153,16 @@ Requests (`CollectionRequest`):
 - **Events:** `WaveStart` carries `mode = "rush" | "secret"`, `rushStage` and `rushTotal`. Other events: `SecretBossAppears { bossId, name }`, `SecretBossBeaten`, `SecretBossEscaped`, `RushEnd { beaten, total, best, rewards = { gold, drops } }`. `EnemyDied.drops` can hold `{ kind = "fragments", dragonId, count }`. Push: `Fragments { dragonId, have, need }`.
 - `State` adds `rush = { tickets, nextTicketAt?, lineup, best }` and `secret = { keys, fragments, needed }`.
 - **HUD** (`Controllers/Collection`): patches `rush` (with `stage` during a run, and `nextTicketAt` on the UI clock) and `secret`. It fills `startRush`, `useSecretKey` and `hatchFragments`, and calls `Hud.app().showRush(beaten, total, rewards)` on `RushEnd`.
+## Daily login and daily quests (`src/server/Daily/DailyService.luau`, numbers in `Config/Daily.luau`)
+
+`Config/Daily.luau` is a first version by Logic, aimed at the free-player gem targets in `docs/design/monetization/plan.md`. Days change at 00:00 UTC on the server clock.
+
+- **Login calendar:** 7 days, then it repeats. Day 7 gives an Epic egg and 60 Gems. A missed day never resets it: the next claim is simply the next day. `ClaimLogin` pays once per UTC day.
+- **Daily quests:** 3 a day from `Daily.QuestPool`: defeat enemies, clear waves, use ultimates, hatch eggs, beat bosses. They are rolled per player and day, and the goals grow a little with the best wave. Progress is counted on the server. `ClaimQuest { questId }` pays each finished quest once. `ClaimDailyBonus` pays `Daily.AllDoneReward` (30 Gems and a **Secret Key**) once every quest is claimed.
+- **Safe claims:** each claim is recorded in the save before it pays, in the same server step, so double taps and rejoining can't pay twice. Gems go through `MonetizationService.addEarnedGems` (earned gems), eggs through `Roster.giveEgg`, and gold is minutes of 1x online gold at the best wave.
+- **Save:** `login = { lastDay, claims }` and `daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }`.
+- `State` adds `daily = { resetsAt, login = { canClaim, day, claimedToday, calendar }, quests = { { id, text, goal, progress, done, claimed, reward } }, allDone = { reward, claimed } }`.
+- **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` and `claimDailyBonus`. The GUI chat's field names can replace this shape.
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |

@@ -194,11 +194,14 @@ function CombatConfig.levelCap(worldsOpened: number): number
 	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
 end
 
--- Gold per second a squad earns at a curve wave, roughly: one wave every ~12 s.
+-- Gold per second a squad earns at a curve wave. Measured idle play clears about one wave
+-- every 48 s once the early waves are behind it, so offline (x efficiency) stays well
+-- below playing.
+CombatConfig.OFFLINE_WAVE_SECONDS = 48
 function CombatConfig.offlineGoldPerSecond(wave: number): number
 	local w = math.max(1, wave - 1)
 	local perWave = CombatConfig.enemyGold(w, "Dewblob") * CombatConfig.enemyCount(w) + CombatConfig.waveBonusGold(w)
-	return perWave / 12 * CombatConfig.Offline.efficiency
+	return perWave / CombatConfig.OFFLINE_WAVE_SECONDS * CombatConfig.Offline.efficiency
 end
 
 -- The starters, for tools and tests that walk "the team".
