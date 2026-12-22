@@ -11,15 +11,15 @@ Fixes BUG-006 (world 1 flies by, then wave 50 takes 12 hours) and the same probl
 
 ## The fix
 
-Set how long each world should take, and work out the level cost from that. `WORLD_HOURS` is the one knob for pacing:
+Set how long each world should take, and work out the level cost from that. `WORLD_HOURS` is the main knob for pacing:
 
 | World | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Hours at 1x | 5 | 5 | 15 | 45 | 70 | 70 | 70 | 105 |
+| Hours | 5 | 5 | 11 | 42 | 66 | 66 | 66 | 64 |
 
-An hour at 2x counts as 2 hours. An hour offline counts as 0.25.
+These are the 1x hours spent earning levels. An hour at 2x counts as 2, an hour offline as 0.25. The real time also depends on dragons, gear and pets, so check it with `player-sim`.
 
-| Number | Now | Use |
+| Number | Before | Use |
 |---|---|---|
 | Enemy base HP / base damage | 45 / 6 | **90 / 12** |
 | Enemy HP per wave | x1.12 | x1.12 |
@@ -32,9 +32,60 @@ An hour at 2x counts as 2 hours. An hour offline counts as 0.25.
 | Level cap | 100 (design doc) | **50 per world opened, 400 at the end** |
 | Offline earnings | full rate | **25% of the 1x rate, up to 8 h** |
 
-## Does it hit the timeline?
+## With dragons, gear and pets (December 22)
 
-I put these numbers into a copy of the game and ran the real fight code with `tests/sim/progression`, one idle player at 1x:
+The first version of these numbers was tuned without gear, eggs or pets. With them in the game, a regular player cleared world 8 on **day 18 instead of day 77**. Three things caused it:
+
+1. Good early dragons put a squad 13 to 20 waves ahead of its level, and the level cost didn't know that.
+2. Eggs and gear dropped so often that fusing filled every slot with Mythic and Secret gear.
+3. At 100 kills an egg, pets came at about 137 eggs a day, against the 23 a day they were designed for.
+
+### Numbers to use
+
+| Where | Number | Before | Use |
+|---|---|---|---|
+| `CombatConfig.Curve` | `WORLD_HOURS` | 5, 5, 15, 45, 70, 70, 70, 105 | **5, 5, 11, 42, 66, 66, 66, 64** |
+| `CombatConfig.Curve` | `KILLS_PER_HOUR` | 2300 | **1450** |
+| `CombatConfig.Curve` | `OTHER_POWER_AT_END` | 1 | **50** |
+| `CombatConfig.Curve` | `HEAD_START`, and the new `HEAD_START_LEVELS` | 0 | **13, and 40** (`levelCost` in `progression-curve.luau` uses both) |
+| `DataService` | Offline XP | none, only Gold | **25% of the 1x rate**, like Gold |
+| `Waves` | Egg chance per kill, worlds 1 to 8 | 1.5% everywhere | **1.5, 1.5, 0.8, then 0.5** |
+| `Waves` | Gear chance per kill, worlds 1 to 8 | 3% everywhere | **3, 2, 0.8, then 0.3** |
+| `Pets` | `EGG_COST_KILLS` | 100 | **700** |
+| `Gear` | everything | | **no change** |
+
+Worlds 1 and 2 keep nearly all their drops, so the first days stay generous. The Codex must show the chance of the player's world.
+
+### Day each world is cleared
+
+`player-sim` plays the real server code like a person would: it hatches eggs, fields the best squad, equips, fuses and upgrades gear, and buys pets. It assumes 2x speed and one 8-hour offline payout a day, with offline XP.
+
+| Player | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Regular, target | 1 | 2 | 5 | 14 | 28 | 42 | 56 | 77 |
+| Regular, random run 1 | 1 | 3 | 6 | 13 | 27 | 40 | 52 | 76 |
+| Regular, random run 2 | 1 | 2 | 5 | 12 | 22 | 32 | 44 | 72 |
+| Regular, random run 3 | 1 | 3 | 6 | 13 | 23 | 35 | 49 | 72 |
+| Regular, random run 4 | 1 | 3 | 6 | 14 | 24 | 40 | 56 | at the last boss on day 84 |
+| Casual, target | 2 | 5 | 14 | 28 | 49 | 70 | 98 | 120 to 150 |
+| Casual, one run | 3 | 5 | 11 | 28 | 50 | 83 | 118 | at the last boss on day 170 |
+| Hardcore, target | 1 | 1 | 3 | 7 | 14 | 21 | 28 | 35 to 42 |
+| Hardcore, one run | 1 | 1 | 3 | 7 | 12 | 18 | 24 | 35 |
+
+- **Luck moves the result by about a week either way,** more for casual players. An earlier casual run, with fewer drops in worlds 1 and 2, finished on day 149. If real casual players turn out slow, lower `WORLD_HOURS` for world 8 first.
+- **Offline XP is required.** The design doc promises Gold and XP, but `DataService` only pays Gold.
+- **Accounts end up a little richer than design doc 17.3 says:** 3 Legendary dragons and one Mythic or Epic, with mostly Legendary gear at +7 to +9. The timeline already includes that power.
+- **Gold isn't tight.** Gear Essence is what limits upgrades, and Gold goes to pets. At 700 kills an egg, a regular player buys about 23 a day and sees a first Secret pet somewhere between day 22 and never in 84 days.
+
+### Limits
+
+- Worlds without their own dragons borrowed world 1's. Run it again when each roster arrives.
+- Secret bosses, Boss Rush, daily rewards and quests, the Summon Altar and Robux purchases aren't in it. They all make players faster.
+- It is a simulation, not a play-test.
+
+## First test: levels only
+
+This test and the next one used the first version of the numbers (`WORLD_HOURS` 5, 5, 15, 45, 70, 70, 70, 105, no head start). I put them into a copy of the game and ran the real fight code with `tests/sim/progression`, one idle player at 1x:
 
 | World boss beaten | Target | Simulated |
 |---|---|---|
@@ -58,7 +109,7 @@ Day each world is cleared, if the targets hold:
 
 This assumes 2x speed and one 8-hour offline payout a day. The 25% offline rate matters: at 100%, a casual player would finish only 1.2x later than a regular one, instead of 1.7x.
 
-## With real dragons
+## Second test: real dragons
 
 A second run used the real stats from `Dragons.luau`: the starter alone, then Cinderpup from wave 5, Bramblefang from wave 10 and the tutorial Mythic (Pyrecrest) from wave 15. It used the replay rule from "Also worth changing" and `KILLS_PER_HOUR = 2300`. Minutes at 1x until each boss is beaten:
 
@@ -77,14 +128,12 @@ A second run used the real stats from `Dragons.luau`: the starter alone, then Ci
 
 Gear, more hatched dragons and stars aren't in this run, and it still used the old slimes and bats.
 
-## What isn't tested yet
+## If dragons level with Gold later
 
-- **Gear, rarity, stars and pets.** They aren't in the fight code. When they arrive, set `OTHER_POWER_AT_END` to their combined power at wave 400 (about 100), and the level cost adjusts. Then run the simulator again.
-- **Gold levels.** The run used XP for levels, as the game does now. When dragons level with Gold, use the same function with the Gold reward as `base`. If each of the 4 dragons is levelled on its own, split the cost between them.
-- **The new mobs.** The run used the old slimes and bats. The world 1 roster has tougher brutes and a world boss with 15x HP, so world 1 will run slower. Adjust `KILLS_PER_HOUR` after a new run: lower means faster.
+Use the same function with the Gold reward as `base`. If each of the 4 dragons is levelled on its own, split the cost between them. Gold would then be tight, so lower the pet egg price again.
 
 ## Also worth changing
 
-- **Fainting.** A stuck player faints about 100 times an hour, because the squad drops one wave and walks straight back. After a loss, replay the wave below until the next level-up, then try again. With this rule use `KILLS_PER_HOUR = 2300` instead of 1650 (see "With real dragons").
+- **Fainting.** A stuck player faints about 100 times an hour, because the squad drops one wave and walks straight back. After a loss, replay the wave below until the next level-up, then try again. The game does this now, and the numbers above assume it.
 - **Big numbers.** Gold reaches about 2 x 10^18 by world 8. Lua keeps about 16 digits, so that is fine to store, but the HUD needs K, M, B, T and further suffixes (BUG-009).
 - **BUG-001.** Early levels give no power because of rounding. Keep decimals and round only the damage.
