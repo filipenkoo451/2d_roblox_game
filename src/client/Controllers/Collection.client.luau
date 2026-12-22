@@ -159,6 +159,27 @@ local function toGear(uid: string, item)
 end
 
 -- The Boss Rush part of the state, with the server times turned into the UI's clock.
+-- The server world boss for the HUD timer and button, on the client clock.
+local function worldBossPart(state, offset: number): any
+	local wb = state.worldBoss
+	if not wb then
+		return nil
+	end
+	return {
+		here = wb.here,
+		endsAt = wb.endsAt + offset, -- "42:31 left" while here
+		nextAt = wb.nextAt + offset, -- the next visit while away
+		bossId = wb.bossId,
+		canFight = wb.canFight,
+		fought = wb.fought,
+		lastRank = wb.lastRank,
+		lastDamage = wb.lastDamage,
+		rewardsLeft = wb.rewardsLeft, -- full rewards left today
+		rewardsPerDay = wb.rewardsPerDay,
+		board = wb.board or {}, -- { { name, damage, rank } }, best first, this server
+	}
+end
+
 local function rushPart(state): any
 	local rush = state.rush
 	if not rush then
@@ -323,6 +344,7 @@ local function apply(state)
 		gear = gear,
 		worlds = worlds,
 		rush = rushPart(state),
+		worldBoss = worldBossPart(state, offset),
 		secret = state.secret,
 		daily = dailyPart(state),
 		tutorial = state.tutorial, -- { step, id, hint, done, altarOpen }
@@ -442,6 +464,9 @@ end
 Hud.actions.startRush = function()
 	combatEvent:FireServer("StartBossRush")
 end
+(Hud.actions :: any).startWorldBoss = function()
+	combatEvent:FireServer("StartWorldBoss")
+end
 Hud.actions.useSecretKey = function(bossId: string)
 	combatEvent:FireServer("UseSecretKey", bossId)
 end
@@ -558,6 +583,15 @@ end
 collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "State" then
 		apply(data)
+	elseif kind == "WorldBossBoard" then
+		if latest and latest.worldBoss then
+			latest.worldBoss.board = data.board
+			Hud.patch({ worldBoss = worldBossPart(latest, workspace:GetServerTimeNow() - latest.now) })
+		end
+	elseif kind == "WorldBoss" then
+		if data.here then
+			Hud.showToast("The world boss is here! Fight it for Gems and gear")
+		end
 	elseif kind == "EggHatched" then
 		local def = Dragons.List[data.dragonId]
 		Hud.app().showHatch({
@@ -595,8 +629,51 @@ local function rushRewards(rewards): { { icon: string, text: string } }
 	return list
 end
 
+-- The server world boss: refusals, and the result after the fight.
+local WORLD_BOSS_REFUSED = {
+	NotHere = "The world boss isn't here right now",
+	AlreadyFought = "You already fought this world boss: it comes back in 2 hours",
+	BagsFull = "Make room first: your egg or gear bag is full",
+}
+local function worldBossRewards(result): { { icon: string, text: string } }
+	local list = {}
+	local rewards = result.rewards or {}
+	if rewards.gems then
+		table.insert(list, { icon = "gem", text = "+" .. tostring(rewards.gems) .. " GEMS" })
+	end
+	if rewards.gear then
+		table.insert(list, { icon = "chest", text = string.upper(rewards.gear) .. " GEAR" })
+	end
+	if rewards.egg then
+		table.insert(list, { icon = "egg_" .. string.lower(rewards.egg), text = string.upper(rewards.egg) .. " EGG" })
+	end
+	return list
+end
+
 -- Boss Rush progress and results come with the fight.
 combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "WorldBossRefused" then
+		SoundPlayer.play("Deny")
+		Hud.showToast(WORLD_BOSS_REFUSED[data.error] or "You can't fight the world boss now")
+		return
+	elseif kind == "WorldBossEnd" then
+		local shown = pcall(function()
+			-- { rank, damage, share, rewards = { { icon, text } } }
+			Hud.app().showWorldBoss({
+				rank = data.rank,
+				damage = data.damage,
+				share = data.share,
+				bossId = data.bossId,
+				rewards = worldBossRewards(data),
+				full = data.full,
+				rewardsLeft = data.rewardsLeft,
+			})
+		end)
+		if not shown then
+			Hud.showToast(if data.rank then string.upper(data.rank) .. " RANK!" else "No damage this time")
+		end
+		return
+	end
 	if kind == "WaveStart" then
 		local stage = if data.mode == "rush" then data.rushStage else nil
 		if stage ~= rushStage then

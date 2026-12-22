@@ -23,6 +23,8 @@ local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetS
 local DailyService = require(script.Parent:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(script.Parent:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
+local WorldBossService = require(script.Parent:WaitForChild("WorldBoss"):WaitForChild("WorldBossService"))
+local WorldBoss = require(ConfigFolder:WaitForChild("WorldBoss"))
 local FriendsService = require(script.Parent:WaitForChild("Social"):WaitForChild("FriendsService"))
 
 -- The game is drawn in 2D UI, so players don't need a 3D character.
@@ -206,6 +208,10 @@ local function startWave(player: Player, state)
 		-- At least as strong as where it normally appears: its world's wave 41 (BUG-027).
 		bossId = special.bossId
 		curve = math.max(curveWave(data), Config.curveWave(Bosses.List[bossId].world, Waves.SECRET_FROM_WAVE))
+	elseif special and special.kind == "worldBoss" then
+		-- Server world boss: at the player's best wave, so every player can reach every rank.
+		bossId = special.bossId
+		curve = math.max(curveWave(data), data.bestWave or 1)
 	else
 		bossId = Waves.bossFor(world, data.wave, tutorial)
 		curve = curveWave(data)
@@ -217,6 +223,9 @@ local function startWave(player: Player, state)
 	for i, kind in kinds do
 		local info = Config.enemyInfo(kind)
 		local hp = Config.enemyHp(curve, kind)
+		if special and special.kind == "worldBoss" then
+			hp *= WorldBoss.HP_MULTIPLIER
+		end
 		local spawnIn = (i - 1) * Config.SPAWN_SPACING
 		local arriveAt = now + spawnIn + info.walkTime
 		local enemy = {
@@ -254,6 +263,10 @@ local function startWave(player: Player, state)
 
 	state.enemies = enemies
 	state.bossId = bossId
+	if special and special.kind == "worldBoss" then
+		-- The clock starts when the boss arrives.
+		special.endsAt = enemies[1].arriveAt + WorldBoss.FIGHT_SECONDS
+	end
 	buildTeam(state)
 	state.restUntil = nil
 	publishStats(player, state)
@@ -262,7 +275,8 @@ local function startWave(player: Player, state)
 		wave = data.wave,
 		boss = bossId ~= nil,
 		bossTier = if bossId then enemies[1].info.tier else nil,
-		mode = if special then special.kind else nil, -- "rush" or "secret"
+		mode = if special then special.kind else nil, -- "rush", "secret" or "worldBoss"
+		fightSeconds = if special and special.kind == "worldBoss" then WorldBoss.FIGHT_SECONDS / state.speed else nil,
 		rushStage = if special and special.kind == "rush" then special.index else nil,
 		rushTotal = if special and special.kind == "rush" then #special.list else nil,
 		lineupName = if special then nil else Waves.lineupName(world, data.wave), -- "Dewblob Parade" for the banner, or nil
@@ -367,6 +381,11 @@ local function checkKill(player: Player, state, enemy)
 	end
 	enemy.dead = true
 	local data = state.data
+	if state.special and state.special.kind == "worldBoss" then
+		-- The world boss pays by damage rank (WorldBossService), not like a kill.
+		remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = 0, drops = {} })
+		return
+	end
 	DailyService.progress(player, "kill", 1)
 	if enemy.info.tier then
 		DailyService.progress(player, "boss", 1)
@@ -606,6 +625,9 @@ local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean
 	if fromBoss then
 		damage = math.floor(damage * (1 - (d.bossGuard or 0)))
 	end
+	if state.special and state.special.kind == "worldBoss" then
+		damage = math.floor(damage * WorldBoss.DAMAGE_SCALE) -- so most fights last the minute
+	end
 	-- The element wheel works both ways: a Fire mob hits a Nature dragon harder.
 	if element then
 		damage = math.floor(damage * Dragons.elementMultiplier(element :: any, d.def.element))
@@ -725,10 +747,11 @@ local function updateEffects(player: Player, state, now: number)
 			if e.kind == "Burn" and d.hp > 0 then
 				while now + EPSILON >= e.nextTick and e.nextTick <= e.untilT + EPSILON do
 					e.nextTick += Config.BURN_TICK
-					d.hp = math.max(0, d.hp - e.perTick)
+					local tick = if state.special and state.special.kind == "worldBoss" then math.max(1, math.floor(e.perTick * WorldBoss.DAMAGE_SCALE)) else e.perTick
+					d.hp = math.max(0, d.hp - tick)
 					remote:FireClient(player, "DragonHit", {
 						dragon = slot,
-						damage = e.perTick,
+						damage = tick,
 						blocked = 0,
 						burn = true,
 						hp = d.hp,
@@ -895,10 +918,47 @@ local function useSecretKey(player: Player, state, bossId: any)
 	Roster.push(player)
 end
 
+-- The world boss fight is over (time up, squad down or boss beaten): rank and pay.
+local function endWorldBoss(player: Player, state, now: number)
+	local special = state.special
+	state.special = nil
+	local boss = state.enemies and state.enemies[1]
+	local maxHp = if boss then boss.maxHp else 1
+	local damage = if boss then boss.maxHp - math.max(0, boss.hp) else 0
+	if boss then
+		boss.hp = 0
+		boss.dead = true -- the normal waves carry on after a short pause
+	end
+	state.restUntil = now + Config.KO_PAUSE -- set first: the normal waves always carry on
+	local result = WorldBossService.finish(player, damage, maxHp) or {}
+	result.bossId = special.bossId
+	remote:FireClient(player, "WorldBossEnd", result)
+	publishStats(player, state)
+end
+
+-- Starts this visit's world boss fight (once per visit, WorldBossService decides).
+local function startWorldBoss(player: Player, state)
+	if state.special or state.paused then
+		return
+	end
+	local bossId, err = WorldBossService.begin(player)
+	if not bossId then
+		remote:FireClient(player, "WorldBossRefused", { error = err })
+		return
+	end
+	state.special = { kind = "worldBoss", bossId = bossId }
+	state.restUntil = state.time -- the current wave ends; the boss walks in now
+	remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
+	Roster.push(player)
+end
+
 -- A special fight (Secret Boss or Boss Rush) was won.
 local function specialCleared(player: Player, state, now: number)
 	local special = state.special
-	if special.kind == "secret" then
+	if special.kind == "worldBoss" then
+		endWorldBoss(player, state, now)
+		return
+	elseif special.kind == "secret" then
 		state.special = nil
 		remote:FireClient(player, "SecretBossBeaten", { bossId = special.bossId })
 	else
@@ -1084,7 +1144,10 @@ local function step(player: Player, state)
 		end
 	end
 
-	if #aliveSlots(state) == 0 and state.special then
+	if state.special and state.special.kind == "worldBoss" and (#aliveSlots(state) == 0 or (state.special.endsAt and now >= state.special.endsAt)) then
+		-- Time up or squad down: the damage done so far counts.
+		endWorldBoss(player, state, now)
+	elseif #aliveSlots(state) == 0 and state.special then
 		-- A lost special fight costs nothing: the normal waves carry on.
 		if state.special.kind == "rush" then
 			endRush(player, state, state.special.index - 1)
@@ -1177,6 +1240,9 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 		return
 	elseif kind == "UseSecretKey" then
 		useSecretKey(player, state, value)
+		return
+	elseif kind == "StartWorldBoss" then
+		startWorldBoss(player, state)
 		return
 	elseif kind == "SetPaused" then
 		if typeof(value) == "boolean" then
