@@ -74,6 +74,14 @@ function Gear.salvageEssence(rarityIndex: number, level: number): number
 	return rarityIndex * 2 + level
 end
 
+-- World sets (design doc 5.4): gear drops belong to the set of the world it dropped in
+-- (Worlds.List[i].gearSet). Wearing several pieces of one set on a dragon adds these.
+-- First version by Logic; the Dragon design area tunes it.
+Gear.SetBonuses = {
+	{ pieces = 3, stats = { Power = 0.10 }, text = "+10% POWER" },
+	{ pieces = 5, stats = { Health = 0.15, AttackSpeed = 0.05 }, text = "+15% HEALTH, +5% SPEED" },
+}
+
 Gear.FUSE_COUNT = 3 -- three of the same rarity and slot make one of the next rarity
 Gear.MAX_STORED = 150
 

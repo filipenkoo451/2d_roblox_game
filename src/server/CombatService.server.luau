@@ -78,8 +78,33 @@ local function teamSnapshot(state)
 	return snapshot
 end
 
+-- The fastest speed this player may use: 3x once world 3 is open or with the pass.
+local monetization: any = nil
+local function maxSpeed(player: Player, data): number
+	if (data.worldsOpened or 1) >= Config.SPEED3_WORLD then
+		return 3
+	end
+	if monetization == nil then
+		local folder = script.Parent:FindFirstChild("Monetization")
+		local module = folder and folder:FindFirstChild("MonetizationService")
+		monetization = if module then (require :: any)(module) else false
+	end
+	if monetization then
+		local ok, value = pcall(monetization.passEffect, player, "maxSpeed", 2)
+		if ok and type(value) == "number" then
+			return math.clamp(value, 2, 3)
+		end
+	end
+	return 2
+end
+
 local function sendControls(player: Player, state)
-	remote:FireClient(player, "Controls", { speed = state.speed, auto = state.auto, paused = state.paused })
+	remote:FireClient(player, "Controls", {
+		speed = state.speed,
+		auto = state.auto,
+		paused = state.paused,
+		maxSpeed = maxSpeed(player, state.data), -- the speed button cycles 1x up to this
+	})
 end
 
 local MAX_DEFENSE = 0.6
@@ -853,7 +878,7 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			local newState = {
 				data = data, -- the live save: progress is read and written here
 				time = 0,
-				speed = if table.find(Config.SPEEDS, speed) then speed else 1,
+				speed = if table.find(Config.SPEEDS, speed) and speed <= maxSpeed(player, data) then speed else 1,
 				auto = data.settings.auto ~= false,
 				paused = false,
 			}
@@ -875,7 +900,8 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 
 	if kind == "SetSpeed" then
 		if typeof(value) == "number" and table.find(Config.SPEEDS, value) then
-			state.speed = value
+			-- Past the player's top speed, the speed button wraps back to 1x.
+			state.speed = if value <= maxSpeed(player, state.data) then value else 1
 		end
 	elseif kind == "SetAuto" then
 		if typeof(value) == "boolean" then

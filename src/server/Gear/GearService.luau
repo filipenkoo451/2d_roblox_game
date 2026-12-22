@@ -11,6 +11,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local Gear = require(ConfigFolder:WaitForChild("Gear"))
 local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
+local Worlds = require(ConfigFolder:WaitForChild("Worlds"))
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 
 local GearService = {}
@@ -159,6 +160,18 @@ local function abilityUnlocked(item, dragon): boolean
 	return rarityIndex(item.rarity) <= rarityIndex(dragon.rarity)
 end
 
+-- The lowest dragon rarity that has this slot (for "needs an Epic dragon").
+function GearService.rarityForSlot(slot: string): string
+	local index = table.find(Gear.SlotOrder, slot :: any) or 1
+	for _, rarity in Dragons.RarityOrder do
+		local info = Dragons.Rarity[rarity :: any]
+		if info and info.gearSlots >= index then
+			return rarity
+		end
+	end
+	return "Secret"
+end
+
 -- Everything a dragon's equipped gear adds, passives included. BossDamage and
 -- BossGuard are extra fields next to the stats.
 function GearService.totalsFor(data, dragonUid: string): any
@@ -182,7 +195,34 @@ function GearService.totalsFor(data, dragonUid: string): any
 			end
 		end
 	end
+	-- World set bonuses: several pieces of one set on this dragon.
+	for _, bonus in GearService.setBonusesFor(data, dragonUid) do
+		for stat, value in bonus.stats do
+			totals[stat] = (totals[stat] or 0) + value
+		end
+	end
 	return totals
+end
+
+-- The set bonuses a dragon has earned: { { set, pieces, stats, text } }.
+function GearService.setBonusesFor(data, dragonUid: string): { any }
+	local dragon = data.dragons[dragonUid]
+	local counts = {}
+	for _, gearUid in (dragon and dragon.gear) or {} do
+		local item = data.gear[gearUid]
+		if item and item.set then
+			counts[item.set] = (counts[item.set] or 0) + 1
+		end
+	end
+	local earned = {}
+	for set, n in counts do
+		for _, bonus in Gear.SetBonuses do
+			if n >= bonus.pieces then
+				table.insert(earned, { set = set, pieces = bonus.pieces, stats = bonus.stats, text = bonus.text })
+			end
+		end
+	end
+	return earned
 end
 
 -- Timed attacks from a dragon's gear (Legendary and up, attuned).
@@ -225,7 +265,7 @@ function GearService.setNotifier(n: (Player, string, any) -> (), p: (Player) -> 
 	notify, push = n, p
 end
 
-function GearService.give(player: Player, rarity: string, source: string, slot: string?): string?
+function GearService.give(player: Player, rarity: string, source: string, slot: string?, world: number?, set: string?): string?
 	local data = DataService.getData(player)
 	if not data then
 		return nil
@@ -235,6 +275,9 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	end
 	local item = GearService.roll(rarity, slot)
 	item.source = source
+	-- The world set this piece belongs to (set bonuses).
+	local w = Worlds.List[world or 1]
+	item.set = set or (w and w.gearSet) or nil
 	item.gotAt = os.time()
 	local uid = DataService.newUid()
 	data.gear[uid] = item
@@ -256,13 +299,13 @@ function GearService.rollKillDrops(player: Player, world: number, bossTier: stri
 		if t then
 			for _ = 1, t.gear do
 				local rarity = Waves.pickRarity(world, math.random(), t.gearMin)
-				if GearService.give(player, rarity, "Boss") then
+				if GearService.give(player, rarity, "Boss", nil, world) then
 					table.insert(drops, { kind = "gear", rarity = rarity })
 					changed = true
 				end
 			end
 			if t.mythicGearChance and math.random() * 100 < t.mythicGearChance then
-				if GearService.give(player, "Mythic", "Boss") then
+				if GearService.give(player, "Mythic", "Boss", nil, world) then
 					table.insert(drops, { kind = "gear", rarity = "Mythic" })
 					changed = true
 				end
@@ -273,7 +316,7 @@ function GearService.rollKillDrops(player: Player, world: number, bossTier: stri
 		local chance = Waves.gearChance(world)
 		if math.random() * 100 < chance * (1 + gearFind) then
 			local rarity = Waves.pickRarity(world, math.random())
-			if GearService.give(player, rarity, "Wave") then
+			if GearService.give(player, rarity, "Wave", nil, world) then
 				table.insert(drops, { kind = "gear", rarity = rarity })
 				changed = true
 			end
@@ -313,7 +356,7 @@ function GearService.equip(player: Player, dragonUid: any, gearUid: any): (boole
 		return false, "NotOwned"
 	end
 	if not table.find(GearService.slotsFor(dragon.rarity), item.slot) then
-		return false, "SlotLocked"
+		return false, "SlotLocked:" .. GearService.rarityForSlot(item.slot)
 	end
 	local oldWearer, oldSlot = wearer(data, gearUid)
 	if oldWearer and oldSlot then
@@ -418,6 +461,7 @@ function GearService.fuse(player: Player, uids: any): (boolean, string?)
 		return false, "MaxRarity"
 	end
 	local slot = first.slot
+	local set = first.set
 	for _, uid in uids do
 		local who, s = wearer(data, uid)
 		if who and s then
@@ -425,7 +469,7 @@ function GearService.fuse(player: Player, uids: any): (boolean, string?)
 		end
 		data.gear[uid] = nil
 	end
-	local newUid = GearService.give(player, nextRarity, "Fuse", slot)
+	local newUid = GearService.give(player, nextRarity, "Fuse", slot, nil, set)
 	push(player)
 	return newUid ~= nil, if newUid then nil else "Full"
 end
@@ -446,6 +490,7 @@ function GearService.snapshot(data): any
 			main = main, -- [stat] = value, 0.12 = +12%
 			bonuses = bonuses, -- { { stat, value } }
 			stats = GearService.itemStats(item),
+			set = item.set, -- world set name, e.g. "Hellforged"
 			passive = GearService.ability(item, "passive"), -- { name, text, ... } from Epic
 			active = GearService.ability(item, "active"), -- { name, text, cooldown, ... } from Legendary
 			abilityLocked = who ~= nil and data.dragons[who] ~= nil and not abilityUnlocked(item, data.dragons[who]) or nil,

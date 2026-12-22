@@ -182,7 +182,13 @@ function Roster.snapshot(player: Player): any
 	end
 	local dragons = {}
 	for uid, dragon in data.dragons do
-		dragons[uid] = { id = dragon.id, rarity = dragon.rarity, stars = dragon.stars, gear = table.clone(dragon.gear) }
+		dragons[uid] = {
+			id = dragon.id,
+			rarity = dragon.rarity,
+			stars = dragon.stars,
+			gear = table.clone(dragon.gear),
+			setBonuses = GearService.setBonusesFor(data, uid), -- { { set, pieces, stats, text } }
+		}
 	end
 	return {
 		now = now,
