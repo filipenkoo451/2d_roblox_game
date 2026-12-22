@@ -104,10 +104,36 @@ local function build(ctx: Context.Context, content: Frame)
 	})
 	local levelLabel = kit:text(levelUp.root, "LEVEL UP", 0, 5, 208, 9, { align = "center", outline = true })
 	local setCost = Parts.price(kit, levelUp, "coin", 208, 15, 12)
+	-- The squad is full: who makes room for the selected dragon?
+	local function chooseWhoLeaves()
+		local joins = selected
+		local cellW = 104
+		local w = #state.team * (cellW + 4) + 12
+		local body, close = ctx.dialog("REPLACE WHICH DRAGON?", math.max(w, 260), 164)
+		local left = (math.max(w, 260) - 16 - #state.team * (cellW + 4) + 4) // 2
+		for i, uid in state.team do
+			local dragon = ctx.findDragon(uid)
+			if dragon then
+				local slot = kit:tap(body, "slot", left + (i - 1) * (cellW + 4), 0, cellW, 122, Theme.Rarity[dragon.rarity], function()
+					close()
+					ctx.act("swapTeam", uid, joins)
+				end)
+				local _, draw = kit:dragon(slot, 20, 6, 64)
+				draw(dragon.art, dragon.element)
+				kit:text(slot, string.upper(dragon.name), 3, 72, cellW - 6, 20, { align = "center", outline = true, wrap = true })
+				kit:text(slot, "LV" .. dragon.level, 0, 94, cellW, 9, { align = "center", color = C.gold })
+				kit:text(slot, Format.short(dragon.power), 0, 106, cellW, 9, { align = "center", color = C.muted })
+			end
+		end
+	end
 	local squad = kit:button(card, 8, 200, 102, 32, {
 		color = C.blue,
 		onTap = function()
-			ctx.act("toggleTeam", selected)
+			if table.find(state.team, selected) or #state.team < state.teamSize then
+				ctx.act("toggleTeam", selected)
+			else
+				chooseWhoLeaves()
+			end
 		end,
 	})
 	kit:button(card, 114, 200, 102, 32, {
@@ -202,7 +228,7 @@ local function build(ctx: Context.Context, content: Frame)
 		squad.setText(if inSquad then "REMOVE" else "JOIN SQUAD")
 		squad.setColor(if inSquad then C.red else C.blue)
 		-- The squad can never be empty.
-		squad.setEnabled(if inSquad then #state.team > 1 else #state.team < state.teamSize)
+		squad.setEnabled(not inSquad or #state.team > 1)
 	end
 	refresh()
 	return function(changed: Context.Changed?)

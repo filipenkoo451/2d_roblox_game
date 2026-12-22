@@ -442,6 +442,8 @@ function GearService.fuse(player: Player, uids: any): (boolean, string?)
 	if not data or type(uids) ~= "table" or #uids ~= Gear.FUSE_COUNT then
 		return false, "BadRequest"
 	end
+	-- Only the list part counts: extra keys in the request are ignored, never fused.
+	uids = table.move(uids, 1, Gear.FUSE_COUNT, 1, {})
 	local first
 	local seen = {}
 	for _, uid in uids do

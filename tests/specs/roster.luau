@@ -251,4 +251,123 @@ return function()
 		equal(uncommon, 1, "new pieces")
 		noErrors(world)
 	end)
+
+	test("fusing takes the three listed pieces and nothing hidden next to them", function()
+		local world, m = server()
+		local player = join(world, "Tester")
+		local data = m.Data.getData(player)
+		local slot = world.module("ReplicatedStorage", "Shared", "Config", "Gear").SlotOrder[1]
+		local request: { [any]: string } = {}
+		for i = 1, 3 do
+			request[i] = m.Gear.give(player, "Common", "Test", slot)
+		end
+		request.extra = m.Gear.give(player, "Common", "Test", slot)
+		equal(m.Gear.fuse(player, request), true, "fusing")
+		assert(data.gear[request.extra], "the piece hidden in the request is gone")
+		equal(count(data.gear), 2, "pieces left")
+		noErrors(world)
+	end)
+
+	test("the first level can be bought between waves 3 and 6, with every starter", function()
+		for _, starter in { "Ember", "Frostnip", "Sproutwing" } do
+			local world, m = server()
+			local player = join(world, "Learner")
+			equal(ask(world, player, "ChooseStarter", { dragonId = starter }).ok, true, starter)
+			local data = m.Data.getData(player)
+			assert(
+				world.advanceUntil(function()
+					return m.Roster.levelAllPreview(data).levels > 0
+				end, 300),
+				`{starter}: no level to buy after 5 minutes, at wave {data.wave}`
+			)
+			assert(data.wave >= 3 and data.wave <= 6, `{starter}: the first level opened at wave {data.wave}`)
+			noErrors(world)
+		end
+	end)
+
+	test("the Mythic gift joins a full squad at the player's level, and keeps the only tank and healer", function()
+		local world, m = server()
+		local player = join(world, "Learner")
+		ask(world, player, "ChooseStarter", { dragonId = "Ember" })
+		local data = m.Data.getData(player)
+		m.Roster.grantDragons(player, { "Cinderpup", "Mossling", "Clovertail" }, "Test")
+		local all = {}
+		for uid in data.dragons do
+			table.insert(all, uid)
+		end
+		equal(ask(world, player, "SetTeam", { team = all }).ok, true, "a full squad")
+		data.level = 7
+		local Dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
+		local function having(role: string): number
+			local n = 0
+			for _, uid in data.team do
+				n += if Dragons.List[data.dragons[uid].id].role == role then 1 else 0
+			end
+			return n
+		end
+		local tanks, healers = having("Guardian"), having("Mystic")
+		m.Roster.giveEgg(player, "Mythic", 1, "Tutorial", "Pyrecrest", true)
+		world.advance(3)
+		local mythic
+		for uid, dragon in data.dragons do
+			mythic = if dragon.id == "Pyrecrest" then uid else mythic
+		end
+		assert(mythic and table.find(data.team, mythic), "the Mythic is not in the squad")
+		equal(#data.team, 4, "squad size")
+		equal(data.dragons[mythic].level, 7, "its level")
+		equal(count(data.dragons), 5, "dragons owned")
+		assert(having("Guardian") >= math.min(tanks, 1) and having("Mystic") >= math.min(healers, 1), "the only tank or healer left the squad")
+		noErrors(world)
+	end)
+
+	test("squad swaps: one for one, never a stranger's dragon or the same one twice", function()
+		local world, m = server()
+		local player, other = join(world, "Tester"), join(world, "Other")
+		for _, who in { player, other } do
+			ask(world, who, "ChooseStarter", { dragonId = "Ember" })
+		end
+		local data, theirs = m.Data.getData(player), m.Data.getData(other)
+		m.Roster.grantDragons(player, { "Cinderpup", "Mossling" }, "Test")
+		local first = data.counters.starterUid
+		equal(ask(world, player, "SetTeam", { team = { first } }).ok, true, "a squad of one")
+		local rest = {}
+		for uid in data.dragons do
+			if uid ~= first then
+				table.insert(rest, uid)
+			end
+		end
+		local function swap(out: any, into: any): any
+			return ask(world, player, "SwapSquad", { outUid = out, inUid = into })
+		end
+		equal(swap(first, theirs.team[1]).ok, false, "someone else's dragon")
+		equal(swap(first, first).ok, false, "a dragon with itself")
+		equal(swap(rest[1], rest[2]).ok, false, "out of the squad without being in it")
+		equal(swap(first, nil).ok, false, "nothing")
+		equal(swap({}, 5).ok, false, "junk")
+		equal(ask(world, player, "SwapSquad", "x").ok, false, "a request that isn't a table")
+		equal(data.team[1], first, "the squad after refused swaps")
+		equal(swap(first, rest[1]).ok, true, "a good swap")
+		equal(data.team[1], rest[1], "who took the place")
+		equal(ask(world, player, "SetTeam", { team = { rest[1], rest[2] } }).ok, true, "a squad of two")
+		equal(swap(rest[1], rest[2]).ok, true, "swapping places")
+		equal(table.concat(data.team, ","), rest[2] .. "," .. rest[1], "the order")
+		noErrors(world)
+	end)
+
+	test("placing an egg without naming one starts the quickest, and junk is refused", function()
+		local world, m = server()
+		local player = join(world, "Tester")
+		local data = m.Data.getData(player)
+		data.eggs, data.nests = {}, {}
+		equal(ask(world, player, "PlaceEgg", {}).ok, false, "no eggs at all")
+		m.Roster.giveEgg(player, "Epic", 1, "Test")
+		local quick = m.Roster.giveEgg(player, "Common", 1, "Test")
+		m.Roster.giveEgg(player, "Rare", 1, "Test")
+		for _, bad in { 5, true, {} } :: { any } do
+			equal(ask(world, player, "PlaceEgg", { eggUid = bad }).ok, false, "a junk egg")
+		end
+		equal(ask(world, player, "PlaceEgg", {}).ok, true, "placing")
+		equal(data.nests[1].eggUid, quick, "the egg in the nest")
+		noErrors(world)
+	end)
 end

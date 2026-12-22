@@ -75,6 +75,15 @@ local function nextWeekReset(): number
 	return (thisWeek() + 1) * 7 * 86400 - 3 * 86400
 end
 
+-- Round numbers for goals: 606 -> 600, 303 -> 300, 2525 -> 2500, 44 -> 45.
+local function roundGoal(goal: number): number
+	if goal < 10 then
+		return goal
+	end
+	local step = 10 ^ (math.floor(math.log10(goal))) / 2
+	return math.max(step, math.floor(goal / step + 0.5) * step)
+end
+
 -- This week's quests, picked the same way for the same player and week.
 local function rollWeekly(player: Player, data)
 	local week = thisWeek()
@@ -84,7 +93,7 @@ local function rollWeekly(player: Player, data)
 	local quests = {}
 	for _ = 1, math.min(Daily.WEEKLY_QUESTS, #pool) do
 		local def = table.remove(pool, rng:NextInteger(1, #pool)) :: any
-		local goal = if def.kind == "hatch" then def.goal else math.floor(def.goal * scale)
+		local goal = if def.kind == "hatch" then def.goal else roundGoal(math.floor(def.goal * scale))
 		table.insert(quests, { id = def.id, goal = goal, progress = 0, claimed = false })
 	end
 	data.weekly = { week = week, quests = quests, allClaimed = false }

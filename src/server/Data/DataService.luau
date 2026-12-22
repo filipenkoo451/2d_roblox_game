@@ -165,7 +165,19 @@ local function writeSave(player: Player, release: boolean): (boolean, boolean)
 	session.writing = false
 	if not ok then
 		warn("[DataService] save failed for", player.UserId, err)
+		-- Two failed saves in a row: tell the HUD, so the player knows (the save is
+		-- kept in memory and tried again at every autosave and when they leave).
+		session.failures = (session.failures or 0) + 1
+		if session.failures >= 2 and player.Parent then
+			player:SetAttribute("SaveFailing", true)
+		end
 		return false, false
+	end
+	if session.failures and session.failures > 0 then
+		session.failures = 0
+		if player.Parent then
+			player:SetAttribute("SaveFailing", false)
+		end
 	end
 	if lost then
 		warn("[DataService] lost the session lock for", player.UserId)
@@ -183,19 +195,22 @@ end
 -- Final save when a player leaves or the server closes: retried through short
 -- DataStore outages, and the lock is released on success.
 local LEAVE_RETRY_WAITS = { 1, 2, 3, 4, 5 }
+-- At shutdown Roblox waits 30 s for everything, so the retries are shorter there.
+local CLOSE_RETRY_WAITS = { 1, 2, 3 }
+local closing = false
 local function finalSave(player: Player)
 	local session = sessions[player]
 	if session then
 		session.leaving = true
 		-- Let an autosave already on its way finish first, so it can't put the
 		-- lock back after this save releases it.
-		local deadline = os.clock() + 10
+		local deadline = os.clock() + (if closing then 5 else 10)
 		while session.writing and os.clock() < deadline do
 			task.wait(0.1)
 		end
 	end
 	local saved, lost = writeSave(player, true)
-	for _, wait in LEAVE_RETRY_WAITS do
+	for _, wait in (if closing then CLOSE_RETRY_WAITS else LEAVE_RETRY_WAITS) do
 		if saved or lost then
 			break
 		end
@@ -208,8 +223,10 @@ end
 local function onPlayerAdded(player: Player)
 	local data
 	if store then
+		local locked = false
 		for attempt = 1, LOAD_RETRIES do
 			local ok, result = loadOnce(player)
+			locked = ok and result == "locked"
 			if not player.Parent then
 				if ok and type(result) == "table" then
 					-- Left while loading: give the lock back straight away.
@@ -232,7 +249,10 @@ local function onPlayerAdded(player: Player)
 				break
 			end
 			if attempt == LOAD_RETRIES then
-				player:Kick("Your save is still open on another server. Please rejoin in a minute.")
+				-- Never play on a save that didn't load: a fresh one would overwrite it.
+				player:Kick(if locked
+					then "Your save is still open on another server. Please rejoin in a minute."
+					else "Roblox saving isn't working right now. Your progress is safe: please rejoin in a few minutes.")
 				return
 			end
 			task.wait(LOAD_RETRY_WAIT)
@@ -319,6 +339,7 @@ function DataService.start()
 	end)
 
 	game:BindToClose(function()
+		closing = true
 		-- All players at once: the server only waits 30 seconds in total.
 		local pending = 0
 		for player in sessions do

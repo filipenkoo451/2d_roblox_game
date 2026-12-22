@@ -594,7 +594,8 @@ Hud.actions.toggleTeam = function(uid: string)
 end
 
 -- Free players tap a waiting egg to put it into a nest (Auto-Hatch does it by itself).
-Hud.actions.placeEgg = function(eggUid: string)
+-- With no egg named, the server picks the one that hatches soonest (BUG-046).
+Hud.actions.placeEgg = function(eggUid: string?)
 	local result = ask("PlaceEgg", { eggUid = eggUid })
 	if not result.ok then
 		SoundPlayer.play("Deny")
@@ -737,6 +738,15 @@ local function patchFriends()
 end
 player:GetAttributeChangedSignal("FriendBoost"):Connect(patchFriends)
 task.defer(patchFriends)
+
+-- Saving trouble (two failed saves in a row): the server keeps trying, the player keeps playing.
+player:GetAttributeChangedSignal("SaveFailing"):Connect(function()
+	if player:GetAttribute("SaveFailing") == true then
+		Hud.showToast("Saving is having trouble. Keep playing: we keep trying.")
+	else
+		Hud.showToast("Saved again!")
+	end
+end)
 
 -- Levels change dragon stats on the cards.
 player:GetAttributeChangedSignal("Level"):Connect(function()

@@ -10,7 +10,7 @@ local ask = Player.ask
 local function collector(cloud: any?): (any, any, any, any, any)
 	local world, m = Player.server(cloud)
 	local player = Player.join(world, "Collector")
-	ask(world, player, "ChooseStarter", { dragonId = "Emberling" })
+	ask(world, player, "ChooseStarter", { dragonId = "Ember" })
 	local config = world.module("ReplicatedStorage", "Shared", "Config", "Codex")
 	return world, m, player, m.Data.getData(player), config
 end
