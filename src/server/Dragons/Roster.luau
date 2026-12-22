@@ -324,6 +324,7 @@ function Roster.snapshot(player: Player): any
 		levelCap = data.level or 1, -- dragons level up to the player level
 		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad; 0 = nothing to buy
 		eggs = eggs,
+		eggsFull = not Roster.hasEggRoom(player), -- the egg bag is full: egg rewards wait
 		nests = nests,
 		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),

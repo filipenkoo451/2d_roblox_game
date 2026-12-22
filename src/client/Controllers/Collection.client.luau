@@ -203,6 +203,11 @@ local function dailyPart(state): any
 	end
 	local out = table.clone(daily)
 	out.resetsAt = daily.resetsAt + (workspace:GetServerTimeNow() - state.now)
+	if daily.weekly then
+		-- Weekly quests: same shapes as the daily ones, resetting Monday 00:00 UTC.
+		out.weekly = table.clone(daily.weekly)
+		out.weekly.resetsAt = daily.weekly.resetsAt + (workspace:GetServerTimeNow() - state.now)
+	end
 	return out
 end
 
@@ -335,6 +340,7 @@ local function apply(state)
 	end
 
 	Hud.patch({
+		eggsFull = state.eggsFull == true, -- the egg bag is full (egg rewards can't be claimed)
 		levelAll = state.levelAll, -- { levels, gold } for the squad, or nil to hide the button
 		dragons = dragons,
 		team = state.team,
@@ -514,6 +520,22 @@ Hud.actions.claimQuest = function(questId: string)
 	local r = ask("ClaimQuest", { questId = questId })
 	if r.ok then
 		Hud.showToast(rewardText(r.given))
+	else
+		result(r)
+	end
+end
+(Hud.actions :: any).claimWeeklyQuest = function(questId: string)
+	local r = ask("ClaimWeeklyQuest", { questId = questId })
+	if r.ok then
+		Hud.showToast(rewardText(r.given))
+	else
+		result(r)
+	end
+end
+(Hud.actions :: any).claimWeeklyBonus = function()
+	local r = ask("ClaimWeeklyBonus")
+	if r.ok then
+		Hud.showToast("All weekly quests done! " .. rewardText(r.given))
 	else
 		result(r)
 	end
