@@ -3,7 +3,7 @@
 
 local Player = require("../lib/Player")
 local Suite = require("../lib/Suite")
-local test, knownBug, equal, noErrors = Suite.test, Suite.knownBug, Suite.equal, Suite.noErrors
+local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
 local ask = Player.ask
 
 return function()
@@ -44,7 +44,7 @@ return function()
 		noErrors(world)
 	end)
 
-	knownBug("BUG-026", "travelling after a lost fight carries on normally in the other world", function()
+	test("travelling after a lost fight carries on normally in the other world", function()
 		local world, m = Player.server()
 		local player = Player.join(world, "Loser")
 		local data = m.Data.getData(player)

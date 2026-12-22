@@ -4,7 +4,7 @@
 local FakeRoblox = require("../lib/FakeRoblox")
 local Player = require("../lib/Player")
 local Suite = require("../lib/Suite")
-local test, knownBug, equal, noErrors = Suite.test, Suite.knownBug, Suite.equal, Suite.noErrors
+local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
 local ask = Player.ask
 
 local function specialWaves(world, mode: string): { any }
@@ -112,7 +112,7 @@ return function()
 		noErrors(world)
 	end)
 
-	knownBug("BUG-027", "a secret boss is just as strong from an easy wave", function()
+	test("a secret boss is just as strong from an easy wave", function()
 		local world, m = Player.server()
 		local player = Player.join(world, "Sneaky")
 		local data = m.Data.getData(player)
@@ -128,7 +128,7 @@ return function()
 		assert(fight.enemies[1].maxHp >= least, `{id} has {fight.enemies[1].maxHp} HP from wave 1, but {least} where it normally appears`)
 	end)
 
-	knownBug("BUG-028", "travelling can't restart a Boss Rush fight", function()
+	test("travelling can't restart a Boss Rush fight", function()
 		local world, m = Player.server()
 		local player = Player.join(world, "Dodger")
 		local data = m.Data.getData(player)
