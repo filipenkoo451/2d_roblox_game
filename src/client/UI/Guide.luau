@@ -38,7 +38,7 @@ end
 -- Returns a function that redraws the guide; `menu` is the open window, if any.
 function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): (menu: string?) -> ()
 	local kit, state = ctx.kit, ctx.store.state
-	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 4 })
+	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 6 }) -- over the skill banner
 	local label: TextLabel? = nil
 	local shown = ""
 	local pointer: GuiObject? = nil
