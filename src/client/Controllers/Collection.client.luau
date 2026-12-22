@@ -63,7 +63,8 @@ local function ask(action: string, payload: any?): any
 	return result
 end
 
-local function toDragon(uid: string, dragon, level: number, cap: number)
+local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
+	local level = dragon.level or playerLevel -- its own level (Gold), capped by the player level
 	local def = Dragons.List[dragon.id]
 	local stats = CombatConfig.dragonStats(dragon.id, level, dragon.stars)
 	local rarityInfo = Dragons.Rarity[dragon.rarity :: any]
@@ -75,11 +76,11 @@ local function toDragon(uid: string, dragon, level: number, cap: number)
 		element = if def then def.element else "Fire",
 		role = if def then def.role else "Striker",
 		level = level,
-		maxLevel = cap,
+		maxLevel = dragon.maxLevel or cap, -- the cap from stars; the screen also compares with player.level
 		stars = dragon.stars,
 		hp = stats.maxHp,
 		power = math.floor(stats.power),
-		levelCost = 0, -- dragons level with the player for now
+		levelCost = dragon.levelCost or 0, -- Gold for the next level (0 = levels up with you, old servers)
 		gearSlots = if rarityInfo then rarityInfo.gearSlots else 1,
 		stage = CombatConfig.evolutionOf(level).name, -- Hatchling, Juvenile, Adult, Elder
 	}
@@ -313,6 +314,7 @@ local function apply(state)
 	end
 
 	Hud.patch({
+		levelAll = state.levelAll, -- { levels, gold } for the squad, or nil to hide the button
 		dragons = dragons,
 		team = state.team,
 		teamSize = CombatConfig.SQUAD_SIZE,
@@ -361,6 +363,8 @@ local function result(r, okText: string?)
 		NotEnoughGold = "Not enough gold",
 		NotEnoughEssence = "Not enough essence: salvage gear for more",
 		MaxLevel = "Already at the top level",
+		NeedsStars = "This dragon needs more stars to level further",
+		AtPlayerLevel = "Dragons can't pass your level: earn XP to raise it",
 		NotWorn = "Nobody is wearing that",
 		Full = "Your gear bag is full",
 		Mismatch = "Fuse needs three of the same slot and rarity",
@@ -389,6 +393,14 @@ Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
 end
 Hud.actions.unequipGear = function(gearUid: string)
 	result(ask("UnequipGear", { gearUid = gearUid }))
+end
+-- Dragon levels cost Gold, up to the player level (design doc 4.4).
+Hud.actions.levelDragon = function(dragonUid: string)
+	result(ask("LevelDragon", { dragonUid = dragonUid }))
+end
+(Hud.actions :: any).levelAll = function()
+	local r = ask("LevelAll", {})
+	result(r, if r.ok then "+" .. tostring(r.levels) .. " squad levels" else nil)
 end
 Hud.actions.upgradeGear = function(gearUid: string)
 	result(ask("UpgradeGear", { gearUid = gearUid }))

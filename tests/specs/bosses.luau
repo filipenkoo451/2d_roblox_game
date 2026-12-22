@@ -37,6 +37,9 @@ return function()
 		equal(ask(world, player, "GetState").state.rush.tickets, 1, "tickets after a refused start")
 
 		data.level, data.worldsOpened = 200, 3
+		for _, dragon in data.dragons do
+			dragon.level = 200 -- dragon levels cost Gold; the test buys them for free
+		end
 		world.send(player, "CombatEvent", "StartBossRush")
 		world.advance(1)
 		world.send(player, "CombatEvent", "StartBossRush") -- a double tap
