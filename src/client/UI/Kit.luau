@@ -496,10 +496,15 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 			local px = sheet.size
 			local offset, rect
 			if mode == "bust" then
-				-- Grown dragons carry their head in the top right corner of the frame.
-				offset = if px > 128 then Vector2.new(0.48, 0.02) elseif aura then Vector2.new(0.38, 0.14) else Vector2.new(0.38, 0.3)
-				offset = Vector2.new(math.floor(px * offset.X), math.floor(px * offset.Y))
 				rect = math.floor(px * (if px > 128 then 0.52 else 0.56))
+				if sheet.bust then
+					-- The sheet says where the middle of the head is.
+					offset = Vector2.new(math.clamp(math.floor(sheet.bust.X - rect / 2), 0, px - rect), math.clamp(math.floor(sheet.bust.Y - rect / 2), 0, px - rect))
+				else
+					-- Grown dragons carry their head in the top right corner of the frame.
+					offset = if px > 128 then Vector2.new(0.48, 0.02) elseif aura then Vector2.new(0.38, 0.14) else Vector2.new(0.38, 0.3)
+					offset = Vector2.new(math.floor(px * offset.X), math.floor(px * offset.Y))
+				end
 			else
 				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
 				local trim = if px <= 128 and not aura then math.floor(px / 7) else 0
