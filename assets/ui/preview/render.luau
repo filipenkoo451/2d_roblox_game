@@ -219,6 +219,14 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	app.showRush(4, 5, { { icon = "coin", text = "+166419 GOLD" }, { icon = "chest", text = "COMMON GEAR" }, { icon = "egg_rare", text = "RARE EGG" }, { icon = "chest", text = "COMMON GEAR" }, { icon = "orb", text = "+2 FRAGMENTS" }, { icon = "chest", text = "EPIC GEAR" }, { icon = "chest", text = "UNCOMMON GEAR" }, { icon = "chest", text = "RARE GEAR" }, { icon = "egg_common", text = "COMMON EGG" }, { icon = "egg_uncommon", text = "UNCOMMON EGG" } })
+	world.advance(1)
+	save(world, device, "rush_many")
+	for _, child in table.clone(world.gui.children[1].children) do
+		if child.Name == "Reveal" then
+			child.events.Activated:Fire()
+		end
+	end
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")
@@ -317,6 +325,11 @@ do
 	local world, app, store = mount(DEVICES[1])
 	store:patch({ daily = store.state.daily })
 	assert(world.gui.GameUi:FindFirstChild("Window"), "a waiting login gift should open by itself")
+	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
+	assert(not world.gui.GameUi:FindFirstChild("Window"), "a gift shouldn't open on top of the login gift")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(0.2)
+	assert(world.gui.GameUi:FindFirstChild("Window"), "the login gift should come back after the scene")
 	app.close()
 	store:patch({ daily = store.state.daily })
 	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should open only once")

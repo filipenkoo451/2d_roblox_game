@@ -274,6 +274,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	-- Shows a waiting login gift once per visit, but never in someone's first few minutes. If
 	-- something is on screen it waits for the next chance.
 	local offered = false
+	local offerWindow: any = nil -- the window it opened
 	local function offerGift()
 		local daily = store.state.daily
 		local step = store.state.tutorial
@@ -286,6 +287,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
 			offered = true
 			open("Quests", "Gifts")
+			offerWindow = window
 		end
 	end
 
@@ -302,6 +304,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	end
 	local function queueReveal(show: () -> GuiObject)
 		table.insert(reveals, show)
+		-- A login gift nobody asked for makes room, and comes back after the scene.
+		local daily = store.state.daily
+		if window and window == offerWindow and daily and daily.login.canClaim then
+			close()
+			offered = false
+		end
 		if not revealing then
 			nextReveal()
 		end

@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
+local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
@@ -14,6 +15,7 @@ local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
 local AWAY_SECONDS = 8
+local MAX_ROWS = 4 -- rewards in one column
 local BURST_FROM = 4 -- Epic: stars fly out
 local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
@@ -321,24 +323,75 @@ function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiOb
 	return band
 end
 
--- A list of things the player just got, under a title.
+-- Best rarity first, the same thing twice as "2X", and long numbers shortened. The rarity may
+-- only be in the text ("EPIC GEAR").
+local function tidy(rewards: { Types.Reward }): { Types.Reward }
+	type Entry = { reward: Types.Reward, count: number, rank: number, at: number }
+	local list: { Entry } = {}
+	for at, reward in rewards do
+		local text = string.gsub(string.upper(reward.text), "%d%d%d%d+", function(digits)
+			return Format.short(tonumber(digits) :: number)
+		end)
+		local rank = 0
+		for i, rarity in Theme.RarityOrder do
+			if reward.rarity == rarity or string.match(text, "%a+") == string.upper(rarity) then
+				rank = i
+			end
+		end
+		local same = nil
+		for _, entry in list do
+			if entry.rank > 0 and entry.reward.text == text and entry.reward.icon == reward.icon then
+				same = entry
+			end
+		end
+		if same then
+			same.count += 1
+		else
+			table.insert(list, { reward = { icon = reward.icon, rarity = reward.rarity, text = text }, count = 1, rank = rank, at = at })
+		end
+	end
+	table.sort(list, function(a: Entry, b: Entry)
+		return if a.rank ~= b.rank then a.rank > b.rank else a.at < b.at
+	end)
+	local out: { Types.Reward } = {}
+	for i, entry in list do
+		if entry.count > 1 then
+			entry.reward.text = entry.count .. "X " .. entry.reward.text
+		end
+		out[i] = entry.reward
+	end
+	return out
+end
+
+-- A list of things the player just got, under a title. Two columns once there are many.
 function Reveal.rewards(kit: Kit.Kit, gui: ScreenGui, title: string, rewards: { Types.Reward }, note: string?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
 	SoundPlayer.play("Buy")
-	local rows = math.min(#rewards, 5)
+	local list = tidy(rewards)
+	local columns = if #list > MAX_ROWS then 2 else 1
+	local shown = if #list > MAX_ROWS * 2 then MAX_ROWS * 2 - 1 else #list
+	local rows = if columns == 2 then math.ceil(math.min(#list, MAX_ROWS * 2) / 2) else #list
+	local width = if columns == 2 then 460 else 340
 	local top = if note then 96 else 46
-	local height = top + rows * 30 + 22
-	local card = kit:image(layer, "panel", 0, 0, 340, height, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
-	kit:text(card, string.upper(title), 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	local card = kit:image(layer, "panel", 0, 0, width, top + rows * 30 + 22, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+	kit:text(card, string.upper(title), 0, 16, width, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	if note then
-		kit:image(card, "trophy", 82, 42, 48, 48)
-		kit:text(card, string.upper(note), 140, 61, 190, 10, { outline = true })
+		kit:image(card, "trophy", width / 2 - 88, 42, 48, 48)
+		kit:text(card, string.upper(note), width / 2 - 30, 61, 200, 10, { outline = true })
 	end
-	for i = 1, rows do
-		local y = top + (i - 1) * 30
-		kit:setReward(kit:image(card, "chest", 88, y, 26, 26), rewards[i])
-		kit:text(card, string.upper(rewards[i].text), 122, y + 9, 210, 9, { outline = true })
+	local function spot(i: number): (number, number)
+		local column = (i - 1) % columns
+		return (if columns == 2 then 24 + column * 216 else 88), top + (i - 1) // columns * 30
+	end
+	for i = 1, shown do
+		local x, y = spot(i)
+		kit:setReward(kit:image(card, "chest", x, y, 26, 26), list[i])
+		kit:text(card, list[i].text, x + 34, y + 9, 182, 9, { outline = true })
+	end
+	if shown < #list then
+		local x, y = spot(shown + 1)
+		kit:text(card, "+" .. #list - shown .. " MORE", x + 34, y + 9, 182, 9, { color = C.muted, outline = true })
 	end
 	kit:pop(card, 0.8)
 	allowClose()
