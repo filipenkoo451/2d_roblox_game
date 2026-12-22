@@ -14,6 +14,7 @@ local Summons = require(Config:WaitForChild("Summons"))
 local App = require(script.Parent:WaitForChild("App"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local REQUEST_GAP = 0.25 -- the server refuses requests less than 0.2 s apart
 local REFRESH_EVERY = 60 -- catches a new day's free summon and altars opening or closing
@@ -224,6 +225,7 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 		local reply = ask(action, payload)
 		busy = false
 		if not reply.ok then
+			SoundPlayer.play("Deny")
 			app.toast(ERRORS[reply.error or ""] or "That didn't work, try again")
 			refresh()
 		elseif done then

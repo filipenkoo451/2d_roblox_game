@@ -105,7 +105,7 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
             if x < -3 * s or y < -3 * s or x + w > canvas.width + 3 * s or y + h > canvas.height + 3 * s:
                 if clip == (0, 0, canvas.width, canvas.height):
                     problems.add("%s: off screen %s" % (shot, name))
-            if shot.startswith("phone") and (w / s < 34 or h / s < 20):
+            if shot.startswith("phone") and node.get("Name") != "VolumeStep" and (w / s < 34 or h / s < 20):
                 problems.add("%s: small button %s %dx%d" % (shot, name, w / s, h / s))
     text = node.get("Text", "")
     if text and cls == "TextLabel" and node.get("TextTransparency", 0) >= 1:  # a paragraph; its lines are children

@@ -2,7 +2,9 @@
 -- Dragon collection: pick a dragon, level it up, put it in the squad.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
@@ -10,6 +12,11 @@ local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
+
+type Stage = { name: string, level: number }
+
+-- The stages in order of level; empty until the config has them.
+local STAGES: { Stage } = (CombatConfig :: any).Evolution or {}
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
@@ -51,7 +58,9 @@ local function build(ctx: Context.Context, content: Frame)
 	local roleText = kit:text(card, "", 116, 64, 100, 9, { color = C.muted })
 	local setStars = kit:stars(card, 116, 80)
 	local slotsText = kit:text(card, "", 116, 98, 100, 9, { color = C.muted })
-	local levelText = kit:text(card, "", 10, 124, 204, 9, { color = C.gold })
+	local stageText = kit:text(card, "", 116, 110, 100, 9, { color = C.good })
+	local levelText = kit:text(card, "", 10, 124, 96, 9, { color = C.gold })
+	local nextText = kit:text(card, "", 106, 124, 108, 9, { align = "right", color = C.muted })
 	kit:image(card, "heart", 8, 138, 16, 16)
 	local hpText = kit:text(card, "", 27, 142, 84, 9)
 	kit:image(card, "swords", 114, 138, 16, 16)
@@ -118,6 +127,15 @@ local function build(ctx: Context.Context, content: Frame)
 		setStars(dragon.stars)
 		slotsText.Text = dragon.gearSlots .. " GEAR SLOT" .. (if dragon.gearSlots == 1 then "" else "S")
 		levelText.Text = "LEVEL " .. dragon.level .. "/" .. dragon.maxLevel
+		stageText.Text = string.upper(dragon.stage or "")
+		nextText.Text = if dragon.stage then "FULLY GROWN" else ""
+		if dragon.stage then
+			for i = #STAGES, 1, -1 do
+				if STAGES[i].level > dragon.level then
+					nextText.Text = string.upper(STAGES[i].name) .. " LV" .. STAGES[i].level
+				end
+			end
+		end
 		hpText.Text = Format.short(dragon.hp)
 		powerText.Text = Format.short(dragon.power)
 

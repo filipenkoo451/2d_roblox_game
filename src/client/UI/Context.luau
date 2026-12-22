@@ -11,6 +11,7 @@ export type Context = {
 	kit: Kit.Kit,
 	store: Store.Store,
 	act: (name: string, ...any) -> (), -- sends a request to the server
+	saveVolumes: (music: number, effects: number) -> (),
 	open: (screen: string, arg: any?) -> (),
 	toggle: (screen: string) -> (),
 	now: () -> number, -- server time

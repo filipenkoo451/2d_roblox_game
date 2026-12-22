@@ -9,6 +9,7 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
+local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
@@ -121,14 +122,18 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		end
 	end
 	stage(1)
+	local peeks = not eggIcon and Theme.EGG_SHEET ~= ""
+	SoundPlayer.hatch(prize.rarity, if peeks then 2.25 else 1.65)
 
 	task.spawn(function()
 		-- Three wobbles, each harder than the last. The shell cracks on the second.
 		for i = 1, 3 do
 			if i == 2 then
 				stage(2)
+				SoundPlayer.play("EggCrack")
 			end
 			task.wait(0.35)
+			SoundPlayer.play("EggWobble")
 			for _, angle in { -1, 1, -1, 0 } do
 				if not layer.Parent then
 					return
@@ -137,7 +142,7 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 				task.wait(0.05)
 			end
 		end
-		if not eggIcon and Theme.EGG_SHEET ~= "" then
+		if peeks then
 			stage(3) -- the hatchling peeks out
 			kit:pop(egg, 0.9)
 			task.wait(0.6)
@@ -196,6 +201,7 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 	for _, prize in prizes do
 		best = math.max(best, table.find(Theme.RarityOrder, prize.rarity) or 1)
 	end
+	SoundPlayer.hatch(Theme.RarityOrder[best], 0)
 	sunburst(kit, layer, 0, Theme.RarityOrder[best], 3)
 	kit:text(layer, "SUMMON RESULTS", 0, 0, 400, 20, { size = 2, align = "center", color = C.gold, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -122) })
 
@@ -237,6 +243,7 @@ function Reveal.pet(kit: Kit.Kit, gui: ScreenGui, id: string, isNew: boolean): G
 		allowClose()
 		return layer
 	end
+	SoundPlayer.hatch(pet.rarity, 0.45)
 	local egg = kit:image(layer, "egg_pet", 0, 0, 128, 128, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -10) })
 	task.spawn(function()
 		task.wait(0.15)
@@ -318,6 +325,7 @@ end
 function Reveal.rewards(kit: Kit.Kit, gui: ScreenGui, title: string, rewards: { Types.Reward }, note: string?): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
+	SoundPlayer.play("Buy")
 	local rows = math.min(#rewards, 5)
 	local top = if note then 96 else 46
 	local height = top + rows * 30 + 22
@@ -358,6 +366,7 @@ function Reveal.gift(kit: Kit.Kit, gui: ScreenGui, title: string, item: string, 
 			return
 		end
 		opened = true
+		SoundPlayer.hatch(rarity, if grand then 0.7 else 0.3)
 		tapText:Destroy()
 		task.spawn(function()
 			for i = 1, if grand then 14 else 6 do
@@ -408,6 +417,7 @@ function Reveal.welcome(kit: Kit.Kit, gui: ScreenGui, gold: string, away: string
 	local layer, allowClose = backdrop(kit, gui)
 	sunburst(kit, layer, 0, "Legendary", 3)
 	local gained = levels or 0
+	SoundPlayer.play("Buy")
 	local card = kit:image(layer, "panel", 0, 0, 340, 210 + (if xp then 28 else 0) + (if gained > 0 then 16 else 0), nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
 	kit:text(card, "WELCOME BACK!", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	kit:image(card, "chest", 122, 42, 96, 96)
