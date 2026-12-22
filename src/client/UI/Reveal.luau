@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Types = require(script.Parent:WaitForChild("Types"))
 
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
@@ -213,6 +214,73 @@ function Reveal.pet(kit: Kit.Kit, gui: ScreenGui, id: string, isNew: boolean): G
 			allowClose()
 		end
 	end)
+	return layer
+end
+
+-- A band across the screen when a boss walks in. It never blocks taps and leaves by itself.
+function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiObject
+	local secret = boss.tier == "Secret"
+	local color = if secret then C.pink else C.bad
+	local band = kit:box(gui, 0, 0, 0, 0, {
+		Name = "BossIntro",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.45),
+		Size = UDim2.new(1, 0, 0, kit:px(112)),
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.12,
+		ZIndex = 9,
+	})
+	local inside = kit:box(band, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), ClipsDescendants = true })
+	local rays = kit:image(inside, "rays", 0, 0, 192, 192, color, { AnchorPoint = MIDDLE, Position = kit:at(1, -110, 0.5, 0), ImageTransparency = 0.4 })
+	local edges = {}
+	for i, y in { 0, 1 } do
+		edges[i] = kit:box(band, 0, 0, 0, 0, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, kit:px(4)), BackgroundColor3 = color, BackgroundTransparency = 0 })
+	end
+	-- The boss is taller than the band, so its head pokes out on top.
+	local picture = kit:image(band, "swords", 0, 0, 128, 128, nil, { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(1, 80, 1, -4) })
+	kit:setBoss(picture, boss.id or "")
+	-- Names go up to 20 letters, so long ones are drawn a size smaller.
+	local size = if #boss.name > 12 then 2 else 3
+	local warning = kit:text(band, if secret then "A SECRET BOSS APPEARS!" else "BOSS INCOMING!", 60, 16, 360, 18, { size = 2, color = color, outline = true })
+	kit:text(band, string.upper(boss.name), 60, 42, 360, size * 8 + 4, { size = size, color = C.white, outline = true })
+	kit:text(band, string.upper(boss.title or ""), 60, 76, 360, 9, { color = C.gold, outline = true })
+
+	TweenService:Create(picture, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = kit:at(1, -110, 1, -4) }):Play()
+	task.spawn(function()
+		for i = 1, 16 do
+			task.wait(0.15)
+			if not band.Parent then
+				return
+			end
+			local lit = if i % 2 == 0 then color elseif secret then C.gold else C.white
+			warning.TextColor3 = lit
+			rays.ImageTransparency = if i % 2 == 0 then 0.4 else 0.15 -- turning it would break the clipping
+			for _, edge in edges do
+				edge.BackgroundColor3 = lit
+			end
+		end
+		band:Destroy()
+	end)
+	return band
+end
+
+-- How a Boss Rush ended. `rewards` are ready texts with an atlas icon.
+function Reveal.rush(kit: Kit.Kit, gui: ScreenGui, beaten: number, total: number, rewards: { { icon: string, text: string } }): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	sunburst(kit, layer, 0, "Legendary", 3)
+	local rows = math.min(#rewards, 5)
+	local height = 112 + rows * 26
+	local card = kit:image(layer, "panel", 0, 0, 340, height, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
+	kit:text(card, if beaten >= total then "RUSH COMPLETE!" else "RUSH OVER", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
+	kit:image(card, "trophy", 82, 42, 48, 48)
+	kit:text(card, beaten .. "/" .. total .. " BOSSES", 140, 61, 190, 10, { outline = true })
+	for i = 1, rows do
+		local reward = rewards[i]
+		kit:image(card, reward.icon, 82, 72 + i * 26, 20, 20)
+		kit:text(card, string.upper(reward.text), 110, 78 + i * 26, 220, 9, { outline = true })
+	end
+	kit:pop(card, 0.8)
+	allowClose()
 	return layer
 end
 

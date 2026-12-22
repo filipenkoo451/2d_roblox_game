@@ -8,6 +8,9 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
+local Bosses = require(Shared:WaitForChild("Config"):WaitForChild("Bosses"))
+local EnemySheetsModule = Shared:FindFirstChild("EnemySheets")
+local EnemySheets: { [string]: any }? = if EnemySheetsModule then (require :: any)(EnemySheetsModule) else nil
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
@@ -170,6 +173,17 @@ function Kit.setPet(self: Kit, target: any, id: string, golden: boolean?)
 		end
 	end
 	self:setSprite(target, "pet", if pet then Theme.Rarity[pet.rarity] else nil)
+end
+
+-- A boss by its id in Config/Bosses; its element's icon until the enemy sheets are in.
+function Kit.setBoss(self: Kit, target: any, id: string)
+	local boss = Bosses.List[id]
+	local sheet = if boss and EnemySheets then EnemySheets[boss.sprite] else nil
+	if sheet then
+		showFrame(target, sheet.image, sheet.size, sheet.offset.X // sheet.size, sheet.offset.Y // sheet.size)
+	else
+		self:setSprite(target, if boss then string.lower(boss.element) else "swords")
+	end
 end
 
 function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: number, w: number, h: number, tint: Color3?, props: Props?): ImageLabel

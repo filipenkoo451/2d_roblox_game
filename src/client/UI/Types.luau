@@ -123,9 +123,17 @@ export type State = {
 	petEgg: { cost: number }, -- Gold; 0 while the server sells none
 	worlds: { World },
 	shop: { Product },
+	-- Boss Rush; nil hides it. lineup: how many bosses of Bosses.RushOrder the player has beaten.
+	-- best: most bosses beaten in one run. stage: the boss being fought while a run is on.
+	rush: { tickets: number, nextTicketAt: number?, lineup: number, best: number, stage: number? }?,
+	-- Secret bosses; nil hides them. fragments are by boss id; `needed` of them hatch the dragon.
+	secret: { keys: number, fragments: { [string]: number }, needed: number }?,
 	needsStarter: boolean, -- true until the player has picked their first dragon
-	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon
+	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses
 }
+
+-- For the warning when a boss walks in.
+export type BossIntro = { id: string?, name: string, title: string?, tier: string, element: string }
 
 -- Every request the UI can make. The server checks each one; a missing one does nothing.
 export type Actions = {
@@ -149,6 +157,9 @@ export type Actions = {
 	buyPetEgg: (() -> ())?,
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,
+	startRush: (() -> ())?,
+	useSecretKey: ((boss: string) -> ())?,
+	hatchFragments: ((boss: string) -> ())?,
 	travel: ((world: number) -> ())?,
 	buyProduct: ((key: string) -> ())?,
 	menuSeen: ((menu: string) -> ())?,

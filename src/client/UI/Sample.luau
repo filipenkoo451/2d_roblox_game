@@ -139,6 +139,8 @@ function Sample.state(now: number): Types.State
 			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
+		rush = { tickets = 1, nextTicketAt = now + 3600 * 7, lineup = 3, best = 2 },
+		secret = { keys = 1, fragments = { Goldenroot = 100, Borealyx = 34 }, needed = 100 },
 		petEgg = { cost = 5000 },
 		worlds = {
 			{ id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = 41 },
@@ -300,6 +302,22 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				end
 				getApp().showSummon(prizes)
 			end
+		end,
+		startRush = function()
+			local rush = table.clone(state.rush :: any)
+			rush.tickets, rush.stage = 0, 1
+			store:patch({ rush = rush })
+		end,
+		useSecretKey = function()
+			local secret = table.clone(state.secret :: any)
+			secret.keys -= 1
+			store:patch({ secret = secret })
+		end,
+		hatchFragments = function(id)
+			local secret = table.clone(state.secret :: any)
+			secret.fragments = table.clone(secret.fragments)
+			secret.fragments[id] -= secret.needed
+			store:patch({ secret = secret })
 		end,
 		buyPetEgg = function()
 			if spend("gold", state.petEgg.cost) then

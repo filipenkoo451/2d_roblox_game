@@ -17,7 +17,12 @@
     - `pets = { { uid = petId, count, golden, equipped } }`
     - `petSlots = Pets.slots(bestWave)`; 0 locks buying and says "AT WAVE 20"
     - `petEgg = { cost }`; the screen shows "still asleep" while it is 0
-    - Actions: `buyPetEgg()`, `togglePet(petId)`, `mergePet(petId)`. After a purchase call `Hud.app().showPet(petId, isNew)`.
+    - Actions: `buyPetEgg()`, `togglePet(petId)`, `mergePet(petId)`. The UI plays the hatch scene itself on the `PetHatched` push, so the "New pet" toast can go.
+12. **Boss Rush and secret bosses:** the Bosses screen is ready and its HUD button stays hidden until you patch one of these:
+    - `rush = { tickets, nextTicketAt?, lineup, best, stage? }`. `lineup` is how many bosses of `Bosses.RushOrder` the player has beaten, `best` the most beaten in one run, `stage` the boss being fought while a run is on (the wave plate then says "RUSH 3").
+    - `secret = { keys, fragments = { [bossId] = count }, needed = 100 }`
+    - Actions: `startRush()`, `useSecretKey(bossId)`, `hatchFragments(bossId)`. After a run call `Hud.app().showRush(beaten, total, { { icon, text } })`; icons are atlas names such as `coin`, `essence`, `helmet`, `gem`.
+    - The boss warning needs nothing new. It plays on `WaveStart` when `bossTier` is `World` or `Secret`.
 
 ## To Testing
 
