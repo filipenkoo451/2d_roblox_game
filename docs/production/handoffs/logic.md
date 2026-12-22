@@ -164,6 +164,20 @@ Requests (`CollectionRequest`):
 - **Events:** `WaveStart` carries `mode = "rush" | "secret"`, `rushStage` and `rushTotal`. Other events: `SecretBossAppears { bossId, name }`, `SecretBossBeaten`, `SecretBossEscaped`, `RushEnd { beaten, total, best, rewards = { gold, drops } }`. `EnemyDied.drops` can hold `{ kind = "fragments", dragonId, count }`. Push: `Fragments { dragonId, have, need }`.
 - `State` adds `rush = { tickets, nextTicketAt?, lineup, best }` and `secret = { keys, fragments, needed }`.
 - **HUD** (`Controllers/Collection`): patches `rush` (with `stage` during a run, and `nextTicketAt` on the UI clock) and `secret`. It fills `startRush`, `useSecretKey` and `hatchFragments`, and calls `Hud.app().showRush(beaten, total, rewards)` on `RushEnd`.
+## Codex (`src/server/Codex/CodexService.luau`, numbers in `Config/Codex.luau`)
+
+- **What counts.** Every dragon of a world once it was ever owned. Of the three starters only the one the player chose counts, in world 1 (`Codex.dragonsOf(world, starterId)`), and every gear piece of the world's set: one per slot, any rarity (`"<set>:<slot>"`), once ever owned. Nothing is lost by salvaging, fusing or anything else. Save: `data.codex = { dragons, gear, claimed }`.
+- **Rewards per world**, claimed by the player once each:
+  - half the dragons: 20 Gems
+  - all the dragons: 100 Gems and an Epic egg
+  - half the gear: 20 Gems
+  - all the gear: 100 Gems and a Legendary piece of that world's set
+
+  Gems are earned Gems.
+- **Request:** `ClaimCodex { world, kind = "dragons" | "gear", tier = "half" | "full" }` gives back ok, or `NotDone`, `AlreadyClaimed`, `EggsFull`, `Full` (gear bag), `BadRequest`.
+- **State:** `codex = { worlds = { [w] = { dragons = { have, total, owned = { id } }, gear = { have, total, owned = { "set:slot" } }, rewards = { { kind, tier, need, reward = { gems, egg?, gear? }, ready, claimed } } } } }`. The full lists come from `Codex.dragonsOf(w)` and `Codex.gearOf(w)`, and the drop odds from `Waves`.
+- **HUD:** patched as `codex`. `Hud.actions.claimCodex(world, kind, tier)`.
+
 ## Server world boss (`src/server/WorldBoss/WorldBossService.luau`, `CombatService`, numbers in `Config/WorldBoss.luau`)
 
 - **Clock.** The boss comes every 2 hours (UTC, so every server agrees) and stays 45 minutes. `WorldBoss.window(t)` gives `id, startsAt, endsAt, here, nextAt`. The world bosses take turns (`Bosses.RushOrder`).
@@ -190,7 +204,8 @@ Requests (`CollectionRequest`):
 - **Safe claims:** each claim is recorded in the save before it pays, in the same server step, so double taps and rejoining can't pay twice. Gems go through `MonetizationService.addEarnedGems` (earned gems), eggs through `Roster.giveEgg`, and gold is minutes of 1x online gold at the best wave.
 - **Save:** `login = { lastDay, claims }` and `daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }`.
 - `State` adds `daily = { resetsAt, login = { canClaim, day, claimedToday, calendar }, quests = { { id, text, goal, progress, done, claimed, reward } }, allDone = { reward, claimed } }`.
-- **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` and `claimDailyBonus`. The GUI chat's field names can replace this shape.
+- **Weekly quests:** 3 a week from `Daily.WeeklyPool`, with the same kinds and bigger goals. Weeks start Monday 00:00 UTC. They are rolled per player and week, and counted from the same events. `ClaimWeeklyQuest { questId }` pays each once (15 to 20 Gems with Gold minutes, or a Rare egg). `ClaimWeeklyBonus` pays `Daily.WeeklyAllDoneReward` (50 Gems, an Epic egg and a Secret Key) once all three are claimed. Save: `weekly = { week, quests, allClaimed }`. State: `daily.weekly = { resetsAt, quests, allDone }`, with the same shapes as the daily ones. `state.eggsFull` (and the HUD's `eggsFull`) is true while the egg bag has no room, so egg rewards would be refused with `EggsFull`.
+- **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` `claimDailyBonus`, `claimWeeklyQuest(questId)` and `claimWeeklyBonus`. The GUI chat's field names can replace this shape.
 ## Skills, roles and enemy effects (`CombatService`, numbers in `CombatConfig`)
 
 - **Normal skills** (design doc 4.5): every dragon fires one on a cooldown, with a short banner. A dragon's own `special` in `Config/Dragons` wins, otherwise `CombatConfig.RoleSkills[role]` applies:
