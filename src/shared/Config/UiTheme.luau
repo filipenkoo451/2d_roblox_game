@@ -4,7 +4,7 @@
 local UiTheme = {}
 
 -- Uploaded assets/ui/ui_atlas.png. While this is empty the UI draws plain boxes instead.
-UiTheme.ATLAS_IMAGE = "rbxassetid://107787867615220"
+UiTheme.ATLAS_IMAGE = "rbxassetid://79038007256151"
 
 -- Item pictures in 64 px frames, one column per rarity. While one is empty, the simpler icons
 -- in the atlas are used.
