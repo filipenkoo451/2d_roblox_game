@@ -321,6 +321,59 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 192,
 		bust = Vector2.new(168, 100), -- head centre in the frame, for close-up portraits
 	},
+	Halopup = {
+		image = "rbxassetid://98678057769597",
+		flash = "rbxassetid://88556848228452",
+		size = 128,
+	},
+	Featherkin = {
+		image = "rbxassetid://126545422059988",
+		flash = "rbxassetid://138068510875804",
+		size = 128,
+	},
+	Chimeling = {
+		image = "rbxassetid://125941255017367",
+		flash = "rbxassetid://112707792923558",
+		size = 128,
+	},
+	Sunspark = {
+		image = "rbxassetid://101034464983916",
+		flash = "rbxassetid://87150220466105",
+		size = 128,
+	},
+	Dawnfeather = {
+		image = "rbxassetid://75179133714153",
+		flash = "rbxassetid://115453473713917",
+		size = 128,
+	},
+	Pegasyr = {
+		image = "rbxassetid://127313317052143",
+		flash = "rbxassetid://101003126928879",
+		aura = "rbxassetid://78455396012982",
+		size = 128,
+		bust = Vector2.new(114, 62), -- head centre in the frame, for close-up portraits
+	},
+	Solmane = {
+		image = "rbxassetid://90877385697076",
+		flash = "rbxassetid://138810848356566",
+		aura = "rbxassetid://127154689075550",
+		size = 192,
+		bust = Vector2.new(143, 90), -- head centre in the frame, for close-up portraits
+	},
+	Empyrix = {
+		image = "rbxassetid://129308301707865",
+		flash = "rbxassetid://137679650298347",
+		aura = "rbxassetid://80660035097495",
+		size = 192,
+		bust = Vector2.new(133, 63), -- head centre in the frame, for close-up portraits
+	},
+	Lumenara = {
+		image = "rbxassetid://113936167326760",
+		flash = "rbxassetid://98970825212046",
+		aura = "rbxassetid://75096076051099",
+		size = 192,
+		bust = Vector2.new(128, 77), -- head centre in the frame, for close-up portraits
+	},
 	Rimeclaw = {
 		image = "rbxassetid://93934954910409",
 		flash = "rbxassetid://70926640414122",
