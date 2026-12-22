@@ -25,7 +25,8 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `needsStarter` (true shows the full-screen "pick your dragon") | `chooseStarter`: answer with `needsStarter = false`; the reveal follows by itself | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear`, `fuseGear({ uid, uid, uid })` | Logic |
 | `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
-| `pets`, `petSlots`, `petEgg`, `petMerge` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
+| `rush`, `secret` | `startRush`, `useSecretKey`, `hatchFragments` | Logic |
+| `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
@@ -35,7 +36,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 
 ## Rules that matter
 
-- **Odds:** `summon.odds` and `petEgg.odds` must be built from the same table the server rolls with. The altar takes them from every server answer. While the server keeps it closed (`summon.open` is false) the screen shows the "opening soon" scene.
+- **Odds:** `summon.odds` must be built from the same table the server rolls with. The altar takes them from every server answer. While the server keeps it closed (`summon.open` is false) the screen shows the "opening soon" scene.
 - **Restricted players:** when the server says paid random items are not allowed, `summon.balance` holds the earned gems, the altar explains it, and gem packs say they can't be used there. The server still decides.
 - **Egg skips** always open the "finish this egg" window first, with the odds or the dragon inside from `QuoteHatchSkip`.
 - **Placeholders:** products whose id is 0 are hidden. While a shop tab is empty it shows "the merchant is unpacking".

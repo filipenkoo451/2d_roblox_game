@@ -31,6 +31,10 @@ local Client = script.Parent.Parent
 local Hud = require(Client:WaitForChild("UI"):WaitForChild("Hud")) :: any
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
 local request = ReplicatedStorage:WaitForChild("CollectionRequest") :: RemoteFunction
+local combatEvent = ReplicatedStorage:WaitForChild("CombatEvent") :: RemoteEvent
+
+-- Boss Rush stage, from the fight (nil outside a run).
+local rushStage: number? = nil
 
 local NEST_UNLOCKS = { "", "REACH WAVE 30", "REACH WORLD 3", "EXTRA NEST PASS" }
 local MAX_NESTS = 4
@@ -144,6 +148,22 @@ local function toGear(uid: string, item)
 		wornBy = item.wornBy,
 		upgradeCost = item.upgradeGold,
 		salvage = item.salvage,
+	}
+end
+
+-- The Boss Rush part of the state, with the server times turned into the UI's clock.
+local function rushPart(state): any
+	local rush = state.rush
+	if not rush then
+		return nil
+	end
+	local offset = workspace:GetServerTimeNow() - state.now
+	return {
+		tickets = rush.tickets,
+		nextTicketAt = if rush.nextTicketAt then rush.nextTicketAt + offset else nil,
+		lineup = #rush.lineup, -- the screen wants how many bosses are in the run (BUG-029)
+		best = rush.best,
+		stage = rushStage,
 	}
 end
 
@@ -273,6 +293,8 @@ local function apply(state)
 		nests = nests,
 		gear = gear,
 		worlds = worlds,
+		rush = rushPart(state),
+		secret = state.secret,
 		pets = pets,
 		petSlots = petInfo.petSlots or 0,
 		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
@@ -315,6 +337,7 @@ local function result(r, okText: string?)
 		Mismatch = "Fuse needs three of the same slot and rarity",
 		MaxRarity = "That's already the rarest kind",
 		Locked = "Not open yet",
+		Busy = "Finish this boss fight first",
 		SlotsFull = "All pet slots are in use",
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
@@ -344,13 +367,24 @@ Hud.actions.buyPetEgg = function()
 	local r = ask("BuyPetEgg")
 	if not r.ok then
 		result(r)
-	end -- the hatch scene plays from the PetHatched push
+	end -- the UI plays the hatch scene from the PetHatched push
 end
 Hud.actions.togglePet = function(petId: string)
 	result(ask("TogglePet", { petId = petId }))
 end
 Hud.actions.mergePet = function(petId: string)
 	result(ask("MergePet", { petId = petId }), "Your pet turned golden!")
+end
+
+-- Bosses: Boss Rush and secret bosses (fights are started on the combat remote).
+Hud.actions.startRush = function()
+	combatEvent:FireServer("StartBossRush")
+end
+Hud.actions.useSecretKey = function(bossId: string)
+	combatEvent:FireServer("UseSecretKey", bossId)
+end
+Hud.actions.hatchFragments = function(bossId: string)
+	result(ask("HatchFragments", { dragonId = bossId }), "The Secret egg is in your nest!")
 end
 
 Hud.actions.salvageGear = function(gearUid: string)
@@ -413,12 +447,48 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
 		})
-	elseif kind == "PetHatched" then
-		pcall(function()
-			Hud.app().showPet(data.petId, data.isNew)
-		end)
+	-- (PetHatched: the UI plays the pet hatch scene by itself.)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
+	end
+end)
+
+-- RushEnd's { gold, drops } as the results screen's list of { icon, text } (BUG-030).
+local function rushRewards(rewards): { { icon: string, text: string } }
+	local list = {}
+	if not rewards then
+		return list
+	end
+	if (rewards.gold or 0) > 0 then
+		table.insert(list, { icon = "coin", text = "+" .. tostring(rewards.gold) .. " GOLD" })
+	end
+	for _, drop in rewards.drops or {} do
+		if drop.kind == "egg" then
+			table.insert(list, { icon = "egg_" .. string.lower(drop.rarity), text = string.upper(drop.rarity) .. " EGG" })
+		elseif drop.kind == "gear" then
+			table.insert(list, { icon = "chest", text = string.upper(drop.rarity) .. " GEAR" })
+		elseif drop.kind == "fragments" then
+			table.insert(list, { icon = "orb", text = "+" .. tostring(drop.count) .. " FRAGMENTS" })
+		end
+	end
+	return list
+end
+
+-- Boss Rush progress and results come with the fight.
+combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "WaveStart" then
+		local stage = if data.mode == "rush" then data.rushStage else nil
+		if stage ~= rushStage then
+			rushStage = stage
+			if latest then
+				Hud.patch({ rush = rushPart(latest) })
+			end
+		end
+	elseif kind == "RushEnd" then
+		rushStage = nil
+		pcall(function()
+			Hud.app().showRush(data.beaten, data.total, rushRewards(data.rewards))
+		end)
 	end
 end)
 

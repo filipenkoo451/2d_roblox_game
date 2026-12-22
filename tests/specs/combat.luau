@@ -253,7 +253,10 @@ return function()
 		end, 300), "the two dragons were never ready together")
 		world.send(player, REMOTE, "Ultimate", 3)
 		world.send(player, REMOTE, "Ultimate", 2)
-		world.advance(1)
+		-- If the first one ends the wave, the second waits for the next enemies.
+		world.advanceUntil(function()
+			return #world.eventsOf("Ultimate") >= 2
+		end, 5)
 		equal(#world.eventsOf("Ultimate"), 2, "ultimates fired")
 	end)
 

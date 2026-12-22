@@ -12,6 +12,7 @@ local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
+local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
 local UI = script.Parent:WaitForChild("UI")
 local UiKit = require(UI:WaitForChild("UiKit"))
 local Hud = require(UI:WaitForChild("Hud")) :: any
@@ -46,6 +47,7 @@ local ROLE_LOOK = {
 }
 local TIER_SIZE = { Tutorial = 0.2, Elite = 0.2, World = 0.28, Secret = 0.28 }
 local FLY_LIFT = 0.17
+local IMAGE_TOP_PAD = 0.22 -- share of a sprite frame above the creature's head
 
 -- World: background + battle stage, shaken as one on ultimates -----------------
 
@@ -58,6 +60,12 @@ local gui = make("ScreenGui", {
 
 local world = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1 }, gui)
 Background.create(world, GROUND_Y)
+-- Each world has its own backdrop (BUG-023): set it now and whenever the world changes.
+local function showWorld()
+	pcall(Background.setWorld, (player:GetAttribute("World") or 1) :: number)
+end
+showWorld()
+player:GetAttributeChangedSignal("World"):Connect(showWorld)
 local stage = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6 }, world)
 
 local flash = make("Frame", {
@@ -277,29 +285,6 @@ local function dragonTop(slot: number): UDim2
 	return UDim2.fromScale(spot.x, spot.y - DRAGON_SIZE)
 end
 
-local function projectile(fromIndex: number, target: GuiObject, onHit: () -> ())
-	local spot = TEAM_SPOTS[fromIndex] or TEAM_SPOTS[1]
-	local member = squad[fromIndex]
-	local ball = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(spot.x + 0.05, spot.y - DRAGON_SIZE * 0.6),
-		Size = UDim2.fromScale(1, 0.025),
-		BackgroundColor3 = if member then member.color else WHITE,
-		BorderSizePixel = 0,
-		ZIndex = 14,
-	}, stage)
-	make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, ball)
-	corner(ball, 100)
-	make("UIStroke", { Color = WHITE, Thickness = 1.5 }, ball)
-	local tween = TweenService:Create(ball, TweenInfo.new(0.15, Enum.EasingStyle.Linear), {
-		Position = target.Position - UDim2.fromScale(0, 0.04),
-	})
-	tween.Completed:Connect(function()
-		ball:Destroy()
-		onHit()
-	end)
-	tween:Play()
-end
 
 -- Damage number colour by the element wheel: strong orange, weak grey.
 local function damageColor(element: number?, crit: boolean?): Color3
@@ -318,7 +303,7 @@ end
 -- walk: progress along the path (0..1), paid out at the current game speed, so pause
 -- and speed changes reach enemies that are still walking in (BUG-008).
 type Walk = { y: number, startX: number, stopX: number, seconds: number, progress: number, at: number, tween: Tween? }
-type EnemyView = { frame: CanvasGroup, bar: Frame, size: number, walk: Walk? }
+type EnemyView = { frame: CanvasGroup, bar: Frame, size: number, walk: Walk?, element: string?, role: string?, tier: string? }
 local enemyViews: { [number]: EnemyView } = {}
 
 local gameSpeed, paused = 1, false
@@ -381,10 +366,12 @@ local function spawnEnemy(info)
 	frame.ZIndex = 5
 	frame.Parent = stage
 
-	-- CanvasGroups clip their children, so the HP bar sits inside the top edge.
+	-- CanvasGroups clip their children, so the HP bar sits inside the frame, at the top of
+	-- what you see: real sprites have empty space above the creature (BUG-024).
+	local topPad = if sheet then IMAGE_TOP_PAD else 0
 	local barBack = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
+		Position = UDim2.fromScale(0.5, topPad),
 		Size = UDim2.new(0.9, 0, 0, 5),
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 		BorderSizePixel = 0,
@@ -393,7 +380,7 @@ local function spawnEnemy(info)
 	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
 	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
-	local view: EnemyView = { frame = frame, bar = hpBar, size = size }
+	local view: EnemyView = { frame = frame, bar = hpBar, size = size * (1 - topPad), element = info.element, role = info.role, tier = info.tier }
 	enemyViews[info.id] = view
 	-- The server sends real seconds at the current speed; keep game seconds.
 	local walkGame = info.walkTime * gameSpeed
@@ -408,6 +395,23 @@ end
 local function enemyTop(view: EnemyView): UDim2
 	return view.frame.Position - UDim2.fromScale(0, view.size + 0.01)
 end
+
+-- Attack effects (src/client/EffectPlayer.luau, recipes in Config/Effects).
+local effects = EffectPlayer.new({
+	parent = stage,
+	groundY = GROUND_Y,
+	behindZ = 2,
+	frontZ = 13, -- fighters sit at 5 to 9, damage text at 15
+	flash = function(color: Color3, strength: number)
+		flash.BackgroundColor3 = color
+		flash.BackgroundTransparency = 1 - strength
+		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	end,
+	shake = shake,
+	speed = function(): number
+		return if paused then 0 else gameSpeed
+	end,
+})
 
 -- Server events ----------------------------------------------------------------
 
@@ -424,13 +428,63 @@ function handlers.WaveStart(data)
 	for _, info in data.enemies do
 		spawnEnemy(info)
 	end
-	if data.boss then
+	if data.mode == "rush" then
+		Hud.showWaveText(string.format("BOSS RUSH %d/%d", data.rushStage or 1, data.rushTotal or 1), GOLD)
+		shake(6, 0.4)
+	elseif data.boss then
 		local boss = data.enemies[1]
 		local title = if boss and boss.name then string.upper(boss.name) else "BOSS"
 		Hud.showWaveText(title .. "!", RED)
 		shake(6, 0.4)
 	else
 		Hud.showWaveText("WAVE " .. tostring(data.wave), WHITE)
+	end
+end
+
+-- Fighter centres, as shares of the screen (for the effect player).
+local function dragonCentre(slot: number): EffectPlayer.Point
+	local spot = TEAM_SPOTS[slot] or TEAM_SPOTS[1]
+	return { x = spot.x, y = spot.y - DRAGON_SIZE * 0.5 }
+end
+
+local function enemyCentre(view: EnemyView): EffectPlayer.Point
+	local p = view.frame.Position
+	return { x = p.X.Scale, y = p.Y.Scale - view.size * 0.5 }
+end
+
+local function squadCentres(): { EffectPlayer.Point }
+	local list = {}
+	for i in squad do
+		table.insert(list, dragonCentre(i))
+	end
+	return list
+end
+
+local function elementOf(slot: number): string
+	local member = squad[slot]
+	local def = member and Dragons.List[member.id]
+	return if def then def.element else "Fire"
+end
+
+-- Deaths that wait for an ultimate's impact (step 5 of the effects hand-off).
+local awaitingImpact: { [number]: number } = {} -- enemy id -> impacts still to land
+local heldDeaths: { [number]: () -> () } = {}
+
+local function holdFor(ids: { number })
+	for _, id in ids do
+		awaitingImpact[id] = (awaitingImpact[id] or 0) + 1
+	end
+end
+
+local function releaseFor(ids: { number })
+	for _, id in ids do
+		local left = (awaitingImpact[id] or 1) - 1
+		awaitingImpact[id] = if left > 0 then left else nil
+		if not awaitingImpact[id] and heldDeaths[id] then
+			local run = heldDeaths[id]
+			heldDeaths[id] = nil
+			run()
+		end
 	end
 end
 
@@ -442,15 +496,16 @@ function handlers.Hit(data)
 	if not view then
 		return
 	end
-	projectile(data.dragon, view.frame, function()
-		if not view.frame.Parent then
-			return
+	holdFor({ data.id })
+	effects:shot(elementOf(data.dragon) :: any, dragonCentre(data.dragon), enemyCentre(view), data.crit, function()
+		if view.frame.Parent then
+			view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
+			local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
+			popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
+			wobble(view.frame, 12)
+			tint(view.frame, Color3.fromRGB(255, 150, 150))
 		end
-		view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
-		local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
-		popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
-		wobble(view.frame, 12)
-		tint(view.frame, Color3.fromRGB(255, 150, 150))
+		releaseFor({ data.id })
 	end)
 end
 
@@ -473,33 +528,49 @@ local function playSkill(data, fromGear: boolean)
 		art = if member then member.id else nil,
 		element = if def then def.element else nil,
 	})
-	screenFlash(color)
-	shake(if data.target == "Single" then 8 else 14, 0.5)
 	lunge(member and member.sprite, 1.5)
+
+	local ids, targets = {}, {}
 	for _, hit in data.hits do
 		local view = enemyViews[hit.id]
 		if view then
-			view.bar.Size = UDim2.fromScale(hit.hp / hit.maxHp, 1)
-			popText(shortNumber(hit.damage) .. "!", color, enemyTop(view), 2)
-			wobble(view.frame, 20)
-			tint(view.frame, color)
+			table.insert(ids, hit.id)
+			table.insert(targets, enemyCentre(view))
 		end
 	end
-	if data.heals then
-		for i, hp in data.heals do
-			updateCard(i, hp, nil, nil)
-			if hp > 0 then
-				popText("HEAL", GREEN, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
+	holdFor(ids)
+	-- The recipe flashes and shakes by itself; numbers, bars and deaths wait for impact.
+	effects:ultimate(elementOf(data.dragon) :: any, data.target, {
+		caster = dragonCentre(data.dragon),
+		targets = targets,
+		squad = squadCentres(),
+	}, function()
+		for _, hit in data.hits do
+			local view = enemyViews[hit.id]
+			if view and view.frame.Parent then
+				view.bar.Size = UDim2.fromScale(hit.hp / hit.maxHp, 1)
+				popText(shortNumber(hit.damage) .. "!", color, enemyTop(view), 2)
+				wobble(view.frame, 20)
+				tint(view.frame, color)
 			end
 		end
-	end
-	if data.shields then
-		for i, shield in data.shields do
-			if shield > 0 then
-				popText("SHIELD", SHIELD_BLUE, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
+		if data.heals then
+			for i, hp in data.heals do
+				updateCard(i, hp, nil, nil)
+				if hp > 0 then
+					popText("HEAL", GREEN, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
+				end
 			end
 		end
-	end
+		if data.shields then
+			for i, shield in data.shields do
+				if shield > 0 then
+					popText("SHIELD", SHIELD_BLUE, dragonTop(i) - UDim2.fromScale(0, 0.02), 1.2)
+				end
+			end
+		end
+		releaseFor(ids)
+	end)
 end
 
 function handlers.Ultimate(data)
@@ -517,11 +588,13 @@ function handlers.EnemyDied(data)
 		return
 	end
 	enemyViews[data.id] = nil
-	task.delay(0.2, function() -- let the shot land first
+	local function die()
 		popText("+" .. shortNumber(data.gold), GOLD, enemyTop(view) - UDim2.fromScale(0, 0.04))
 		for _, drop in data.drops or {} do
 			if drop.kind == "egg" then
 				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
+			elseif drop.kind == "fragments" then
+				popText("+" .. tostring(drop.count) .. " FRAGMENTS", GOLD, enemyTop(view) - UDim2.fromScale(0, 0.19), 1.3)
 			elseif drop.kind == "gear" then
 				popText(string.upper(drop.rarity) .. " GEAR!", GOLD, enemyTop(view) - UDim2.fromScale(0, 0.14), 1.2)
 			end
@@ -533,7 +606,12 @@ function handlers.EnemyDied(data)
 		task.delay(0.3, function()
 			view.frame:Destroy()
 		end)
-	end)
+	end
+	if awaitingImpact[data.id] then
+		heldDeaths[data.id] = die -- the shot or ultimate that killed it hasn't landed yet
+	else
+		die()
+	end
 end
 
 local function dragonHurt(hit, attackerId: number?)
@@ -557,15 +635,36 @@ local function dragonHurt(hit, attackerId: number?)
 end
 
 function handlers.DragonHit(data)
-	dragonHurt(data, data.id)
+	local view = enemyViews[data.id]
+	local element = if view and view.element then view.element else "Nature"
+	if view and view.role == "Caster" then
+		effects:shot(element :: any, enemyCentre(view), dragonCentre(data.dragon), false, function()
+			dragonHurt(data, data.id)
+		end)
+	else
+		effects:burst(element :: any, dragonCentre(data.dragon))
+		dragonHurt(data, data.id)
+	end
 end
 
 function handlers.BossSkill(data)
+	local view = enemyViews[data.id]
 	showSkillBanner({ name = string.upper(data.name), by = "BOSS", target = data.target, color = RED })
-	shake(10, 0.35)
+	local targets = {}
 	for _, hit in data.hits do
-		dragonHurt(hit, data.id)
+		table.insert(targets, dragonCentre(hit.dragon))
 	end
+	effects:bossSkill(
+		(if view and view.element then view.element else "Shadow") :: any,
+		if view then view.tier else nil,
+		data.target,
+		{ caster = if view then enemyCentre(view) else { x = 0.7, y = GROUND_Y - 0.1 }, targets = targets, squad = squadCentres(), mirror = true },
+		function()
+			for _, hit in data.hits do
+				dragonHurt(hit, data.id)
+			end
+		end
+	)
 end
 
 function handlers.WaveCleared(data)
@@ -591,7 +690,25 @@ end
 
 -- (OfflineEarnings: the HUD shows its own welcome-back popup.)
 
+function handlers.SecretBossAppears(data)
+	Hud.showWaveText("A HIDDEN GIANT AWAKENS: " .. string.upper(data.name or "???"), GOLD)
+	shake(12, 0.6)
+end
+
+function handlers.SecretBossBeaten(_data)
+	Hud.showToast("Secret boss beaten! Fragments collected")
+end
+
+function handlers.SecretBossEscaped(_data)
+	Hud.showToast("The secret boss slipped away")
+end
+
+function handlers.RushEnd(data)
+	Hud.showWaveText(string.format("BOSS RUSH OVER: %d/%d", data.beaten, data.total), GOLD)
+end
+
 function handlers.WaveRestart(_data)
+	effects:clear()
 	clearEnemies()
 end
 

@@ -9,11 +9,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
 | BUG-006 | S2 | Logic | World 1 is far too fast, then hits a wall | `tests/sim/progression` |
-| BUG-021 | S2 | Logic | Sproutwing can't pass wave 5 alone, so that player waits a long time for the first egg | `tests/sim/starters` |
-| BUG-022 | S3 | Logic | Gear upgrades get cheaper if you go back to an easier world | no, found by reading |
-| BUG-023 | S2 | Logic | Worlds 2 to 8 show the meadow of world 1 | no, seen in Studio |
-| BUG-024 | S3 | Logic | Enemy health bars float far above small enemies | no, seen in Studio |
-| BUG-025 | S3 | GUI | The skill banner covers the title and close button of an open window | no, seen in Studio |
+| BUG-025 | S3 | GUI | The skill banner covers the title and close button of an open window, and the Bosses button | no, seen in Studio |
 | BUG-017 | S3 | Logic | Ember is about 1.6x the size of the other dragons on a phone | no, seen in Studio |
 | BUG-008 | S3 | Logic | Pausing or changing speed mid-wave puts the picture out of step with the fight | no, found by reading |
 | BUG-009 | S3 | GUI | Big numbers read badly: 999,999 shows as "1000.0K", a billion as "1000.0M" | no, found by reading |
@@ -40,18 +36,6 @@ From `lune run tests/sim/progression 24 1`, one idle player at 1x, no taps:
 ### BUG-008: pause and speed don't reach the animations
 - The client gets enemy walk times once, when the wave starts. If the player pauses or changes speed while enemies walk in, they keep walking at the old speed. The background also keeps scrolling if you pause between waves.
 
-### BUG-021: Sproutwing gets stuck before the first egg
-- **Seen:** `lune run tests/sim/starters 15` with `basePower` 11: after 15 minutes alone Ember is at wave 7 or 8, Frostnip at 7, and Sproutwing at 5 in all three runs. The same happened in Studio.
-- **Suggested fix:** give the tutorial egg before the first wave that Sproutwing can lose.
-
-### BUG-022: upgrade price follows the current world
-- **Where:** `GearService.upgradeCost` uses the current wave and world. Travelling back to world 1 makes upgrades cheap.
-- **Suggested fix:** use the best wave.
-
-### BUG-023: every world looks like world 1
-- **Where:** nothing in `CombatView` calls `Background.setWorld`. In Studio, world 2 fights the right enemies in front of the meadow.
-- **Suggested fix:** call it when the player's `World` changes, and once at the start.
-
 ### BUG-017: Ember is too big on a phone
 - **Where:** `fitImageSprites` in `CombatView`. Real sprites use whole-number scales, and at 375 px high the smallest is 1x, or 128 px. The placeholders scale freely to 60 px. It fixes itself once all four dragons are real sprites, but check that four of them still fit the screen.
 
@@ -68,6 +52,7 @@ No holes found. The server decides every hit, kill and reward, and the client ca
 
 - **2026-12-21, Studio, the logic chat's working copy (PR 14 on top of main):** waves 1 to 14 at 1x and 2x. Speed, Auto, Pause, an ultimate tap and a menu button all worked. 60 fps on Filip's PC, no growth in UI objects over 10 seconds, and no errors in the output. Saving itself can't be tested in Studio until the place is published.
 - **2026-12-22, Studio, PRs 30, 35 and 37 with the real enemy pictures:** starter pick, an egg hatched into a new dragon that joined the squad, gear equipped, the Gear, Worlds and Summon windows, normal waves, a boss and a lost boss fight. No errors in the output.
+- **2026-12-22, Studio, PRs 37, 44, 46 and 47 together:** hits, ultimates and gear attacks with their effects (soft circles until the pictures are uploaded), the wave 2 egg, pet eggs, travel, a Boss Rush that ended at the second boss, and every window. 60 fps throughout, slowest frame 0.02 s. The only errors were BUG-029 and BUG-030, fixed since; the rush results screen has not been seen again after that fix.
 
 ## Fixed
 
@@ -76,3 +61,4 @@ Each has a regular test now.
 - **PR 14 (2026-12-21):** BUG-001 level-ups without power. BUG-002 attack speed at 2x. BUG-003 server lag slowing the game. BUG-004 lost ultimate taps. BUG-005 one error stopping every fight. BUG-011 to 016, six save bugs: lockout after leaving mid-load, no retry of a failed save, 30-minute lockout after a crash, `saveNow` claiming saves that never happened, combat overwriting gold, and offline paying more than playing.
 - **PR 30 (2026-12-22):** BUG-018 leaving at the moment of an autosave locked the save. BUG-019 playing on after losing the save. BUG-020 empty dragon cards right after joining.
 - **PRs 20 and 32 (2026-12-22):** BUG-007 buttons and text too small on a phone, checked in a 667 x 375 box.
+- **PRs 44, 46, 47 and 50 (2026-12-22):** BUG-021 Sproutwing stuck before the first egg. BUG-022 gear upgrades cheaper in an easy world. BUG-023 every world looked like world 1. BUG-024 health bars too high. BUG-026 repeating wave 1 after travelling away from a lost fight. BUG-027 secret bosses weak when called from an easy wave. BUG-028 travelling restarted a Boss Rush fight. BUG-029 the HUD stopped when Boss Rush data arrived. BUG-030 no rewards on the Boss Rush results.

@@ -48,9 +48,23 @@ local function listenToFight()
 				fighting[i] = fighter.uid
 			end
 			store:patch({ fighting = fighting })
+			local boss = data.enemies[1]
+			if boss and (data.bossTier == "World" or data.bossTier == "Secret") then
+				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })
+			end
 		elseif kind == "OfflineEarnings" and data.gold >= 1 then
 			local hours, minutes = data.seconds // 3600, data.seconds % 3600 // 60
 			Hud.app().showWelcome("+" .. Format.short(data.gold), (if hours > 0 then hours .. "H " else "") .. minutes .. "M")
+		end
+	end)
+end
+
+-- Pet eggs open with a short scene.
+local function listenToPets()
+	local collection = ReplicatedStorage:WaitForChild("CollectionEvent", math.huge) :: RemoteEvent
+	collection.OnClientEvent:Connect(function(kind: string, data: any)
+		if kind == "PetHatched" then
+			Hud.app().showPet(data.petId, data.isNew == true)
 		end
 	end)
 end
@@ -81,6 +95,7 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	Purchases.start(store, Hud.actions, app :: App.App)
 	task.spawn(listenToFight)
+	task.spawn(listenToPets)
 
 	player:GetAttributeChangedSignal("Pass_AutoHatch"):Connect(function()
 		store:patch({ autoNest = player:GetAttribute("Pass_AutoHatch") == true })

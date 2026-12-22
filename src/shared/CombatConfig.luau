@@ -44,6 +44,20 @@ CombatConfig.Enemy = {
 	xpGrowth = 1.08,
 }
 
+-- The first waves are gentler, so every starter clears them alone in about two minutes and
+-- reaches the tutorial egg (BUG-021). Multiplies enemy HP and damage on curve waves 1, 2, 3...
+CombatConfig.EARLY_EASE = { 0.35, 0.42, 0.5, 0.6, 0.72, 0.85 }
+
+local function ease(wave: number): number
+	return CombatConfig.EARLY_EASE[wave] or 1
+end
+
+-- Boss side (design doc section 10).
+CombatConfig.BossRush = {
+	ticketsPerDay = 1, -- free runs per UTC day
+}
+CombatConfig.FRAGMENTS_TO_HATCH = 100 -- Secret dragon fragments that hatch one (design doc 8.2)
+
 -- Offline earnings (paid on the server when the save loads).
 CombatConfig.Offline = {
 	capHours = 8,
@@ -150,12 +164,12 @@ end
 
 function CombatConfig.enemyHp(wave: number, kind: string): number
 	local e = CombatConfig.Enemy
-	return math.floor(e.baseHp * e.hpGrowth ^ (wave - 1) * multipliers[kind].hp)
+	return math.max(1, math.floor(e.baseHp * e.hpGrowth ^ (wave - 1) * multipliers[kind].hp * ease(wave)))
 end
 
 function CombatConfig.enemyDamage(wave: number, kind: string): number
 	local e = CombatConfig.Enemy
-	return math.floor(e.baseDamage * e.damageGrowth ^ (wave - 1) * multipliers[kind].damage)
+	return math.max(1, math.floor(e.baseDamage * e.damageGrowth ^ (wave - 1) * multipliers[kind].damage * ease(wave)))
 end
 
 function CombatConfig.enemyGold(wave: number, kind: string): number

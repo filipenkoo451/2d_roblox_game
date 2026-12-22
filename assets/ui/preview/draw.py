@@ -14,7 +14,7 @@ OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ATLAS = Image.open(os.path.join(HERE, "..", "ui_atlas.png")).convert("RGBA")
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -26,6 +26,9 @@ def load(ref):
         return images[ref]
     if ref in FILES:
         images[ref] = Image.open(FILES[ref]).convert("RGBA")
+    elif ref.startswith("enemy:"):
+        name = ref.split(":")[1]
+        images[ref] = Image.open(os.path.join(ASSETS, "sprites", "bosses" if name.startswith("boss") else "mobs", name + ".png")).convert("RGBA")
     elif ref.startswith("world"):
         images[ref] = Image.open(os.path.join(ASSETS, "backgrounds", ref + ".png")).convert("RGBA")
     else:

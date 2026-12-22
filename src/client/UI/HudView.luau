@@ -98,7 +98,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	})
 
 	-- Right side: squad power, players, world boss -------------------------------------
-	local side = kit:box(root, 0, 0, 130, 70, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
+	local side = kit:box(root, 0, 0, 130, 100, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
 	local powerPlate = kit:image(side, "card", 0, 0, 130, 20)
 	kit:image(powerPlate, "swords", 3, 2, 16, 16)
 	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
@@ -109,10 +109,22 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	kit:text(bossPlate, "WORLD BOSS", 0, 3, 130, 8, { align = "center", outline = true })
 	local bossText = kit:text(bossPlate, "", 0, 12, 130, 8, { align = "center", color = C.gold })
 
+	local bossesTile = kit:button(side, 0, 72, 130, 28, {
+		text = "BOSSES",
+		icon = "trophy",
+		color = C.amber,
+		onTap = function()
+			ctx.toggle("Bosses")
+		end,
+	})
+
 	-- Menu tiles -----------------------------------------------------------------------
 	local tileTop = math.max(topBottom, 42)
 	local step = math.min(50, math.floor((H - tileTop - 4) / #MENU))
 	local tiles: { [string]: { root: ImageButton, dot: ImageLabel, mark: ImageLabel } } = {}
+	local bossesMark = kit:image(bossesTile.root, "select", -1, -1, 132, 30)
+	bossesMark.Visible = false
+	tiles.Bosses = { root = bossesTile.root, dot = kit:icon(bossesTile.root, "dot", 124, -2), mark = bossesMark }
 	local function addTile(parent: Instance, id: string, label: string, icon: string, color: Color3, x: number, y: number)
 		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
 			ctx.toggle(id)
@@ -239,9 +251,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			goldText.Text = Format.short(p.gold)
 			gemText.Text = Format.short(p.gems)
 		end
-		if changed.wave then
+		if changed.wave or changed.rush then
 			local w = state.wave
-			waveText.Text = if w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
+			local stage = if state.rush then state.rush.stage else nil
+			waveText.Text = if stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
 			waveText.TextColor3 = if w.boss then C.bad else C.gold
 			bestText.Text = "WORLD " .. w.world .. "  BEST " .. w.best
 		end
@@ -252,18 +265,28 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			speed.setText(c.speed .. "X")
 			auto.setColor(if c.auto then C.green else C.grey)
 		end
+		if changed.rush or changed.secret then
+			bossesTile.root.Visible = state.rush ~= nil or state.secret ~= nil
+		end
 		if changed.social then
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
+			local rush, secret = state.rush, state.secret
+			local bossCalls = rush ~= nil and rush.tickets > 0 and rush.lineup > 0 and not rush.stage
+			if secret then
+				for _, have in secret.fragments do
+					bossCalls = bossCalls or have >= secret.needed
+				end
+			end
 			for _, nest in state.nests do
 				emptyNest = emptyNest or (nest.unlocked and not nest.egg)
 			end
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest)
+				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -290,6 +313,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local boss = state.worldBoss
 		local left = if boss then boss.endsAt - ctx.now() else 0
 		bossPlate.Visible = left > 0
+		bossesTile.root.Position = kit:at(0, 0, 0, if left > 0 then 72 else 44)
 		if left > 0 then
 			bossText.Text = Format.time(left) .. " LEFT"
 		end

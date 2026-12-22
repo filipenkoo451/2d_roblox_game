@@ -25,6 +25,7 @@ local SCREENS: { [string]: Context.Screen } = {
 	Gear = require(ScreenFolder:WaitForChild("Gear")),
 	Eggs = require(ScreenFolder:WaitForChild("Eggs")),
 	Pets = require(ScreenFolder:WaitForChild("Pets")),
+	Bosses = require(ScreenFolder:WaitForChild("Bosses")),
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
 	Summon = require(ScreenFolder:WaitForChild("Summon")),
@@ -45,6 +46,9 @@ export type App = {
 	showWave: (text: string, color: Color3?) -> (),
 	toast: (text: string, color: Color3?) -> (),
 	showHatch: (dragon: Reveal.Prize) -> (),
+	showBoss: (boss: Types.BossIntro) -> (),
+	showRush: (beaten: number, total: number, rewards: { { icon: string, text: string } }) -> (),
+	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
 	showWelcome: (gold: string, away: string) -> (),
 	destroy: () -> (),
@@ -366,6 +370,24 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			hud.toast(...)
 		end,
 		showHatch = showHatch,
+		showBoss = function(boss)
+			-- An open menu or a hatching egg stays in front; a message is enough then.
+			if window or revealing or starter then
+				hud.toast((if boss.tier == "Secret" then "Secret boss: " else "Boss: ") .. boss.name)
+			else
+				Reveal.boss(kit, gui, boss)
+			end
+		end,
+		showRush = function(beaten, total, rewards)
+			queueReveal(function()
+				return Reveal.rush(kit, gui, beaten, total, rewards)
+			end)
+		end,
+		showPet = function(id, isNew)
+			queueReveal(function()
+				return Reveal.pet(kit, gui, id, isNew)
+			end)
+		end,
 		showSummon = function(prizes)
 			queueReveal(function()
 				return Reveal.summon(kit, gui, prizes)
