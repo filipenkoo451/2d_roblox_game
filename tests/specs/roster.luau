@@ -353,4 +353,21 @@ return function()
 		equal(table.concat(data.team, ","), rest[2] .. "," .. rest[1], "the order")
 		noErrors(world)
 	end)
+
+	test("placing an egg without naming one starts the quickest, and junk is refused", function()
+		local world, m = server()
+		local player = join(world, "Tester")
+		local data = m.Data.getData(player)
+		data.eggs, data.nests = {}, {}
+		equal(ask(world, player, "PlaceEgg", {}).ok, false, "no eggs at all")
+		m.Roster.giveEgg(player, "Epic", 1, "Test")
+		local quick = m.Roster.giveEgg(player, "Common", 1, "Test")
+		m.Roster.giveEgg(player, "Rare", 1, "Test")
+		for _, bad in { 5, true, {} } :: { any } do
+			equal(ask(world, player, "PlaceEgg", { eggUid = bad }).ok, false, "a junk egg")
+		end
+		equal(ask(world, player, "PlaceEgg", {}).ok, true, "placing")
+		equal(data.nests[1].eggUid, quick, "the egg in the nest")
+		noErrors(world)
+	end)
 end
