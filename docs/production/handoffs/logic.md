@@ -51,6 +51,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 | `SetTeam` | `{ team = { uid, ... } }`, 1 to 4 owned dragons, front to back | ok, or `BadTeam` |
 | `Travel` | `{ world }`, any world up to `worldsOpened` | ok, or `Locked`. The squad starts that world at wave 1, and the fight restarts at once (`WaveRestart`) |
 | `PlaceEgg` | `{ eggUid }` | ok, or `NoFreeNest`, `AlreadyInNest`, `NotOwned` |
+| `SetAmbient` | `{ on = true \| false }` | ok, or `BadRequest`. Saves the moving-worlds choice in `settings.ambient` |
 
 **Starter.** A new player gets Ember the moment their save loads, so the first fight can start. While `state.canChooseStarter` is true (world 1, best wave 3 or lower, no choice made yet), `ChooseStarter` turns that dragon into the chosen starter once, and the current wave restarts with it (`CombatEvent` `WaveRestart`). The starter screen should open when `canChooseStarter` is true.
 
@@ -76,6 +77,7 @@ The squad changes take effect at the next wave.
 	nests = { { eggUid, startedAt, readyAt } or { empty = true }, ... }, -- one per unlocked nest
 	essence = 0,
 	canChooseStarter = true,
+	settings = { ambient = nil }, -- moving worlds: true, false, or nil when the player never chose
 	world = 1, worldsOpened = 1, wave = 1, bestByWorld = { ["1"] = 7 },
 }
 ```
@@ -98,6 +100,7 @@ It also fills these actions:
 - `Hud.actions.toggleTeam(uid)` adds a dragon to the squad, or takes one out (the squad keeps at least 1).
 - `Hud.actions.chooseStarter(dragonId)` is the starter screen's button. The patch also has `needsStarter` (true while the pick is open).
 - `Hud.actions.placeEgg(eggUid)` puts a waiting egg into a free nest.
+- `Hud.actions.setAmbient(on)` switches moving worlds at once (`Background.setAmbient`) and saves it. On join the saved choice is applied; nil keeps the default.
 
 Hatches open `Hud.app().showHatch(...)`. The battle view's skill banner calls `Hud.app().showSkill(name, by, target, color, art, element)` with the real dragon, so `Hud.showSkillBanner(index)` and `CombatConfig.Team` are no longer needed for it.
 

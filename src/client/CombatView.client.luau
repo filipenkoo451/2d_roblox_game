@@ -159,7 +159,7 @@ local function hitFlash(sprite: CanvasGroup?): boolean
 end
 
 -- The squad on screen: rebuilt whenever the server's squad changes.
-type Member = { uid: string, id: string, sprite: CanvasGroup, color: Color3 }
+type Member = { uid: string, id: string, sprite: CanvasGroup, color: Color3, fainted: boolean? }
 local squad: { Member } = {}
 
 local function squadKey(team): string
@@ -218,6 +218,7 @@ local function updateCard(i: number, hp: number?, maxHp: number?, energy: number
 	local member = squad[i]
 	if hp and member then
 		member.sprite.GroupTransparency = if hp <= 0 then 0.7 else 0
+		member.fainted = hp <= 0
 	end
 end
 
@@ -471,8 +472,10 @@ end
 
 local function squadCentres(): { EffectPlayer.Point }
 	local list = {}
-	for i in squad do
-		table.insert(list, dragonCentre(i))
+	for i, member in squad do
+		if not member.fainted then -- heal and shield rings skip fainted dragons
+			table.insert(list, dragonCentre(i))
+		end
 	end
 	return list
 end

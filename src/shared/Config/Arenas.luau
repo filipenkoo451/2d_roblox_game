@@ -26,8 +26,8 @@ Arenas.WorldBoss = {
 	accent = rgb(214, 104, 60),
 	sky = rgb(42, 33, 62),
 	ground = rgb(117, 98, 84),
-	far = "",
-	near = "",
+	far = "rbxassetid://78235337245638",
+	near = "rbxassetid://86960669400437",
 	farSpeed = 0.15,
 } :: Look
 
@@ -37,8 +37,8 @@ Arenas.BossRush = {
 	accent = rgb(206, 62, 46),
 	sky = rgb(18, 28, 58),
 	ground = rgb(232, 202, 142),
-	far = "",
-	near = "",
+	far = "rbxassetid://88126360956986",
+	near = "rbxassetid://99838149589144",
 	farSpeed = 0.15,
 	nearTint = rgb(205, 180, 205), -- the sandstone was drawn too bright for a night sky
 } :: Look
@@ -54,8 +54,8 @@ Arenas.Secret = {
 -- 480 x 270 pictures for full-screen moments, shown with ScaleType Crop and
 -- ResampleMode Pixelated. The middle is dark and calm, for text and dragons.
 Arenas.Backdrops = {
-	Altar = "", -- behind a summon
-	RareHatch = "", -- behind a Legendary or better egg; nearly grey, so it can be tinted
+	Altar = "rbxassetid://128966773071783", -- behind a summon
+	RareHatch = "rbxassetid://138954263931786", -- behind a Legendary or better egg; nearly grey, so it can be tinted
 }
 
 -- Where a fight takes place: a name for Background.setArena, or nil for the ordinary world.

@@ -213,6 +213,9 @@ function Roster.snapshot(player: Player): any
 			music = data.settings.musicVolume or 0.5,
 			effects = data.settings.effectsVolume or 0.6,
 		},
+		settings = {
+			ambient = data.settings.ambient, -- moving worlds; nil = never chose (the client picks)
+		},
 		world = data.world or 1,
 		worldsOpened = data.worldsOpened or 1,
 		wave = data.wave,
@@ -523,6 +526,14 @@ function Roster.update(player: Player)
 	for _, nest in table.clone(data.nests) do
 		if nest and nest.readyAt <= now then
 			hatch(player, data, nest.eggUid)
+			changed = true
+		end
+	end
+	-- Instant eggs (the tutorial Mythic) never queue for a nest (BUG-034).
+	local inNest = eggsInNests(data)
+	for uid, egg in table.clone(data.eggs) do
+		if egg.instant and not inNest[uid] then
+			hatch(player, data, uid)
 			changed = true
 		end
 	end
