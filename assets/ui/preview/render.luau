@@ -227,6 +227,22 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	local before = store.state
+	local dragons, player = table.clone(before.dragons), table.clone(before.player)
+	player.level = 24
+	for i, dragon in dragons do
+		if table.find(before.team, dragon.uid) then
+			dragons[i] = table.clone(dragon)
+			dragons[i].level = 24
+		end
+	end
+	local levelAll = before.levelAll
+	local oldDragons, oldPlayer = before.dragons, before.player
+	app.open("Dragons", "d1")
+	store:patch({ dragons = dragons, player = player, levelAll = { levels = 0, gold = 0 } })
+	save(world, device, "dragons_capped")
+	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
+	app.close()
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")

@@ -20,7 +20,7 @@ export type Dragon = {
 	stars: number, -- 0 to 5
 	hp: number,
 	power: number,
-	levelCost: number, -- gold for the next level
+	levelCost: number, -- gold for the next level; 0 while dragons level with the player
 	gearSlots: number, -- how many slots its rarity unlocks
 }
 
@@ -149,6 +149,8 @@ export type State = {
 	daily: Daily?, -- login gifts and quests; nil hides them
 	-- The guided first ten minutes; nil hides the guide. id is nil once it is done.
 	tutorial: { step: number, id: string?, hint: string?, done: boolean, altarOpen: boolean }?,
+	-- What one tap on "level up all" would do for the squad with the Gold there is now; nil hides it.
+	levelAll: { levels: number, gold: number }?,
 	needsStarter: boolean, -- true until the player has picked their first dragon
 	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests
 }
@@ -164,6 +166,7 @@ export type Actions = {
 	ultimate: ((index: number) -> ())?,
 	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
+	levelAll: (() -> ())?, -- the squad, for as long as the Gold lasts
 	toggleTeam: ((uid: string) -> ())?,
 	equipGear: ((dragon: string, gear: string) -> ())?,
 	unequipGear: ((gear: string) -> ())?,

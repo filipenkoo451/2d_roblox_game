@@ -140,6 +140,7 @@ function Sample.state(now: number): Types.State
 			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
+		levelAll = { levels = 12, gold = 7420 },
 		tutorial = { step = 7, done = true, altarOpen = true },
 		daily = {
 			resetsAt = now + 3600 * 5 + 720,
@@ -233,6 +234,14 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				state.dragons[i] = dragon(d.uid, d.name, d.rarity, d.element, d.role, d.level + 1, d.stars, d.gearSlots)
 				store:patch({ dragons = state.dragons })
 			end
+		end,
+		levelAll = function()
+			for i, d in state.dragons do
+				if table.find(state.team, d.uid) and d.level < math.min(d.maxLevel, state.player.level) then
+					state.dragons[i] = dragon(d.uid, d.name, d.rarity, d.element, d.role, d.level + 1, d.stars, d.gearSlots)
+				end
+			end
+			store:patch({ dragons = state.dragons })
 		end,
 		toggleTeam = function(uid)
 			local at = table.find(state.team, uid)

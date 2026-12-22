@@ -47,6 +47,7 @@ local ACTION_SOUNDS = {
 	placeEgg = "EggWobble",
 	upgradeGear = "Upgrade",
 	levelDragon = "Upgrade",
+	levelAll = "Upgrade",
 	fuseGear = "Merge",
 	mergePet = "Merge",
 	salvageGear = "Buy",

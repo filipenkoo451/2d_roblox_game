@@ -33,6 +33,7 @@
 16. **Effects and boss warnings (area/logic-skills):** the HUD listens to `Effect` and `BossWarn` itself: icons on the squad cards, and a red band with a countdown. So `handlers.BossWarn` in `CombatView` doesn't need its `showWaveText`. The band leaves early on `BossSkill`, `WaveStart`, `WaveRestart` or the boss's `EnemyDied`.
 17. **Volumes (PR 71):** the settings window calls `setVolumes(music, effects)` 0.8 seconds after the last change. **Refused requests:** please call `SoundPlayer.play("Deny")` beside the toast that says why. The UI already plays "Equip", "Upgrade", "Merge" and "Buy" on the tap, so don't play those on the answer.
 18. **Evolution (PR 70):** the Dragons screen shows `stage` and the next one from `CombatConfig.Evolution`. Both stay hidden without `stage`.
+19. **Leveling dragons with Gold:** patch `levelCost` (Gold for the next level, 0 keeps today's "LEVELS UP WITH YOU") and `maxLevel` (the cap from stars) on each dragon. The screen takes the player's level from `player.level`. For the "level up all" button, patch `levelAll = { levels, gold }`: what one tap would do for the **squad** with the Gold there is now (cheapest level first). `levels = 0` is fine, nil hides the button. Taps call `levelDragon(uid)` and `levelAll()`. Suggested refusal text for a dragon at the player's level: "This dragon is at your level. Win waves to level up yourself".
 
 ## To Testing
 
