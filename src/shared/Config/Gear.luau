@@ -154,22 +154,23 @@ function Gear.slotChance(world: number, slot: Slot): number
 		return 1 / #Gear.SlotOrder
 	end
 	local total = 0
-	for _, id in Gear.SlotOrder do
-		total += w[id] or 0
+	for _, id in Gear.SlotOrder :: { any } do
+		total += w[id :: Slot] or 0
 	end
 	return (w[slot] or 0) / total
 end
 
 -- The slot of a gear drop in `world`, from one random number (0 up to 1).
 function Gear.pickSlot(world: number, roll: number): Slot
+	local order: { any } = Gear.SlotOrder
 	local acc = 0
-	for _, id in Gear.SlotOrder do
-		acc += Gear.slotChance(world, id)
+	for _, id in order do
+		acc += Gear.slotChance(world, id :: Slot)
 		if roll < acc then
-			return id
+			return id :: Slot
 		end
 	end
-	return Gear.SlotOrder[#Gear.SlotOrder]
+	return order[#order] :: Slot
 end
 
 -- The name to show for a gear piece: its own name from Legendary up, otherwise
