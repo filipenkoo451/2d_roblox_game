@@ -132,10 +132,16 @@ export type Event = { at: number, player: any, kind: string, data: any }
 
 -- Saved data that outlives a server. Pass the same cloud to two starts to play a
 -- player who rejoins or hops servers. While `failing` is true every call errors.
-export type Cloud = { stores: { [string]: { [string]: any } }, failing: boolean, latency: number }
+export type Cloud = {
+	stores: { [string]: { [string]: any } },
+	ordered: { [string]: { [string]: number } }, -- OrderedDataStores, for leaderboards
+	orderedCalls: number, -- reads and writes of ordered stores, to check they stay within limits
+	failing: boolean,
+	latency: number,
+}
 
 function FakeRoblox.newCloud(): Cloud
-	return { stores = {}, failing = false, latency = 0.2 }
+	return { stores = {}, ordered = {}, orderedCalls = 0, failing = false, latency = 0.2 }
 end
 
 export type Options = {
@@ -154,6 +160,8 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		now = 0,
 		events = {} :: { Event }, -- everything the server sent to clients
 		errors = {} :: { string }, -- every server error, as Studio's output would show
+		friends = {} :: { [number]: { [number]: boolean } }, -- by user id
+		friendsFail = false, -- the friends service is down
 		shop = { prompts = {} :: { any }, ownedPasses = {} :: { [number]: boolean }, restricted = false },
 	}
 	local listeners: { (Event) -> () } = {}
@@ -326,6 +334,52 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		return store
 	end
 
+	function dataStoreService.GetOrderedDataStore(_, name: string)
+		if setup.noDataStores then
+			error("You must publish this place to the web to access DataStore.", 0)
+		end
+		cloud.ordered[name] = cloud.ordered[name] or {}
+		local values = cloud.ordered[name]
+		local function call()
+			cloud.orderedCalls += 1
+			fakeTask.wait(cloud.latency)
+			if cloud.failing then
+				error("502: API Services rejected request with error.", 0)
+			end
+		end
+		local store = {}
+		function store.SetAsync(_, key: string, value: any)
+			call()
+			-- Roblox stores these as 64-bit whole numbers and refuses anything else.
+			if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or math.abs(value) >= 2 ^ 63 then
+				error(`Ordered store {name} refuses {value}`, 0)
+			end
+			values[key] = value
+		end
+		function store.GetSortedAsync(_, ascending: boolean, size: number)
+			call()
+			local rows = {}
+			for key, value in values do
+				table.insert(rows, { key = key, value = value })
+			end
+			table.sort(rows, function(a, b)
+				if ascending then
+					return a.value < b.value
+				end
+				return a.value > b.value
+			end)
+			return {
+				GetCurrentPage = function()
+					return table.move(rows, 1, math.min(size, #rows), 1, {})
+				end,
+			}
+		end
+		return store
+	end
+	function dataStoreService.GetRequestBudgetForRequestType()
+		return 100
+	end
+
 	-- Purchases and regional rules. Tests change `world.shop` to act as Roblox.
 	local marketplace = game:GetService("MarketplaceService")
 	function marketplace.PromptProductPurchase(_, player, id: number)
@@ -351,6 +405,10 @@ function FakeRoblox.start(seed: number?, options: Options?)
 			end
 		end
 		return nil
+	end
+	function players.GetNameFromUserIdAsync(_, userId: number)
+		fakeTask.wait(0.1)
+		return `Name{userId}`
 	end
 	function players.GetPlayers()
 		local list = {}
@@ -542,11 +600,34 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		return true
 	end
 
+	-- The account id of a name: the same name is the same account on every server.
+	function world.userId(name: string): number
+		local id = 0
+		for char in name:gmatch(".") do
+			id = id * 31 % 1_000_003 + char:byte()
+		end
+		return id
+	end
+
+	function world.befriend(a: string, b: string)
+		local idA, idB = world.userId(a), world.userId(b)
+		world.friends[idA] = world.friends[idA] or {}
+		world.friends[idB] = world.friends[idB] or {}
+		world.friends[idA][idB] = true
+		world.friends[idB][idA] = true
+	end
+
 	function world.join(name: string)
 		local player = newInstance("Player", name)
-		player.UserId = 0
-		for char in name:gmatch(".") do -- the same name is the same account on every server
-			player.UserId = player.UserId * 31 % 1_000_003 + char:byte()
+		player.UserId = world.userId(name)
+		player.DisplayName = name
+		-- Friends are set by the test: world.befriend(a, b).
+		function player.IsFriendsWith(_, userId: number)
+			fakeTask.wait(0.1)
+			if world.friendsFail then
+				error("HTTP 500", 0)
+			end
+			return (world.friends[player.UserId] or {})[userId] == true
 		end
 		function player.Kick(_, message: string?)
 			rawset(player, "kicked", message or "")
