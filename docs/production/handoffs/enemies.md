@@ -37,7 +37,7 @@ The recipes scale with game speed. Only one full-screen ultimate plays every 4 s
 
 ## To Testing
 
-Once the effect pictures are drawn they go in `assets/sprites/effects/`. After uploading, please send me the ids and I'll put them in `Effects.luau`.
+The 27 effect pictures are in `assets/sprites/effects/`. Please upload them one by one (no white flash copies needed) and send me the ids. I'll put them in `Effects.luau`.
 
 ## To Dragon design
 
