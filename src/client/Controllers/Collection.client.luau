@@ -388,6 +388,17 @@ end
 	ask("SetAmbient", { on = on })
 end
 
+-- Leaderboards: "Wave1" to "Wave8" (best wave per world) and "WorldBoss" (best damage).
+-- Asks the server and patches "leaderboard" = { board, entries = { { rank, userId, name, value } }, mine = { value, rank } }.
+(Hud.actions :: any).loadLeaderboard = function(board: string)
+	task.spawn(function()
+		local r = ask("GetLeaderboard", { board = board })
+		if r.ok then
+			Hud.patch({ leaderboard = r.leaderboard })
+		end
+	end)
+end
+
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
 	result(ask("EquipGear", { dragonUid = dragonUid, gearUid = gearUid }))
 end

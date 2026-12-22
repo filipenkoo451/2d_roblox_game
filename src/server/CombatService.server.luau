@@ -265,6 +265,7 @@ local function startWave(player: Player, state)
 		mode = if special then special.kind else nil, -- "rush" or "secret"
 		rushStage = if special and special.kind == "rush" then special.index else nil,
 		rushTotal = if special and special.kind == "rush" then #special.list else nil,
+		lineupName = if special then nil else Waves.lineupName(world, data.wave), -- "Dewblob Parade" for the banner, or nil
 		enemies = sent,
 		team = teamSnapshot(state),
 	})

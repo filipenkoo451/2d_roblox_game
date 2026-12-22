@@ -15,7 +15,7 @@ Set how long each world should take, and work out the level cost from that. `WOR
 
 | World | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Hours | 5 | 5 | 11 | 42 | 66 | 66 | 66 | 64 |
+| Hours | 5 | 5 | 15 | 60 | 84 | 74 | 70 | 64 |
 
 These are the 1x hours spent earning levels. An hour at 2x counts as 2, an hour offline as 0.25. The real time also depends on dragons, gear and pets, so check it with `player-sim`.
 
@@ -42,45 +42,64 @@ The first version of these numbers was tuned without gear, eggs or pets. With th
 
 ### Numbers to use
 
-| Where | Number | Before | Use |
-|---|---|---|---|
-| `CombatConfig.Curve` | `WORLD_HOURS` | 5, 5, 15, 45, 70, 70, 70, 105 | **5, 5, 11, 42, 66, 66, 66, 64** |
-| `CombatConfig.Curve` | `KILLS_PER_HOUR` | 2300 | **1450** |
-| `CombatConfig.Curve` | `OTHER_POWER_AT_END` | 1 | **50** |
-| `CombatConfig.Curve` | `HEAD_START`, and the new `HEAD_START_LEVELS` | 0 | **13, and 40** (`levelCost` in `progression-curve.luau` uses both) |
-| `DataService` | Offline XP | none, only Gold | **25% of the 1x rate**, like Gold |
-| `Waves` | Egg chance per kill, worlds 1 to 8 | 1.5% everywhere | **1.5, 1.5, 0.8, then 0.5** |
-| `Waves` | Gear chance per kill, worlds 1 to 8 | 3% everywhere | **3, 2, 0.8, then 0.3** |
-| `Pets` | `EGG_COST_KILLS` | 100 | **700** |
-| `Gear` | everything | | **no change** |
+Final set, tuned again after skills, evolution stages, Gold levels, an easier start and the server world boss made squads stronger.
 
-Worlds 1 and 2 keep nearly all their drops, so the first days stay generous. The Codex must show the chance of the player's world.
+| Where | Number | Use |
+|---|---|---|
+| `CombatConfig.Curve` | `WORLD_HOURS` | **5, 5, 15, 60, 84, 74, 70, 64** |
+| `CombatConfig.Curve` | `KILLS_PER_HOUR` | **2000** |
+| `CombatConfig.Curve` | `OTHER_POWER_AT_END` | **50** |
+| `CombatConfig.Curve` | `HEAD_START`, `HEAD_START_LEVELS` | **13, 40** |
+| `CombatConfig` | `OFFLINE_WAVE_SECONDS`, at 25% | **12**, for Gold and XP |
+| `CombatConfig.DragonLevels` | `goldShare` | **0.4** |
+| `CombatConfig.DragonLevels` | Level cap with no stars | Common and Uncommon **150**, Rare **200**, Epic **250**, Legendary **300**, Mythic **350**, Secret **400**, and +50 a star |
+| `Waves` | Egg chance per kill, worlds 1 to 8 | **1.5%, 1.5%, 0.8%, then 0.5%** |
+| `Waves` | Gear chance per kill, worlds 1 to 8 | **3%, 2%, 0.8%, then 0.3%** |
+| `Pets` | `EGG_COST_KILLS` | **700** |
+| `Gear` | everything | **no change** |
+
+The Codex must show the drop chance of the player's world.
+
+**Dragon levels.** XP levels the player, and no dragon can pass the player's level. Gold levels each dragon: `ceil(levelCost(baseGold x goldShare, level) / 4)`. XP keeps the pace, and Gold gets a use besides pets. With a `goldShare` of 0.7 or more, new dragons stay about 30 levels behind and the game takes clearly longer.
+
+**Why the cap depends on rarity.** With one cap of 150 for every dragon, players still finish on time by using 5-star dragons. But a new Mythic would stop at world 4, and a first Secret dragon would be about 210 levels behind at the endgame.
+
+**Server world boss.** The first 2 fights a day (UTC) pay in full. Later fights that day give 1 Uncommon gear piece.
+
+| Rank | Gems | Gear | Egg |
+|---|---|---|---|
+| Bronze | 5 | Uncommon | |
+| Silver | 10 | Rare | |
+| Gold | 15 | Epic | |
+| Diamond | 20 | Epic | Rare |
+| Mythic | 25 | Legendary | Epic |
+
+**Free Gems** for a regular player: about 130 a day from quests, 26 from login gifts, 12 to 14 from the world boss and up to about 22 from the Codex. That is close to the 200 a day in `plan.md`.
 
 ### Day each world is cleared
 
-`player-sim` plays the real server code like a person would: it hatches eggs, fields the best squad, equips, fuses and upgrades gear, and buys pets. It assumes 2x speed and one 8-hour offline payout a day, with offline XP.
+`player-sim` plays the real server code like a person would: it hatches eggs, fields the best squad, levels dragons, equips, fuses and upgrades gear, buys pets, claims daily rewards and fights the world boss. It assumes 2x speed and one 8-hour offline payout a day.
 
 | Player | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Regular, target | 1 | 2 | 5 | 14 | 28 | 42 | 56 | 77 |
-| Regular, random run 1 | 1 | 3 | 6 | 13 | 27 | 40 | 52 | 76 |
-| Regular, random run 2 | 1 | 2 | 5 | 12 | 22 | 32 | 44 | 72 |
-| Regular, random run 3 | 1 | 3 | 6 | 13 | 23 | 35 | 49 | 72 |
-| Regular, random run 4 | 1 | 3 | 6 | 14 | 24 | 40 | 56 | at the last boss on day 84 |
+| Regular, random run 1 | 1 | 3 | 5 | 15 | 30 | 44 | 57 | 79 |
+| Regular, random run 2 | 1 | 3 | 6 | 16 | 33 | 47 | 59 | 78 |
+| Regular, always with 3 friends (+30% damage) | 1 | 2 | 5 | 11 | 25 | 37 | 49 | 67 |
 | Casual, target | 2 | 5 | 14 | 28 | 49 | 70 | 98 | 120 to 150 |
-| Casual, one run | 3 | 5 | 11 | 28 | 50 | 83 | 118 | at the last boss on day 170 |
+| Casual, one run | 3 | 6 | 11 | 28 | 54 | 81 | 108 | 149 |
 | Hardcore, target | 1 | 1 | 3 | 7 | 14 | 21 | 28 | 35 to 42 |
-| Hardcore, one run | 1 | 1 | 3 | 7 | 12 | 18 | 24 | 35 |
+| Hardcore, one run (before the Codex rewards) | 1 | 2 | 3 | 7 | 14 | 20 | 26 | 39 |
 
-- **Luck moves the result by about a week either way,** more for casual players. An earlier casual run, with fewer drops in worlds 1 and 2, finished on day 149. If real casual players turn out slow, lower `WORLD_HOURS` for world 8 first.
-- **Offline XP is required.** The design doc promises Gold and XP, but `DataService` only pays Gold.
-- **Accounts end up a little richer than design doc 17.3 says:** 3 Legendary dragons and one Mythic or Epic, with mostly Legendary gear at +7 to +9. The timeline already includes that power.
-- **Gold isn't tight.** Gear Essence is what limits upgrades, and Gold goes to pets. At 700 kills an egg, a regular player buys about 23 a day and sees a first Secret pet somewhere between day 22 and never in 84 days.
+- **Luck moves the result by about a week either way.** Other regular runs with almost the same numbers ended between day 73 and day 87.
+- **Accounts end up richer than design doc 17.3 says:** 3 to 4 Legendary dragons with 5 stars and mostly Legendary gear at +8 to +10. The timeline already includes that power.
+- To make the whole game slower or faster, change `KILLS_PER_HOUR`: 10% more makes it about 10% longer. For one world, change its `WORLD_HOURS`.
 
 ### Limits
 
-- Worlds without their own dragons borrowed world 1's. Run it again when each roster arrives.
-- Secret bosses, Boss Rush, daily rewards and quests, the Summon Altar and Robux purchases aren't in it. They all make players faster.
+- Worlds without their own dragons borrowed world 1's. Run it again when the last rosters arrive.
+- Codex rewards were handed out one world late instead of being earned piece by piece.
+- The Summon Altar and Robux purchases aren't in it. Both make players faster.
 - It is a simulation, not a play-test.
 
 ## First test: levels only
@@ -127,10 +146,6 @@ A second run used the real stats from `Dragons.luau`: the starter alone, then Ci
 - A squad with strong healing pushes further but kills more slowly, so it levels more slowly. That is why the Mythic squad isn't faster here.
 
 Gear, more hatched dragons and stars aren't in this run, and it still used the old slimes and bats.
-
-## If dragons level with Gold later
-
-Use the same function with the Gold reward as `base`. If each of the 4 dragons is levelled on its own, split the cost between them. Gold would then be tight, so lower the pet egg price again.
 
 ## Also worth changing
 
