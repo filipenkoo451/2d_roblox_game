@@ -161,7 +161,7 @@ local function rushPart(state): any
 	return {
 		tickets = rush.tickets,
 		nextTicketAt = if rush.nextTicketAt then rush.nextTicketAt + offset else nil,
-		lineup = rush.lineup,
+		lineup = #rush.lineup, -- the screen wants how many bosses are in the run (BUG-029)
 		best = rush.best,
 		stage = rushStage,
 	}
@@ -349,6 +349,7 @@ local function result(r, okText: string?)
 		Mismatch = "Fuse needs three of the same slot and rarity",
 		MaxRarity = "That's already the rarest kind",
 		Locked = "Not open yet",
+		Busy = "Finish this boss fight first",
 		SlotsFull = "All pet slots are in use",
 		AlreadyClaimed = "Already claimed today",
 		NotDone = "Not finished yet",
@@ -508,6 +509,27 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	end
 end)
 
+-- RushEnd's { gold, drops } as the results screen's list of { icon, text } (BUG-030).
+local function rushRewards(rewards): { { icon: string, text: string } }
+	local list = {}
+	if not rewards then
+		return list
+	end
+	if (rewards.gold or 0) > 0 then
+		table.insert(list, { icon = "coin", text = "+" .. tostring(rewards.gold) .. " GOLD" })
+	end
+	for _, drop in rewards.drops or {} do
+		if drop.kind == "egg" then
+			table.insert(list, { icon = "egg_" .. string.lower(drop.rarity), text = string.upper(drop.rarity) .. " EGG" })
+		elseif drop.kind == "gear" then
+			table.insert(list, { icon = "chest", text = string.upper(drop.rarity) .. " GEAR" })
+		elseif drop.kind == "fragments" then
+			table.insert(list, { icon = "orb", text = "+" .. tostring(drop.count) .. " FRAGMENTS" })
+		end
+	end
+	return list
+end
+
 -- Boss Rush progress and results come with the fight.
 combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "WaveStart" then
@@ -521,7 +543,7 @@ combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "RushEnd" then
 		rushStage = nil
 		pcall(function()
-			Hud.app().showRush(data.beaten, data.total, data.rewards)
+			Hud.app().showRush(data.beaten, data.total, rushRewards(data.rewards))
 		end)
 	end
 end)
