@@ -24,6 +24,10 @@ LeaderboardService.FLUSH_EVERY = 60
 LeaderboardService.READ_EVERY = 120
 LeaderboardService.WATCHED_FOR = 600 -- a board nobody asked for this long isn't re-read
 
+-- Ordered stores refuse numbers of 2^63 or more (BUG-040). Scores stop at 2^53, the
+-- largest whole number a Luau number holds exactly.
+LeaderboardService.MAX_SCORE = 2 ^ 53
+
 local PREFIX = if RunService:IsStudio() then "LB_v1_Studio_" else "LB_v1_"
 
 -- The boards: name -> how to read the player's score from the save (a whole number).
@@ -76,7 +80,7 @@ local function flush(player: Player)
 	local sent = written[player] or {}
 	written[player] = sent
 	for name, read in boards do
-		local value = read(data)
+		local value = math.clamp(read(data), 0, LeaderboardService.MAX_SCORE)
 		if value > (sent[name] or 0) and budgetLeft() then
 			local ok = pcall(function()
 				stores[name]:SetAsync(tostring(player.UserId), value)
