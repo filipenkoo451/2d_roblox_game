@@ -34,5 +34,23 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_glaciarch.png` | Glaciarch (Legendary, Frost), 192 frame | 129 x 167 px |
 | `dragon_tempestfang.png` | Tempestfang (Mythic, Storm), 192 frame | 179 x 158 px |
 | `dragon_borealyx.png` | Borealyx (Secret, Frost), 192 frame | 163 x 158 px |
+| `dragon_sootling.png` | Sootling (Common, Fire) | 77 x 77 px |
+| `dragon_rivetpup.png` | Rivetpup (Common, Fire) | 81 x 89 px |
+| `dragon_gloomwick.png` | Gloomwick (Uncommon, Shadow) | 72 x 72 px |
+| `dragon_hexhorn.png` | Hexhorn (Uncommon, Shadow) | 88 x 74 px |
+| `dragon_forgeling.png` | Forgeling (Rare, Fire) | 91 x 91 px |
+| `dragon_obsidrake.png` | Obsidrake (Epic, Shadow) | 123 x 99 px |
+| `dragon_crucibrax.png` | Crucibrax (Legendary, Fire), 192 frame | 185 x 156 px |
+| `dragon_umbravex.png` | Umbravex (Mythic, Shadow), 192 frame | 182 x 174 px |
+| `dragon_vulkarra.png` | Vulkarra (Secret, Fire), 192 frame | 170 x 182 px |
+| `dragon_foamfin.png` | Foamfin (Common, Frost) | 71 x 74 px |
+| `dragon_clamcub.png` | Clamcub (Common, Frost) | 85 x 80 px |
+| `dragon_sparkeel.png` | Sparkeel (Uncommon, Storm) | 96 x 60 px |
+| `dragon_coralhorn.png` | Coralhorn (Uncommon, Frost) | 103 x 80 px |
+| `dragon_pearlwhisk.png` | Pearlwhisk (Rare, Frost) | 86 x 99 px |
+| `dragon_tidelash.png` | Tidelash (Epic, Storm) | 119 x 107 px |
+| `dragon_reefwarden.png` | Reefwarden (Legendary, Frost), 192 frame | 187 x 139 px |
+| `dragon_maelstryx.png` | Maelstryx (Mythic, Storm), 192 frame | 172 x 182 px |
+| `dragon_thalassor.png` | Thalassor (Secret, Storm), 192 frame | 182 x 110 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
