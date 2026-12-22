@@ -35,4 +35,17 @@ Daily.QuestPool = {
 -- Finishing all of today's quests.
 Daily.AllDoneReward = { gems = 30, secretKeys = 1 }
 
+-- Weekly quests (design doc 14): bigger goals over a week (Monday 00:00 UTC to the next),
+-- counted from the same game events. Goals grow with progress like the daily ones.
+Daily.WEEKLY_QUESTS = 3
+Daily.WeeklyPool = {
+	{ id = "WeekKills", kind = "kill", text = "DEFEAT %d ENEMIES THIS WEEK", goal = 2500, reward = { gems = 80, goldMinutes = 30 } },
+	{ id = "WeekWaves", kind = "wave", text = "CLEAR %d WAVES THIS WEEK", goal = 600, reward = { gems = 80, goldMinutes = 30 } },
+	{ id = "WeekUltimates", kind = "ultimate", text = "USE %d ULTIMATES THIS WEEK", goal = 300, reward = { gems = 80 } },
+	{ id = "WeekHatch", kind = "hatch", text = "HATCH %d EGGS THIS WEEK", goal = 15, reward = { gems = 100, egg = "Rare" } },
+	{ id = "WeekBosses", kind = "boss", text = "BEAT %d BOSSES THIS WEEK", goal = 40, reward = { gems = 100, goldMinutes = 60 } },
+}
+
+-- Finishing all of this week's quests.
+Daily.WeeklyAllDoneReward = { gems = 150, egg = "Epic", secretKeys = 1 }
 return Daily
