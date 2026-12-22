@@ -47,6 +47,17 @@ These are estimates from 2,300 kills an hour, not from a play-test.
 
 ## Look
 
-Same 16-bit style as the dragons, 64 px frames, facing right. The higher the rarity, the bigger the pet and the busier its outline: Commons are small, round and plain; Epics carry crystals or ice; Legendary and up fill the whole frame with lightning, gold, fire, moonlight or stars.
+Same 16-bit style and pixel scale as the dragons, facing right. The higher the rarity, the bigger the pet and the busier its outline: Commons are small, round and plain; Epics carry crystals or ice; Legendary and up are full of lightning, gold, fire, moonlight or stars.
 
-The sheet is 4 x 4, in the order of `Pets.List`. The golden sheet has the same layout.
+- `assets/sprites/pets/pets.png` and `pets_golden.png`: 512 x 512, 4 x 4 cells of 128 px, in the order of `Pets.List`. The golden sheet has the same layout.
+- The first eight pets fit in 80 px, the Lantern Moth in 96 px, and Epic and up in 128 px. `Pets.frame(pet)` gives the part of the sheet to show.
+- In a slot smaller than the pet, use `ResampleMode.Default`. `Pixelated` drops pixels when it shrinks.
+- `source/` holds the two Gemini pictures. `python3 assets/sprites/pets/build_pets.py` packs them and makes the golden versions.
+
+### Prompts
+
+Two images in one Gemini chat, two rows of four each: the first eight on flat magenta (two of them are green), the last eight on flat green. Shared ending:
+
+> 16-bit SNES-style pixel art, 3 to 4 shades per colour with light dithering, 1-pixel dark coloured outline, light from the top left, big visible even pixels, crisp hard pixel edges, no anti-aliasing, no blur. Solid flat background everywhere, no glow or shadow on the background, no ground, wide empty gaps between pets and between the rows. No text, no frames, no borders, no numbers.
+
+For the second image: "They are the rare and spectacular ones, so each is bigger, more detailed and with a wilder silhouette than before, and the last three are jaw-dropping."

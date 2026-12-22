@@ -24,4 +24,4 @@ New: `src/shared/Config/Worlds.luau`, and `src/client/Background.luau` now draws
 
 For a world map, arrival banner or world name in the top bar, read `Worlds.get(id)`: `name`, `tagline`, `elements`, `accent` (that world's colour), and `far` or `near` as a picture for the card. The mentor's lines are `intro` and `victory`.
 
-**Pets:** the real pets are in `src/shared/Config/Pets.luau`. Pictures come as one 4 x 4 sheet of 64 px frames plus a golden sheet; use `pet.cell` to find the frame and `Pets.SHEET` or `Pets.SHEET_GOLDEN` for the image. Until the ids are filled in, keep the atlas icons.
+**Pets:** the real pets are in `src/shared/Config/Pets.luau`. The pictures are one 4 x 4 sheet and a golden copy: `Pets.SHEET` or `Pets.SHEET_GOLDEN` is the image, and `Pets.frame(pet)` returns its ImageRectOffset and ImageRectSize. Rare pets are up to 128 px, so use `ResampleMode.Default` where the slot is smaller. Until the ids are filled in, keep the atlas icons.
