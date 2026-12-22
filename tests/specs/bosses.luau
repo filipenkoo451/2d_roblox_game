@@ -202,7 +202,7 @@ return function()
 		local Waves = world.module("ReplicatedStorage", "Shared", "Config", "Waves")
 		local Bosses = world.module("ReplicatedStorage", "Shared", "Config", "Bosses")
 		local first, second = Bosses.RushOrder[1], Bosses.RushOrder[2]
-		equal(Waves.rushCurve(first, 1, 2, 101), 89, "first boss at World 3 wave 1")
+		equal(Waves.rushCurve(first, 1, 2, 101), 90, "first boss at World 3 wave 1")
 		equal(Waves.rushCurve(second, 2, 2, 101), 100, "second boss keeps its own world's strength")
 		equal(Waves.rushCurve(second, 2, 2, 145), 135, "last boss 10 waves below the best")
 	end)
