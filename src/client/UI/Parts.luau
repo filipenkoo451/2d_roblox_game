@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
+local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
@@ -12,6 +13,14 @@ local Parts = {}
 
 -- Who a boss skill hits, by its target in Config/Bosses.
 Parts.Targets = { Front = "FRONT DRAGON", Back = "BACK DRAGON", All = "ALL DRAGONS", Random = "RANDOM DRAGON" } :: { [string]: string }
+
+Parts.NAME_LETTERS = 20 -- the longest Roblox name
+
+-- Display names can hold any alphabet, so cut between characters, not bytes.
+function Parts.playerName(name: string): string
+	local cut = utf8.offset(name, Parts.NAME_LETTERS + 1)
+	return string.upper(if cut then string.sub(name, 1, cut - 1) else name)
+end
 
 function Parts.rank(rarity: string): number
 	return table.find(Theme.RarityOrder, rarity) or 0
@@ -55,6 +64,25 @@ function Parts.odds(kit: Kit.Kit, parent: Instance, x: number, y: number, w: num
 	end
 end
 
+-- A row of tabs, one per world, in that world's colour. Returns the function that redraws it.
+function Parts.worldTabs(kit: Kit.Kit, parent: Instance, onPick: (world: number) -> ()): (selected: number?, dots: { [number]: boolean }?) -> ()
+	local tabs: { { root: ImageButton, dot: ImageLabel, ring: ImageLabel } } = {}
+	for i, world in Worlds.List do
+		local root = kit:tap(parent, "tile", (i - 1) * 44, 0, 42, 28, world.accent, function()
+			onPick(i)
+		end)
+		kit:text(root, tostring(i), 0, 7, 42, 14, { size = 2, align = "center", outline = true })
+		local ring = kit:image(root, "select", -1, -1, 44, 30)
+		tabs[i] = { root = root, ring = ring, dot = kit:icon(root, "dot", 34, -1) }
+	end
+	return function(selected, dots)
+		for i, tab in tabs do
+			tab.ring.Visible = i == selected
+			tab.dot.Visible = dots ~= nil and dots[i] == true
+		end
+	end
+end
+
 -- When the 10th-summon column applies: its lowest possible rarity is the guarantee.
 function Parts.tenthRule(tenthOdds: Types.Odds): string
 	for _, entry in tenthOdds do
@@ -81,6 +109,18 @@ function Parts.price(kit: Kit.Kit, button: Kit.Button, icon: string, w: number, 
 end
 
 -- Pictures and short texts for a daily reward, the best part first.
+-- Whether a quest page has something to claim.
+function Parts.questsReady(page: Types.QuestPage): boolean
+	local claimed = 0
+	for _, quest in page.quests do
+		if quest.done and not quest.claimed then
+			return true
+		end
+		claimed += if quest.claimed then 1 else 0
+	end
+	return #page.quests > 0 and claimed == #page.quests and not page.allDone.claimed
+end
+
 function Parts.rewards(payout: Types.Payout): { Types.Reward }
 	local list: { Types.Reward } = {}
 	if payout.egg then

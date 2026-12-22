@@ -25,12 +25,14 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `needsStarter` (true shows the full-screen "pick your dragon") | `chooseStarter`: answer with `needsStarter = false`; the reveal follows by itself | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear`, `fuseGear({ uid, uid, uid })` | Logic |
 | `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
-| `daily` | `claimQuest`, `claimDailyBonus`, `claimLogin` | Logic |
+| `daily`, `daily.weekly` (nil hides the tab), `eggsFull` | `claimQuest`, `claimDailyBonus`, `claimLogin`, `claimWeeklyQuest`, `claimWeeklyBonus` | Logic |
 | `tutorial` | none: the HUD guide only points at buttons | Logic |
 | `rush`, `secret` | `startRush`, `useSecretKey`, `hatchFragments` | Logic |
 | `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world` | `travel` | Logic, from `Config/Worlds` |
 | `worldBoss` | `startWorldBoss` | Logic, from `Config/WorldBoss` |
+| `codex` (nil hides the button) | `claimCodex(world, kind, tier)` | Logic, from `Config/Codex` |
+| `leaderboard` (the board asked for last) | `loadLeaderboard(board)`: `Wave1` to `Wave8` or `WorldBoss` | Logic |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
 | `badges` (red dots) | `menuSeen` | whoever knows something is new |
 | `player`, `wave`, `controls`, `social.online` | pause, speed, auto, ultimate | connected already |
@@ -41,6 +43,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 
 - **Odds:** `summon.odds` must be built from the same table the server rolls with. The altar takes them from every server answer. While the server keeps it closed (`summon.open` is false) the screen shows the "opening soon" scene.
 - **Restricted players:** when the server says paid random items are not allowed, `summon.balance` holds the earned gems, the altar explains it, and gem packs say they can't be used there. The server still decides.
+- **Codex chances** are worked out on the client from the tables the server rolls with: `Waves.oddsFor`, `Waves.eggChance`, `Waves.gearChance` and `Dragons.pool`. If the server's way of rolling changes, change `eggChance` in `Screens/Codex.luau` too.
 - **Egg skips** always open the "finish this egg" window first, with the odds or the dragon inside from `QuoteHatchSkip`.
 - **Placeholders:** products whose id is 0 are hidden. While a shop tab is empty it shows "the merchant is unpacking".
 - **Robux prices** come from `MarketplaceService:GetProductInfoAsync`, so regional prices are right. Don't hard-code them.

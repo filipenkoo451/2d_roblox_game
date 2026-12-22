@@ -350,7 +350,7 @@ function Reveal.world(kit: Kit.Kit, gui: ScreenGui, id: number): GuiObject
 	local band = kit:box(gui, 0, 0, 0, 0, {
 		Name = "WorldIntro",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.45),
+		Position = UDim2.fromScale(0, 0.49), -- under the skill banner
 		Size = UDim2.new(1, 0, 0, kit:px(96)),
 		BackgroundColor3 = C.ink,
 		BackgroundTransparency = 0.12,
