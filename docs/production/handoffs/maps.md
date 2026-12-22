@@ -68,6 +68,6 @@ For a world map, arrival banner or world name in the top bar, read `Worlds.get(i
 
 ## To Testing
 
-**Arenas:** please upload these six from `assets/backgrounds/` and send me the ids: `arena_worldboss_far.png`, `arena_worldboss_near.png`, `arena_bossrush_far.png`, `arena_bossrush_near.png` (960 x 270), `backdrop_altar.png`, `backdrop_rarehatch.png` (480 x 270). To look at an arena without playing up to it, call `Background.setArena("WorldBoss")`, `"BossRush"`, `"Secret"` and then `nil`.
+**Arenas:** the six pictures are uploaded. To look at an arena without playing up to it, call `Background.setArena("WorldBoss")`, `"BossRush"`, `"Secret"` and then `nil`.
 
 **Sound:** all 56 ids loaded in Studio on 2026-12-22. Nobody has listened yet, so tell me about sounds that are too loud, too quiet or don't fit.
