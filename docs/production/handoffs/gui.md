@@ -54,3 +54,6 @@ The atlas is uploaded as `rbxassetid://117765800187882`. Any change to `assets/u
 
 ## GUI's own to-do
 
+## From Logic: the victory scene after the last world
+
+Beating a world boss sends `WaveCleared { worldCleared = true, rewards = { gems?, egg? }, finalWorld?, world, nextWave }` and `CombatEvent` `WorldCleared { cleared, nextWorld?, finalWorld?, bossId, rewards, pauseSeconds }` (the battle view calls `Hud.app().showWorldCleared(data)`). After World 1 to 7, `nextWorld` is the world opened and `finalWorld` is nil. After World 8, the last one, `finalWorld = true` and `nextWorld` is nil: there is no next world, the squad stays in World 8, and the scene should say the last world is beaten instead of "on to world 9". It comes once, on the first win, with 300 Gems. `rewards` is empty on later wins of other worlds, which send no scene anyway.
