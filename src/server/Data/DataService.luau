@@ -113,7 +113,8 @@ local function loadOnce(player: Player): (boolean, any)
 			local data = Schema.migrate(record.data)
 			local gold = offlineGold(data, now)
 			data.gold += gold
-			data.pendingOffline = { gold = gold, seconds = now - data.lastSeen }
+			local xp, levels = offlineXp(data, now)
+			data.pendingOffline = { gold = gold, xp = xp, levels = levels, seconds = now - data.lastSeen }
 			data.lastSeen = now
 			record.data = data
 			record.lock = { jobId = jobId, time = now }
