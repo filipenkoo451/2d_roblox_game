@@ -658,7 +658,7 @@ end
 
 -- A boss winds up a big skill: warn the player before it lands.
 function handlers.BossWarn(data)
-	Hud.showWaveText("! " .. string.upper(data.name) .. " !", RED)
+	-- (The HUD shows the countdown itself.)
 	local view = enemyViews[data.id]
 	if view then
 		tint(view.frame, RED)
