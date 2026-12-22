@@ -163,8 +163,9 @@ local function startWave(player: Player, state)
 		bossId = special.list[special.index]
 		curve = Config.curveWave(Bosses.List[bossId].world, Waves.PER_WORLD)
 	elseif special and special.kind == "secret" then
+		-- At least as strong as where it normally appears: its world's wave 41 (BUG-027).
 		bossId = special.bossId
-		curve = curveWave(data)
+		curve = math.max(curveWave(data), Config.curveWave(Bosses.List[bossId].world, Waves.SECRET_FROM_WAVE))
 	else
 		bossId = Waves.bossFor(world, data.wave, tutorial)
 		curve = curveWave(data)
@@ -900,6 +901,12 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 	state.data.settings.speed = state.speed
 	state.data.settings.auto = state.auto
 	sendControls(player, state)
+end)
+
+-- Travel is refused during a Secret Boss or Boss Rush fight (BUG-028).
+Roster.setFightBusy(function(player: Player): boolean
+	local state = states[player]
+	return state ~= nil and state.special ~= nil
 end)
 
 -- A new starter fights at once: end the current wave and start it again.
