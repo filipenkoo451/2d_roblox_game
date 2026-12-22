@@ -11,4 +11,6 @@ Every PR that touches `src/server` or `src/shared` should pass `tests/run` befor
 - `lib/FakeRoblox.luau` loads `src/` the way `default.project.json` lays it out and fakes the Roblox APIs the server uses, with ordered stores for leaderboards and friends (`world.befriend("A", "B")`). If new code uses an API it doesn't know, the test fails and names it.
 - `specs/` holds the tests. `test(...)` must pass. `knownBug("BUG-001", ...)` marks an open bug from `docs/production/bugs.md`, so it doesn't fail the run.
 
-They don't cover the client (drawing, buttons, phone layout). That is checked by playing in Studio.
+GitHub also type-checks all of `src/` with luau-lsp 1.63.0 on every PR (the commands are in `.github/workflows/tests.yml`). It must report nothing.
+
+The tests don't cover the client (drawing, buttons, phone layout). That is checked by playing in Studio.

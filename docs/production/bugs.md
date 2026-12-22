@@ -8,10 +8,10 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
-| BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
+| BUG-052 | S2 | Logic | Bosses in a Boss Rush, a Secret Key fight and the world boss fight hit as weakly as the wave the player is on | code read |
 
-### BUG-010: type checker errors
-- Rechecked 2026-12-22: most are in `Effects.luau` (103, one type that should have optional fields) and `CombatService` (83), then `Pets.luau`, `Collection` (16 each) and `Roster` (14). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
+### BUG-052: special bosses hit for the player's own wave
+- `enemyActs` in `CombatService` works out damage from `curveWave(state.data)`, but `startWave` sets the boss's health from `state.curve` (each boss's own world for a Boss Rush, at least wave 41 for a Secret boss, the best wave for the world boss). A player who travels back to World 1 wave 1 first gets the same rewards with almost no danger.
 
 ## Playtests
 
@@ -50,3 +50,4 @@ Each has a regular test now.
 - **2026-12-22, saving (PR 100), on the fake cloud:** failed autosaves, a load during an outage, shutdowns with 8 players through outages of up to 5 s and a store that takes 3 s, a long outage, and a late save from an old server. No save was lost or overwritten. Real stores still need the published place, see `published-tests.md`.
 - **PRs 105, 110, 111 and 112 (2026-12-22):** BUG-041 the first level only opened around wave 10. BUG-042 the Mythic gift left out of a full squad. BUG-043 boss health behind the buttons. BUG-044 merged health bars. BUG-045 a copy that didn't say so. BUG-046 a long egg in the only nest. BUG-047 the arrow over window titles. BUG-048 the boss bar showing a dragon's health, and BUG-050 the Bosses window over the Boss Rush, both found and fixed before the merge.
 - **PRs 113 and 115 (2026-12-22):** BUG-049 big dragons hiding the rest of the squad. BUG-051 the login gift over a world boss fight.
+- **Type checker (2026-12-22):** BUG-010, 258 type errors. GitHub now checks types on every PR.
