@@ -30,20 +30,17 @@ Pets of the same rarity are equally likely.
 
 - **Damage.** The pacing plan allows about 100x at wave 400 from everything except levels. Rarity gives 6x, five stars 2x and gear about 5x, which leaves about 1.7x. The best three golden pets give 1.70x, and the check fails above 1.75x.
 - **Gold.** The best three golden Gold pets give +48%. Wearing them means giving up the damage pets.
-- **Price.** An egg costs 100 normal kills' worth of Gold at the player's best wave, so it stays the same effort all game: a few minutes of play.
+- **Price.** An egg costs 700 normal kills' worth of Gold at the player's best wave, so it stays the same effort all game. Gear upgrades run out of Gear Essence long before Gold, so nearly all Gold goes to pet eggs. If dragon levels ever cost Gold, lower `EGG_COST_KILLS` again.
 
 Average days until the first pet of each rarity:
 
-| Player | Gold spent on eggs | Eggs a day | Legendary | Mythic | Secret |
-|---|---|---|---|---|---|
-| Casual (0.5 h a day) | 20% | 14 | 6 | 24 | 145 |
-| Regular (1.5 h a day) | 20% | 23 | 3 to 4 | 14 | 87 |
-| Hardcore (4 h a day) | 20% | 46 | 2 | 7 | 43 |
-| Regular | 100% | 115 | under 1 | 3 | 17 |
+| Player | Eggs a day | Legendary | Mythic | Secret |
+|---|---|---|---|---|
+| Casual (0.5 h a day) | 14 | 6 | 24 | 143 |
+| Regular (1.5 h a day) | 23 | 3 to 4 | 14 | 87 |
+| Hardcore (4 h a day) | 46 | 2 | 7 | 43 |
 
-The last row is the game until dragon levels and gear upgrades also cost Gold. If pet eggs arrive before those, raise `EGG_COST_KILLS` to about 300 for the time being.
-
-These are estimates from 2,300 kills an hour, not from a play-test.
+The regular player's 23 eggs a day come from the monetization chat's simulation of the real server code (`docs/design/monetization/progression.md`). The other two are scaled from it by play time. None of this is from a play-test.
 
 ## Look
 

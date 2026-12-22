@@ -5,7 +5,6 @@
 local Pets = (require)("../../../src/shared/Config/Pets")
 
 local POWER_LIMIT = 1.75 -- damage from the best possible three pets
-local KILLS_PER_HOUR = 2300 -- docs/design/monetization/progression.md
 
 -- The table is complete and the odds add up.
 local total = 0
@@ -66,15 +65,14 @@ assert(best.Damage <= POWER_LIMIT, `best pets give {best.Damage}x damage`)
 assert(Pets.teamBuffs({ { id = "CosmicWyvern", golden = true }, { id = "CosmicWyvern", golden = false } }).Power == 1.3, "a pet counted twice")
 print(string.format("Best three golden pets: %.2fx damage, or %.2fx Gold, or %.2fx egg find", best.Damage, best.Gold, best.EggFind))
 
--- Days until the first pet of a rarity, on average. Hours are at 1x speed (2x play counts double, offline 0.25).
-print("\nplayer    gold on eggs  eggs/day  Legendary  Mythic  Secret")
-for _, player in { { "casual", 0.5 * 2 + 2 }, { "regular", 1.5 * 2 + 2 }, { "hardcore", 4 * 2 + 2 } } do
-	for _, share in { 0.2, 1 } do
-		local eggs = (player[2] :: number) * KILLS_PER_HOUR * share / Pets.EGG_COST_KILLS
-		local function days(rarity: string): number
-			return Pets.TOTAL_WEIGHT / Pets.WEIGHTS[rarity] / eggs
-		end
-		print(string.format("%-9s %11d%% %9.0f %10.1f %7.0f %7.0f", player[1] :: string, share * 100, eggs, days("Legendary"), days("Mythic"), days("Secret")))
+-- Days until the first pet of a rarity, on average. The regular player's eggs a day come from
+-- docs/design/monetization/progression.md at the current price; the others are scaled by play time.
+print("\nplayer    eggs/day  Legendary  Mythic  Secret")
+for _, player in { { "casual", 14 }, { "regular", 23 }, { "hardcore", 46 } } do
+	local eggs = player[2] :: number
+	local function days(rarity: string): number
+		return Pets.TOTAL_WEIGHT / Pets.WEIGHTS[rarity] / eggs
 	end
+	print(string.format("%-9s %8d %10.1f %7.0f %7.0f", player[1] :: string, eggs, days("Legendary"), days("Mythic"), days("Secret")))
 end
 print("\nPets: all checks passed")

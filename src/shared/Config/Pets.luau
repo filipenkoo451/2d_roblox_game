@@ -49,14 +49,14 @@ Pets.GOLDEN_MULTIPLIER = 1.5
 Pets.SLOT_WAVES = { 20, 51, 151 }
 
 -- A pet egg costs as much Gold as this many normal kills at the player's best wave.
-Pets.EGG_COST_KILLS = 100
+Pets.EGG_COST_KILLS = 700
 
 -- 4 x 4 cells of 128 px, pets facing right, same pixel scale as the dragons. Same layout in
--- both sheets. "" = not uploaded yet. Pets.frame gives the part to show.
+-- both sheets. Pets.frame gives the part to show.
 Pets.CELL_SIZE = 128
 Pets.SHEET_COLUMNS = 4
-Pets.SHEET = ""
-Pets.SHEET_GOLDEN = ""
+Pets.SHEET = "rbxassetid://83256486855324"
+Pets.SHEET_GOLDEN = "rbxassetid://129131702051224"
 
 -- Rarer pets are bigger. Must match SIZES in assets/sprites/pets/build_pets.py.
 local SMALL, LARGE = 80, 128
