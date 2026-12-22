@@ -41,7 +41,10 @@ local function build(ctx: Context.Context, content: Frame)
 	local title = kit:text(scene, "", 0, 22, 250, 9, { align = "center", outline = true })
 
 	local clock = kit:text(content, "", 0, 153, 250, 9, { align = "center", outline = true })
-	kit:text(content, `ONE {WorldBoss.FIGHT_SECONDS} SECOND FIGHT PER VISIT. MORE DAMAGE, BETTER REWARD.`, 5, 170, 240, 22, { align = "center", color = C.muted, wrap = true })
+	local facts: { TextLabel } = {}
+	for i = 1, 3 do
+		facts[i] = kit:text(content, "", 0, 154 + i * 11, 250, 9, { align = "center", color = C.muted })
+	end
 	local fight = kit:button(content, 0, 200, 250, 38, {
 		color = C.green,
 		onTap = function()
@@ -110,6 +113,18 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		fight.setText(if visit.here and visit.canFight then "FIGHT!" elseif visit.here and visit.fought then "FOUGHT THIS VISIT" elseif visit.here then "FINISH YOUR FIGHT FIRST" else "NOT HERE YET")
 		fight.setEnabled(visit.here and visit.canFight)
+
+		local left, daily = visit.rewardsLeft, visit.rewardsPerDay
+		local lines = { `ONE {WorldBoss.FIGHT_SECONDS} SECOND FIGHT PER VISIT`, "MORE DAMAGE, BETTER REWARD" }
+		if left and daily and left > 0 then
+			table.insert(lines, `{daily} FULL REWARDS A DAY: {left} LEFT`)
+		elseif left and daily then
+			lines = { `{daily} FULL REWARDS A DAY: 0 LEFT`, "NOW YOU GET 1 UNCOMMON GEAR", "YOUR DAMAGE STILL COUNTS" }
+		end
+		for i, fact in facts do
+			fact.Text = lines[i] or ""
+			fact.TextColor3 = if string.find(fact.Text, " LEFT", 1, true) then C.gold else C.muted
+		end
 
 		lastText.Text = if visit.lastRank then "YOUR LAST: " .. string.upper(visit.lastRank) else ""
 		for rank, mark in marks do

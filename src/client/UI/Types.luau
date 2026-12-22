@@ -162,6 +162,8 @@ export type WorldBossVisit = {
 	nextAt: number,
 	bossId: string,
 	canFight: boolean,
+	rewardsLeft: number?, -- full rewards left today; after that a fight pays 1 Uncommon gear piece
+	rewardsPerDay: number?,
 	fought: boolean?, -- the one fight of this visit is used
 	lastRank: string?,
 	lastDamage: number?,

@@ -38,7 +38,7 @@ function Sample.state(now: number): Types.State
 		controls = { paused = false, speed = 2, auto = true },
 		social = { online = 6, friendsBoost = 0.1 },
 		worldBoss = {
-			here = true, endsAt = now + 2544, nextAt = now + 7044, bossId = "Grumblemill", canFight = true, lastRank = "Gold", lastDamage = 48200,
+			here = true, endsAt = now + 2544, nextAt = now + 7044, bossId = "Grumblemill", canFight = true, rewardsLeft = 1, rewardsPerDay = 2, lastRank = "Gold", lastDamage = 48200,
 			board = { { name = "Player_One", damage = 1243000, rank = "Mythic" }, { name = "TwentyLettersLongAB1", damage = 402000, rank = "Diamond" }, { name = "You", damage = 48200, rank = "Gold" } },
 		},
 		dragons = {
