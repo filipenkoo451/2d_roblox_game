@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
+local Bosses = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Bosses"))
 local Waves = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Waves"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Format = require(script.Parent:WaitForChild("Format"))
@@ -18,12 +19,12 @@ local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 local C = Theme.Colors
 local MIDDLE = Vector2.new(0.5, 0.5)
 local AWAY_SECONDS = 8
-local WORLD_SECONDS = 5 -- long enough to read two lines
 local MAX_ROWS = 4 -- rewards in one column
 local BURST_FROM = 4 -- Epic: stars fly out
 local CAVE_FROM = 5 -- Legendary: the hatching cave appears behind the dragon
 local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
+Reveal.WORLD_SECONDS = 5 -- long enough to read two lines
 
 -- For a copy of a dragon the player owns: `stars` it has now, or `essence` when it had all 5.
 export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, essence: number? }
@@ -352,33 +353,19 @@ function Reveal.boss(kit: Kit.Kit, gui: ScreenGui, boss: Types.BossIntro): GuiOb
 	return band
 end
 
--- The first visit to a world: where this is and what its fights are like. Goes away by itself.
+-- The first visit to a world: a strip above the fight with its name and what its fights are like.
+-- It sits between the menu buttons, blocks nothing and goes away by itself.
 function Reveal.world(kit: Kit.Kit, gui: ScreenGui, id: number): GuiObject
 	local world, mechanic = Worlds.get(id), Waves.Mechanics[id]
-	local color = world.accent:Lerp(C.white, 0.35)
-	local band = kit:box(gui, 0, 0, 0, 0, {
-		Name = "WorldIntro",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.49), -- under the skill banner
-		Size = UDim2.new(1, 0, 0, kit:px(96)),
-		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.12,
-		ZIndex = 9,
-	})
-	for _, y in { 0, 1 } do
-		kit:box(band, 0, 0, 0, 0, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, kit:px(4)), BackgroundColor3 = color, BackgroundTransparency = 0 })
-	end
-	local function line(text: string, y: number, size: number, tint: Color3)
-		kit:text(band, string.upper(text), 0, 0, 560, size * 8 + 4, { size = size, align = "center", color = tint, outline = true }, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, y) })
-	end
-	line("World " .. id, 12, 1, color)
-	line(world.name, 24, 2, C.white)
-	line("Beware: " .. mechanic.name, 52, 1, C.gold)
-	line(mechanic.hint, 68, 1, C.white)
-	task.delay(WORLD_SECONDS, function()
-		band:Destroy()
+	local w = 446
+	local strip = kit:image(gui, "plate", 0, 0, w, 36, nil, { Name = "WorldIntro", AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, -44, 0, 80), ZIndex = 1 })
+	kit:text(strip, string.upper(world.name .. " - " .. mechanic.name), 0, 8, w, 9, { align = "center", color = world.accent:Lerp(C.white, 0.35), outline = true })
+	kit:text(strip, string.upper(mechanic.hint), 0, 20, w, 9, { align = "center" })
+	kit:pop(strip, 0.8)
+	task.delay(Reveal.WORLD_SECONDS, function()
+		strip:Destroy()
 	end)
-	return band
+	return strip
 end
 
 -- Best rarity first, the same thing twice as "2X", and long numbers shortened. The rarity may
@@ -419,6 +406,58 @@ local function tidy(rewards: { Types.Reward }): { Types.Reward }
 		out[i] = entry.reward
 	end
 	return out
+end
+
+-- The first win against a world's boss: the squad walks into the next world.
+function Reveal.victory(kit: Kit.Kit, gui: ScreenGui, id: number, squad: { { art: string, element: string } }, rewards: { Types.Reward }): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	local world, following = Worlds.get(id), Worlds.get(id + 1)
+	local bossId = Bosses.forWorld(id, "World")
+	local color = following.accent:Lerp(C.white, 0.35)
+	local function line(text: string, y: number, size: number, tint: Color3): TextLabel
+		return kit:text(layer, string.upper(text), 0, 0, 600, size * 8 + 4, { size = size, align = "center", color = tint, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+	end
+	sunburst(kit, layer, -26, "Legendary", 5)
+	kit:pop(line(`World {id} cleared!`, -112, 3, C.gold), 0.5)
+	line(if bossId then Bosses.List[bossId].name .. " is beaten!" else world.name .. " is free!", -89, 1, C.white)
+
+	local w, h = 372, 106
+	local frame = kit:image(layer, "panel", 0, 0, w, h, nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -26) })
+	local view = kit:box(frame, 5, 5, w - 10, h - 10, { ClipsDescendants = true })
+	for i, image in { following.far, following.near } do
+		kit:picture(view, image, if i == 2 then following.nearTint else nil, { ZIndex = i })
+	end
+	-- They come in from the left and stop side by side.
+	for i, dragon in squad do
+		local size = 84
+		local picture, draw = kit:dragon(view, 0, 0, size, "full", { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(0, -60, 1, -2), ZIndex = 4 })
+		draw(dragon.art, dragon.element)
+		local x = (w - 10) / 2 + ((#squad + 1) / 2 - i) * 82
+		TweenService:Create(picture, TweenInfo.new(0.9 + i * 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, x, 1, -2) }):Play()
+	end
+
+	line("New world: " .. following.name, 42, 2, color)
+	kit:text(layer, string.upper(world.victory), 0, 0, 470, 24, { align = "center", color = C.white, wrap = true, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 67) })
+	-- What the win paid, side by side.
+	local list = tidy(rewards)
+	local total = -18
+	for _, reward in list do
+		total += 34 + #reward.text * Theme.TEXT + 18
+	end
+	local left = -total / 2
+	for _, reward in list do
+		kit:setReward(kit:image(layer, "chest", 0, 0, 26, 26, nil, { AnchorPoint = Vector2.new(0, 0.5), Position = kit:at(0.5, left, 0.5, 102) }), reward)
+		kit:text(layer, reward.text, 0, 0, #reward.text * Theme.TEXT + 4, 9, { color = C.gold, outline = true }, { AnchorPoint = Vector2.new(0, 0.5), Position = kit:at(0.5, left + 34, 0.5, 103) })
+		left += 34 + #reward.text * Theme.TEXT + 18
+	end
+	flash(kit, layer, C.white, 0.5)
+	burst(kit, layer, -26, C.gold, 30)
+	task.delay(1.2, function()
+		if layer.Parent then
+			allowClose()
+		end
+	end)
+	return layer
 end
 
 -- A list of things the player just got, under a title. Two columns once there are many.

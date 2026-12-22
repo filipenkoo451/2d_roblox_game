@@ -20,6 +20,7 @@ local function build(ctx: Context.Context, content: Frame)
 	local dragonUid: string? = if typeof(ctx.arg) == "string" then ctx.arg else state.team[1]
 	local filter: string? = nil
 	local selected: string? = nil
+	local picked = false -- the player tapped this piece, so it stays chosen for the next dragon
 	local refresh: () -> ()
 
 	local function findGear(uid: string?): Types.Gear?
@@ -39,6 +40,7 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end
 		dragonUid = state.dragons[(index - 1 + by) % #state.dragons + 1].uid
+		selected = if picked then selected else nil
 		refresh()
 	end
 
@@ -112,15 +114,26 @@ local function build(ctx: Context.Context, content: Frame)
 		addTab(i + 1, def.id, def.icon)
 	end
 
+	-- Whether the dragon on the left has the slot this piece goes in.
+	local function fitsDragon(gear: Types.Gear): boolean
+		local dragon = ctx.findDragon(dragonUid)
+		for i, def in Theme.GearSlots do
+			if def.id == gear.slot then
+				return dragon ~= nil and i <= dragon.gearSlots
+			end
+		end
+		return false
+	end
 	local grid = kit:grid(content, 256, 34, 314, 93, 41, 45, function(cell)
 		local uid = ""
 		local root = kit:tap(cell, "slot", 0, 0, 41, 45, nil, function()
-			selected = uid
+			selected, picked = uid, true
 			refresh()
 		end)
 		local icon = kit:image(root, "saddle", 6, 5, 28, 28)
 		local level = kit:text(root, "", 0, 33, 38, 9, { align = "right", outline = true })
 		local worn = kit:image(root, "check", 4, 4, 10, 8, C.good)
+		local dim = kit:box(root, 3, 3, 35, 39, { BackgroundColor3 = C.ink, BackgroundTransparency = 0.35, Visible = false })
 		local ring = kit:image(root, "select", -1, -1, 43, 47)
 		return function(gear: Types.Gear)
 			uid = gear.uid
@@ -128,6 +141,7 @@ local function build(ctx: Context.Context, content: Frame)
 			kit:setGear(icon, gear.slot, gear.rarity)
 			level.Text = if gear.level > 0 then "+" .. gear.level else ""
 			worn.Visible = gear.wornBy ~= nil
+			dim.Visible = not fitsDragon(gear)
 			ring.Visible = gear.uid == selected
 		end
 	end)
@@ -269,10 +283,13 @@ local function build(ctx: Context.Context, content: Frame)
 			slot.ring.Visible = open and filter == def.id
 		end
 
+		-- What this dragon can wear comes first, so the best of it is chosen when the screen opens.
 		local list: { Types.Gear } = {}
-		for _, gear in Parts.byRarity(state.gear) do
-			if not filter or gear.slot == filter then
-				table.insert(list, gear)
+		for _, wearable in { true, false } do
+			for _, gear in Parts.byRarity(state.gear) do
+				if (not filter or gear.slot == filter) and fitsDragon(gear) == wearable then
+					table.insert(list, gear)
+				end
 			end
 		end
 		-- A fused piece shows itself as soon as it arrives.
