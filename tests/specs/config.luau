@@ -41,8 +41,10 @@ return function()
 
 	test("every enemy and boss has a picture", function()
 		local Sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")
-		for _, name in { "Enemies", "Bosses" } do
-			for id, enemy in world.module("ReplicatedStorage", "Shared", "Config", name).List do
+		local Enemies = world.module("ReplicatedStorage", "Shared", "Config", "Enemies")
+		local Bosses = world.module("ReplicatedStorage", "Shared", "Config", "Bosses")
+		for _, list in { Enemies.Mobs, Bosses.List } do
+			for id, enemy in list do
 				assert(Sheets[enemy.sprite], `{id} has no picture called {enemy.sprite}`)
 			end
 		end
