@@ -196,11 +196,11 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
 
 	-- Messages -----------------------------------------------------------------------------
-	-- The ribbon slides past the menu tiles and behind the plates and buttons on the right.
+	-- The ribbon slides between the menu tiles and the plates on the right.
 	side.ZIndex = 6
-	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
+	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51 + 138), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
 	local ribbon = kit:image(ribbonLane, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, 0), Visible = false })
-	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 56, 3, 40, "bust")
+	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 6, 3, 40, "bust")
 	local skillText = kit:text(ribbon, "", 0, 8, 10, 18, { size = 2, align = "center", outline = true })
 	skillText.Size = UDim2.new(1, 0, 0, kit:px(18))
 	local skillInfo = kit:text(ribbon, "", 0, 29, 10, 9, { align = "center", outline = true })

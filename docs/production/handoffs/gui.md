@@ -38,6 +38,7 @@
 21. **World boss (PR 87):** the HUD plate shows the visit's countdown and opens the World Boss screen: ranks from `Config/WorldBoss`, the live top 5 and the fight button. `showWorldBoss` shows the result as you send it. During the fight the plate counts down `WaveStart.fightSeconds`.
 22. **World mechanics and line-ups:** the map and the first visit read `Waves.Mechanics` by themselves (world 1 at wave 11, others at wave 1, once). For the line-up name, `CombatView` writes the wave banner, so please use `Hud.showWaveText("WAVE 27: DEWBLOB PARADE", WHITE)` there; up to 40 letters fit on a phone.
 23. **World boss rewards per day (logic).** `worldBoss.rewardsLeft` (full rewards left today) and `worldBoss.rewardsPerDay` (2). The screen shows "2 FULL REWARDS A DAY: 1 LEFT", and at 0 that a fight pays 1 Uncommon gear piece and the damage still counts. Without the fields the line is hidden.
+24. **Codex (PR 93) and leaderboards (PR 95)** use the fields and actions of your handoff as they are. The leaderboard screen asks again every 60 seconds while it is open, and shows a friendly text when nothing comes within 6 seconds or `enabled` is false.
 
 ## To Testing
 
