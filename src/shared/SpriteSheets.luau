@@ -105,12 +105,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://117391969987172",
 		aura = "rbxassetid://73805552833684",
 		size = 192,
+		bust = Vector2.new(150, 122), -- head centre in the frame, for close-up portraits
 	},
 	Borealyx = {
 		image = "rbxassetid://120023193403679",
 		flash = "rbxassetid://112378037469374",
 		aura = "rbxassetid://122413615804158",
 		size = 192,
+		bust = Vector2.new(158, 78), -- head centre in the frame, for close-up portraits
 	},
 	Sootling = {
 		image = "rbxassetid://106191126100827",
@@ -296,6 +298,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://137068319549621",
 		aura = "rbxassetid://127920810061339",
 		size = 128,
+		bust = Vector2.new(112, 93), -- head centre in the frame, for close-up portraits
 	},
 	Spirecrag = {
 		image = "rbxassetid://100765121634262",
@@ -316,6 +319,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		flash = "rbxassetid://88057810822210",
 		aura = "rbxassetid://112939019684199",
 		size = 192,
+		bust = Vector2.new(168, 100), -- head centre in the frame, for close-up portraits
 	},
 	Rimeclaw = {
 		image = "rbxassetid://93934954910409",
