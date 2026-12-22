@@ -4,8 +4,11 @@
 -- Sources live in assets/sprites/. `flash` is a white silhouette of the same
 -- sprite, used for the hit flash. `aura` (Epic and up) is a glow ring drawn
 -- behind the dragon and pulsed in code. `size` is 128, or 192 for Legendary and up.
+-- `offset` and `flashOffset` pick one frame out of an image that holds many sprites.
 
-export type Sheet = { image: string, flash: string?, aura: string?, size: number }
+local EnemySheets = require(script.Parent:WaitForChild("EnemySheets"))
+
+export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2? }
 
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
@@ -98,5 +101,10 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 }
+
+-- Enemies and bosses, by the `sprite` name in Config/Enemies and Config/Bosses.
+for name, sheet in EnemySheets do
+	SpriteSheets[name] = sheet
+end
 
 return SpriteSheets

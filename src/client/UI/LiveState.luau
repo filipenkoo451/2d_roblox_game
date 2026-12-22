@@ -7,9 +7,27 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
+local Waves = require(Shared:WaitForChild("Config"):WaitForChild("Waves"))
+local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
 local LiveState = {}
+
+-- The server shares the best wave of the current world only; beaten worlds are at their last wave.
+local function worldList(current: number, opened: number, best: number): { Types.World }
+	local list: { Types.World } = {}
+	for id, world in Worlds.List do
+		list[id] = {
+			id = id,
+			name = world.name,
+			element = world.elements[1],
+			unlocked = id <= opened,
+			best = if id == current then best elseif id < opened then Waves.PER_WORLD else 0,
+			lockText = `Beat the boss of world {id - 1}`,
+		}
+	end
+	return list
+end
 
 -- The prototype squad uses older element and role names than Config/Dragons.
 local ELEMENT = { Earth = "Nature", Wind = "Storm", Water = "Frost" } :: { [string]: string }
@@ -76,29 +94,23 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 		starDust = read("StarDust", 0),
 	}
 	local wave = read("Wave", 1)
+	local world = read("World", 1)
 	parts.wave = {
-		world = read("World", 1),
-		worldName = if old then old.wave.worldName else "Greenvale Meadows",
+		world = world,
+		worldName = Worlds.get(world).name,
 		wave = wave,
 		best = read("BestWave", 1),
 		boss = CombatConfig.isBossWave(wave),
 	}
-	if old then
-		local worlds = table.clone(old.worlds)
-		for i, world in worlds do
-			if world.id == parts.wave.world and world.best < parts.wave.best then
-				worlds[i] = table.clone(world)
-				worlds[i].best = parts.wave.best
-				parts.worlds = worlds
-			end
-		end
+	local opened = math.max(world, read("WorldsOpened", 1))
+	if not old or old.wave.best ~= parts.wave.best or old.wave.world ~= world or not old.worlds[opened].unlocked then
+		parts.worlds = worldList(world, opened, parts.wave.best)
 	end
 	return parts
 end
 
 function LiveState.initial(player: Player): Types.State
 	local parts = LiveState.fromAttributes(player, nil)
-	local best = parts.wave.best
 	return {
 		player = parts.player,
 		wave = parts.wave,
@@ -124,7 +136,7 @@ function LiveState.initial(player: Player): Types.State
 		petSlots = 1,
 		petEgg = { cost = 0, odds = {} },
 		petMerge = 5,
-		worlds = { { id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = best } },
+		worlds = parts.worlds,
 		shop = {},
 		needsStarter = false,
 		badges = {},

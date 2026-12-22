@@ -106,14 +106,17 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		end
 		egg:Destroy()
 
-		sunburst(kit, layer, -10, prize.rarity, 3)
-		local picture, draw = kit:dragon(layer, 0, 0, 128, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14) })
+		-- Every dragon is drawn at its own size, so the big ones tower over the cubs.
+		local size = Kit.dragonSize(prize.art)
+		local lift = (size - 128) / 2
+		sunburst(kit, layer, -10 - lift, prize.rarity, 3)
+		local picture, draw = kit:dragon(layer, 0, 0, size, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14 - lift) })
 		draw(prize.art, prize.element)
 		kit:pop(picture, 0.5)
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", -104, 2, C.white)
+		line(if prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
 
