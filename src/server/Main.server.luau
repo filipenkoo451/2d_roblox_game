@@ -10,6 +10,7 @@ local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataServic
 local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
 local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearService"))
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
+local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 
 DataService.start()
 
@@ -46,6 +47,18 @@ local actions: { [string]: (Player, any) -> any } = {
 	HatchFragments = function(player, payload)
 		local ok, err = Roster.hatchFragments(player, type(payload) == "table" and payload.dragonId)
 		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	ClaimLogin = function(player)
+		local ok, err, result = DailyService.claimLogin(player)
+		return if ok then { ok = true, reward = result } else { ok = false, error = err }
+	end,
+	ClaimQuest = function(player, payload)
+		local ok, err, given = DailyService.claimQuest(player, type(payload) == "table" and payload.questId)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
+	end,
+	ClaimDailyBonus = function(player)
+		local ok, err, given = DailyService.claimAllDone(player)
+		return if ok then { ok = true, given = given } else { ok = false, error = err }
 	end,
 	Travel = function(player, payload)
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
@@ -108,6 +121,17 @@ game:GetService("Players").PlayerRemoving:Connect(function(player)
 	lastCall[player] = nil
 end)
 
+-- Daily rewards pay gems through monetization (earned gems), eggs through the roster.
+local earnedGems: ((Player, number, string) -> boolean)? = nil
+DailyService.setHooks(Roster.push, function(player, rarity, source)
+	local data = DataService.getData(player)
+	return Roster.giveEgg(player, rarity, if data then data.world or 1 else 1, source)
+end, function(player, amount, source)
+	return if earnedGems then earnedGems(player, amount, source) == true else false
+end)
+
+DailyService.setEggRoom(Roster.hasEggRoom)
+
 -- Monetization (owned by the monetization area) plugs into saves and dragons here.
 local monetizationFolder = Server:FindFirstChild("Monetization")
 local monetizationModule = monetizationFolder and monetizationFolder:FindFirstChild("MonetizationService")
@@ -124,6 +148,7 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 	Roster.setExtraNests(function(player)
 		return MonetizationService.passEffect(player, "extraNests", 0)
 	end)
+	earnedGems = MonetizationService.addEarnedGems
 	Roster.setAutoHatch(function(player)
 		return MonetizationService.passEffect(player, "autoHatch", false) == true
 	end)

@@ -27,6 +27,7 @@ Roster.TUTORIAL_EGG_WAVE = 2 -- the first guaranteed egg (BUG-021)
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
 local PetService = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
+local DailyService = require(script.Parent.Parent:WaitForChild("Daily"):WaitForChild("DailyService"))
 
 -- Server -> client: ("State", snapshot), ("EggDropped", ...), ("EggHatched", ...), ("DragonsGranted", ...)
 local collectionEvent = Instance.new("RemoteEvent")
@@ -183,6 +184,7 @@ function Roster.snapshot(player: Player): any
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
 		pets = PetService.snapshot(data),
+		daily = DailyService.snapshot(player, data),
 		rush = Roster.rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
@@ -413,6 +415,19 @@ function Roster.placeEgg(player: Player, eggUid: any): (boolean, string?)
 	return false, "NoFreeNest"
 end
 
+-- Whether one more egg fits in storage.
+function Roster.hasEggRoom(player: Player): boolean
+	local data = deps.getData(player)
+	if not data then
+		return false
+	end
+	local count = 0
+	for _ in data.eggs do
+		count += 1
+	end
+	return count < Roster.MAX_STORED_EGGS
+end
+
 -- A dropped egg. Its dragon is rolled now and saved (monetization rule).
 -- `fixedDragon` is for story rewards. Returns the egg uid, or nil if storage is full.
 function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): string?
@@ -456,6 +471,7 @@ local function hatch(player: Player, data, eggUid: string)
 		end
 	end
 	local uid, outcome = addDragon(data, egg.dragonId)
+	DailyService.progress(player, "hatch", 1)
 	deps.notify(player, "EggHatched", {
 		eggUid = eggUid,
 		dragonUid = uid,

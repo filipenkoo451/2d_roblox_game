@@ -40,7 +40,8 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	local rushTab = addTab("Rush", "BOSS RUSH", 0, 120)
 	local secretTab = addTab("Secret", "SECRET BOSSES", 123, 140)
-	local stock = kit:text(content, "", 270, 9, 298, 9, { align = "right", color = C.gold })
+	local stockIcon = kit:image(content, "ticket", 546, 3, 22, 22)
+	local stock = kit:text(content, "", 270, 10, 272, 9, { align = "right", color = C.gold })
 
 	-- The eight bosses -------------------------------------------------------------------------
 	type Card = { root: ImageButton, picture: ImageLabel, lock: ImageLabel, text: TextLabel, check: ImageLabel, ring: ImageLabel }
@@ -120,6 +121,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 
 	local function refreshStock()
+		kit:setSprite(stockIcon, if tab == "Rush" then "ticket" else "key")
 		local rush = state.rush
 		if tab == "Rush" and rush then
 			local wait = if rush.nextTicketAt then rush.nextTicketAt - ctx.now() else 0
@@ -194,7 +196,7 @@ local function build(ctx: Context.Context, content: Frame)
 
 		rushSide.Visible, secretSide.Visible = isRush, not isRush
 		if isRush and rush then
-			bestText.Text = "BEST RUN " .. rush.best .. "/" .. #order
+			bestText.Text = if rush.lineup == 0 then "" else "BEST RUN " .. rush.best .. "/" .. math.max(rush.lineup, rush.best)
 			rushInfo.Text = if rush.lineup == 0
 				then "BEAT THE BOSS OF WORLD 1 TO OPEN BOSS RUSH."
 				else "FIGHT THE BOSSES YOU HAVE BEATEN BACK TO BACK FOR GEAR AND ESSENCE."
