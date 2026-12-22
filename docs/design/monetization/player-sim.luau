@@ -3,13 +3,15 @@
 --
 --   lune run docs/design/monetization/player-sim <active hours a day> <days> <gear and pets 1/0> <seed>
 --
--- About 1 to 2 real seconds per simulated day. Assumes 2x speed while active and one offline
--- payout a day, capped at 8 h. Offline XP is added here because DataService doesn't pay it yet;
--- pass a fifth argument of 0 once it does. Worlds without dragons of their own yet borrow world 1's.
+-- About 2 real seconds per simulated day. Assumes 2x speed while active and one offline payout
+-- a day. Pass a fifth argument of 0 to leave out login gifts, quests, Secret Keys and Boss Rush.
+-- Worlds without dragons of their own yet borrow world 1's. Set CODEX=1 to hand out each
+-- world's Codex egg and gear once the player is one world further.
+-- Needs dragon levels paid with Gold (Roster.levelAll) and the server world boss.
 local process = require("@lune/process")
 local FakeRoblox = require("../../../tests/lib/FakeRoblox")
 local a = process.args
-local perDay, days, useGear, seed, offXp = tonumber(a[1]), tonumber(a[2]), a[3] ~= "0", tonumber(a[4] or "1"), a[5] ~= "0"
+local perDay, days, useGear, seed, useDaily = tonumber(a[1]), tonumber(a[2]), a[3] ~= "0", tonumber(a[4] or "1"), a[5] ~= "0"
 local world = FakeRoblox.start(seed)
 local function mod(...) return world.module("ServerScriptService", "Server", ...) end
 local Roster, GearS, DataS = mod("Dragons", "Roster"), mod("Gear", "GearService"), mod("Data", "DataService")
@@ -29,6 +31,7 @@ Roster.push = function() end
 GearS.setNotifier(function() end, function() end)
 local Pets = world.module("ReplicatedStorage", "Shared", "Config", "Pets")
 local PetS = mod("Pets", "PetService")
+local DailyS, Bosses = mod("Daily", "DailyService"), world.module("ReplicatedStorage", "Shared", "Config", "Bosses")
 local eggsBought, firstPet, dayNow, petBuffs = 0, {}, 0, { Power = 1, AttackSpeed = 1 }
 local function buyPets(player, data)
 	if not useGear then return end
@@ -60,8 +63,23 @@ local function itemScore(item, rarity)
 	return s * (if rarity then GearS.attunement(item.rarity, rarity) else 1)
 end
 local played = 0
-local marks = {}
-local function dscore(d) return Dragons.Rarity[d.rarity].statMultiplier * (1 + Config.STAR_BONUS * d.stars) end
+local WBS, WB = mod("WorldBoss", "WorldBossService"), world.module("ReplicatedStorage", "Shared", "Config", "WorldBoss")
+local fights, rankCount, gemsWB = 0, {}, 0
+local finishWB = WBS.finish
+WBS.finish = function(...)
+	local r = finishWB(...)
+	fights += 1
+	if r and r.rank then rankCount[r.rank] = (rankCount[r.rank] or 0) + 1; gemsWB += r.rewards.gems or 0 end
+	return r
+end
+local behind, short, checks = 0, 0, 0
+local starCapped, checksIn = {}, {}
+local marks, codex = {}, {}
+-- Value of a dragon once it is levelled as far as its stars allow
+local function dscore(d, level)
+	local reach = math.min(level, (Config :: any).dragonMaxLevel(d.stars, d.rarity))
+	return Dragons.Rarity[d.rarity].statMultiplier * (1 + Config.STAR_BONUS * d.stars) * Config.POWER_GROWTH ^ (reach - level)
+end
 local function manage(player)
 	local data = DataS.getData(player)
 	-- eggs
@@ -73,7 +91,7 @@ local function manage(player)
 	for _, e in waiting do if not Roster.placeEgg(player, e.uid) then break end end
 	-- squad
 	local list = {}
-	for uid, d in data.dragons do table.insert(list, { uid = uid, d = d, s = dscore(d), role = Dragons.List[d.id].role }) end
+	for uid, d in data.dragons do table.insert(list, { uid = uid, d = d, s = dscore(d, data.level), role = Dragons.List[d.id].role }) end
 	table.sort(list, function(x, y) return if x.s == y.s then x.uid < y.uid else x.s > y.s end)
 	local team = {}
 	local mystic, guard = 0, 0
@@ -117,6 +135,15 @@ local function manage(player)
 	end
 	local n = 0; for _ in data.gear do n += 1 end
 	if n > 110 then for uid, item in data.gear do if not taken[uid] and RI[item.rarity] <= 5 then GearS.salvage(player, uid) end end end
+	-- dragon levels first, lowest dragon first, then gear, then pets
+	Roster.levelAll(player)
+	for _, uid in data.team do
+		local l = Roster.levelOf(data, uid)
+		if l < Roster.levelCapOf(data, uid) then short += 0.25; behind = math.max(behind, data.level - l)
+		elseif l < data.level then starCapped[data.worldsOpened] = (starCapped[data.worldsOpened] or 0) + 0.25 end
+	end
+	checksIn[data.worldsOpened] = (checksIn[data.worldsOpened] or 0) + 1
+	checks += 1
 	-- upgrade worn gear, cheapest first
 	while true do
 		local best, bc
@@ -131,10 +158,18 @@ local function manage(player)
 		GearS.upgrade(player, best)
 	end
 	buyPets(player, data)
-end
-local function xpPerSecond(wave) -- 1x rate, as offlineGoldPerSecond
-	local w = math.max(1, wave - 1)
-	return Config.enemyXp(w, "Dewblob") * Config.enemyCount(w) / 12
+	-- the login gift, finished quests, the Secret Key and the daily Boss Rush
+	if not useDaily then return end
+	DailyS.claimLogin(player)
+	for _, quest in data.daily.quests do if not quest.claimed then DailyS.claimQuest(player, quest.id) end end
+	DailyS.claimAllDone(player)
+	for id, n in data.counters.fragments or {} do if n >= Config.FRAGMENTS_TO_HATCH and Dragons.List[id] then Roster.hatchFragments(player, id) end end
+	if (data.counters.secretKeys or 0) > 0 then
+		local boss = Bosses.forWorld(data.worldsOpened, "Secret") or Bosses.forWorld(1, "Secret")
+		world.send(player, "CombatEvent", "UseSecretKey", boss)
+	elseif data.worldsOpened > 1 then
+		world.send(player, "CombatEvent", "StartBossRush")
+	end
 end
 local function describe(data)
 	local t = {}
@@ -155,19 +190,15 @@ for day = 1, days do
 	if day == 1 and Roster.canChooseStarter(DataS.getData(player)) then Roster.chooseStarter(player, Dragons.StarterIds[(seed - 1) % #Dragons.StarterIds + 1]) world.advance(1) end
 	world.send(player, "CombatEvent", "SetSpeed", 2)
 	local data = DataS.getData(player)
-	if day > 1 and offXp then
-		local gain = math.min(24 - perDay, 8) * 3600 * Config.Offline.efficiency * xpPerSecond(Config.curveWave(data.world, data.wave))
-		data.xp += gain
-		local cap = Config.levelCap(data.worldsOpened)
-		while data.level < cap and data.xp >= Config.xpToNext(data.level) do data.xp -= Config.xpToNext(data.level); data.level += 1 end
-		if data.level >= cap then data.xp = 0 end
-	end
 	local session = 0
 	while session < perDay * 3600 do
 		manage(player)
+		world.advance(2) -- the server ignores requests sent too quickly
+		world.send(player, "CombatEvent", "StartWorldBoss")
 		for _ = 1, 4 do world.advance(30, 0.1); Roster.update(player) end
 		session += 120; played += 120
 		table.clear(world.events)
+		for w = 1, data.worldsOpened - 2 do if not codex[w] and process.env.CODEX then codex[w] = true; Roster.giveEgg(player, "Epic", w, "Codex"); GearS.give(player, "Legendary", "Codex", nil, w) end end
 		for w = 1, data.worldsOpened - 1 do if not marks[w] then marks[w] = day - 1 + session / (perDay * 3600)
 			print(string.format("W%d day %.1f (%.1f h) lv %d  %s", w, marks[w], played / 3600, data.level, describe(data))) end end
 		if data.worldsOpened == 8 and data.wave > 50 and not marks[8] then marks[8] = day; print(string.format("W8 day %d lv %d %s", day, data.level, describe(data))) end
@@ -182,3 +213,8 @@ end
 for i = 1, math.min(3, #world.errors) do print("ERR " .. world.errors[i]) end
 
 print(string.format("pets: %d eggs, first Leg %s Myth %s Sec %s, x%.2f", eggsBought, tostring(firstPet.Legendary), tostring(firstPet.Mythic), tostring(firstPet.Secret), petBuffs.Power * petBuffs.AttackSpeed))
+
+print(string.format("dragon levels: short of Gold in %.0f%% of checks, most levels behind %d", 100 * short / checks, behind))
+for w = 1, 8 do if starCapped[w] then print(string.format("world %d: %.0f%% of squad dragons held back by the star cap", w, 100 * starCapped[w] / checksIn[w])) end end
+local rc = {} for _, r in WB.Ranks do table.insert(rc, r.name .. " " .. (rankCount[r.name] or 0)) end
+print(string.format("world boss: %.1f fights and %.0f Gems a day, ranks: %s", fights / dayNow, gemsWB / dayNow, table.concat(rc, ", ")))

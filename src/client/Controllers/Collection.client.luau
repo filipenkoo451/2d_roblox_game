@@ -174,6 +174,8 @@ local function worldBossPart(state, offset: number): any
 		fought = wb.fought,
 		lastRank = wb.lastRank,
 		lastDamage = wb.lastDamage,
+		rewardsLeft = wb.rewardsLeft, -- full rewards left today
+		rewardsPerDay = wb.rewardsPerDay,
 		board = wb.board or {}, -- { { name, damage, rank } }, best first, this server
 	}
 end
@@ -408,6 +410,17 @@ end
 	ask("SetAmbient", { on = on })
 end
 
+-- Leaderboards: "Wave1" to "Wave8" (best wave per world) and "WorldBoss" (best damage).
+-- Asks the server and patches "leaderboard" = { board, entries = { { rank, userId, name, value } }, mine = { value, rank } }.
+(Hud.actions :: any).loadLeaderboard = function(board: string)
+	task.spawn(function()
+		local r = ask("GetLeaderboard", { board = board })
+		if r.ok then
+			Hud.patch({ leaderboard = r.leaderboard })
+		end
+	end)
+end
+
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
 	result(ask("EquipGear", { dragonUid = dragonUid, gearUid = gearUid }))
 end
@@ -620,7 +633,7 @@ end
 local WORLD_BOSS_REFUSED = {
 	NotHere = "The world boss isn't here right now",
 	AlreadyFought = "You already fought this world boss: it comes back in 2 hours",
-	BagsFull = "Make room first: your gear or egg bag is full",
+	BagsFull = "Make room first: your egg or gear bag is full",
 }
 local function worldBossRewards(result): { { icon: string, text: string } }
 	local list = {}
@@ -652,6 +665,8 @@ combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
 				share = data.share,
 				bossId = data.bossId,
 				rewards = worldBossRewards(data),
+				full = data.full,
+				rewardsLeft = data.rewardsLeft,
 			})
 		end)
 		if not shown then

@@ -16,13 +16,19 @@ WorldBoss.BOARD_SIZE = 5 -- top damage in this server, shown live
 
 -- Ranks, lowest first. `share` = part of the boss's health taken off.
 -- `gear` / `egg` = rarity given, or nil.
+-- These are the full rewards, for the first FULL_REWARDS_PER_DAY fights of a UTC day
+-- (monetization numbers, 2026-12-22).
 WorldBoss.Ranks = {
-	{ name = "Bronze", share = 0, gems = 5, gear = "Rare" },
-	{ name = "Silver", share = 0.05, gems = 10, gear = "Epic" },
-	{ name = "Gold", share = 0.12, gems = 20, gear = "Epic", egg = "Rare" },
-	{ name = "Diamond", share = 0.25, gems = 35, gear = "Legendary", egg = "Epic" },
-	{ name = "Mythic", share = 0.5, gems = 60, gear = "Mythic", egg = "Legendary" },
+	{ name = "Bronze", share = 0, gems = 5, gear = "Uncommon" },
+	{ name = "Silver", share = 0.05, gems = 10, gear = "Rare" },
+	{ name = "Gold", share = 0.12, gems = 15, gear = "Epic" },
+	{ name = "Diamond", share = 0.25, gems = 20, gear = "Epic", egg = "Rare" },
+	{ name = "Mythic", share = 0.5, gems = 25, gear = "Legendary", egg = "Epic" },
 } :: { { name: string, share: number, gems: number, gear: string?, egg: string? } }
+
+WorldBoss.FULL_REWARDS_PER_DAY = 2 -- counted in the save, per UTC day
+-- Later fights that day: still ranked and on the board, but only this.
+WorldBoss.LATE_REWARD = { gems = 0, gear = "Uncommon" } :: { gems: number, gear: string?, egg: string? }
 
 -- The visit `t` (unix seconds) falls in: its id, when it starts and ends, whether the
 -- boss is here now, and when the next one comes.

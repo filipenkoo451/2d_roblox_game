@@ -65,6 +65,16 @@ local function topBoard(): { { name: string, damage: number, rank: string? } }
 	return list
 end
 
+-- Full rewards left today (UTC): the first FULL_REWARDS_PER_DAY fights pay the rank's
+-- reward, later ones WorldBoss.LATE_REWARD.
+local function today(): string
+	return os.date("!%Y-%m-%d", deps.now()) :: string
+end
+local function rewardsLeft(data): number
+	local used = if data.counters.wbDay == today() then (data.counters.wbFull or 0) else 0
+	return math.max(0, WorldBoss.FULL_REWARDS_PER_DAY - used)
+end
+
 -- For the State push: everything the HUD timer and the world boss button need.
 function WorldBossService.snapshot(data): any
 	local now = deps.now()
@@ -81,6 +91,8 @@ function WorldBossService.snapshot(data): any
 		fought = fought, -- this visit's fight is used up
 		lastRank = if fought then counters.wbRank else nil,
 		lastDamage = if fought then counters.wbDamage else nil,
+		rewardsLeft = rewardsLeft(data), -- full rewards left today
+		rewardsPerDay = WorldBoss.FULL_REWARDS_PER_DAY,
 		board = if boardWindow == visit.id then topBoard() else {},
 	}
 end
@@ -128,16 +140,28 @@ function WorldBossService.finish(player: Player, damage: number, maxHp: number):
 	data.counters.wbDamage = damage
 	data.counters.wbBestDamage = math.max(data.counters.wbBestDamage or 0, damage) -- for the leaderboard
 	local rewards = {}
+	local full = false
 	if rank then
+		-- The first fights of the day pay the rank's reward; later ones a small piece.
+		local reward: any = WorldBoss.LATE_REWARD
+		if rewardsLeft(data) > 0 then
+			full = true
+			reward = rank
+			if data.counters.wbDay ~= today() then
+				data.counters.wbDay = today()
+				data.counters.wbFull = 0
+			end
+			data.counters.wbFull = (data.counters.wbFull or 0) + 1 -- recorded before paying
+		end
 		local world = data.worldsOpened or 1
-		if rank.gems > 0 and deps.giveGems(player, rank.gems, "WorldBoss") then
-			rewards.gems = rank.gems
+		if (reward.gems or 0) > 0 and deps.giveGems(player, reward.gems, "WorldBoss") then
+			rewards.gems = reward.gems
 		end
-		if rank.gear and GearService.give(player, rank.gear, "WorldBoss", nil, world) then
-			rewards.gear = rank.gear
+		if reward.gear and GearService.give(player, reward.gear, "WorldBoss", nil, world) then
+			rewards.gear = reward.gear
 		end
-		if rank.egg and Roster.giveEgg(player, rank.egg, world, "WorldBoss") then
-			rewards.egg = rank.egg
+		if reward.egg and Roster.giveEgg(player, reward.egg, world, "WorldBoss") then
+			rewards.egg = reward.egg
 		end
 	end
 
@@ -156,7 +180,15 @@ function WorldBossService.finish(player: Player, damage: number, maxHp: number):
 		Roster.notify(other, "WorldBossBoard", { board = top })
 	end
 	Roster.push(player)
-	return { damage = damage, share = share, rank = data.counters.wbRank, rewards = rewards }
+	return {
+		damage = damage,
+		share = share,
+		rank = data.counters.wbRank,
+		rewards = rewards,
+		full = full, -- the rank's full reward (false: a later fight today)
+		rewardsLeft = rewardsLeft(data),
+		rewardsPerDay = WorldBoss.FULL_REWARDS_PER_DAY,
+	}
 end
 
 -- Tells every player when the boss arrives or leaves, so buttons and timers change.
