@@ -242,7 +242,7 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	return uid
 end
 
--- Gear drops of one kill: Waves.GEAR_CHANCE per mob (raised by gear find), or the
+-- Gear drops of one kill: Waves.gearChance(world) per mob (raised by gear find), or the
 -- boss table's guaranteed pieces.
 function GearService.rollKillDrops(player: Player, world: number, bossTier: string?): { { kind: string, rarity: string } }
 	local data = DataService.getData(player)
@@ -270,7 +270,7 @@ function GearService.rollKillDrops(player: Player, world: number, bossTier: stri
 		end
 	else
 		local _, gearFind = GearService.squadFind(data)
-		local chance = if (Waves :: any).gearChance then (Waves :: any).gearChance(world) else Waves.GEAR_CHANCE
+		local chance = Waves.gearChance(world)
 		if math.random() * 100 < chance * (1 + gearFind) then
 			local rarity = Waves.pickRarity(world, math.random())
 			if GearService.give(player, rarity, "Wave") then
