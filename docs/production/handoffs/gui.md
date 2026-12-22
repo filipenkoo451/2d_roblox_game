@@ -11,6 +11,8 @@
 6. `Hud.showSkill({ name, by, target, color })` exists. `showHatch(dragon)` takes one argument, and shows the full scene only for new dragons and Legendary or better.
 7. Squad cards follow `WaveStart.team`, so `Hud.updateCard(i)` always means the i-th dragon in the running fight.
 8. **Placing eggs:** the free game asks for a tap. Set `Hud.actions.placeEgg(eggUid)` to a request that puts that egg in the next free nest, then push `State`. Only owners of the Auto-Hatch pass (attribute `Pass_AutoHatch`) get it done for them.
+9. **Travel:** the world map calls `Hud.actions.travel(worldId)` for any opened world. It needs a request that moves the squad there. It reads the attributes `World`, `WorldsOpened` and `BestWave`.
+10. **Gear:** set `Hud.actions.fuseGear(uids)` to `FuseGear { gearUids = uids }` (the screen picks three unworn pieces), and add `upgradeEssence = item.upgradeEssence` in `toGear` so the Upgrade button shows both costs. Ability text goes in `ability` (name) and `abilityText`: together at most 72 letters, two lines.
 
 ## To Testing
 
@@ -22,5 +24,3 @@ The atlas is uploaded as `rbxassetid://108807753081491`. Any change to `assets/u
 
 ## GUI's own to-do
 
-- World map: all 8 worlds with pictures and accent colours from `Config/Worlds.luau`, once PR 23 is in.
-- New gear icons from the maps chat (`UiTheme.GEAR_SHEET`).

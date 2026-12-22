@@ -42,7 +42,7 @@ if not storeOk then
 	warn("[DataService] DataStore unavailable, saves are off this session:", storeErr)
 end
 
-local sessions: { [Player]: { data: any, loadedAt: number } } = {}
+local sessions: { [Player]: any } = {} -- { data, loadedAt, writing?, leaving? }
 -- Plain signal (no Instance): DataService.onLoaded(function(player, data) ... end)
 local loadedListeners: { (Player, any) -> () } = {}
 function DataService.onLoaded(callback: (Player, any) -> ())
@@ -61,7 +61,7 @@ local function offlineGold(data, now: number): number
 		return 0
 	end
 	local seconds = math.min(away, cfg.capHours * 3600)
-	return math.floor(seconds * Config.offlineGoldPerSecond(data.wave))
+	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)))
 end
 
 local function loadOnce(player: Player): (boolean, any)
@@ -100,6 +100,9 @@ local function writeSave(player: Player, release: boolean): (boolean, boolean)
 	if not session then
 		return false, false
 	end
+	if session.leaving and not release then
+		return false, false -- the final save owns this session now (BUG-018)
+	end
 	if not store then
 		-- Saves are off. Studio may pretend; a live server must never claim a save
 		-- worked, or a purchase would count as delivered and then be lost.
@@ -110,6 +113,7 @@ local function writeSave(player: Player, release: boolean): (boolean, boolean)
 	session.data.lastSeen = now
 	local payload = Schema.sanitize(session.data)
 	local lost = false
+	session.writing = true
 	local ok, err = pcall(function()
 		(store :: DataStore):UpdateAsync(keyFor(player), function(old)
 			local record = old or {}
@@ -123,12 +127,19 @@ local function writeSave(player: Player, release: boolean): (boolean, boolean)
 			return record
 		end)
 	end)
+	session.writing = false
 	if not ok then
 		warn("[DataService] save failed for", player.UserId, err)
 		return false, false
 	end
 	if lost then
 		warn("[DataService] lost the session lock for", player.UserId)
+		-- Another server now owns this save: stop playing here, or nothing the
+		-- player does would be kept (BUG-019).
+		if not release and player.Parent then
+			session.leaving = true
+			player:Kick("Your game was opened on another server. Please rejoin.")
+		end
 		return false, true
 	end
 	return true, false
@@ -138,6 +149,16 @@ end
 -- DataStore outages, and the lock is released on success.
 local LEAVE_RETRY_WAITS = { 1, 2, 3, 4, 5 }
 local function finalSave(player: Player)
+	local session = sessions[player]
+	if session then
+		session.leaving = true
+		-- Let an autosave already on its way finish first, so it can't put the
+		-- lock back after this save releases it.
+		local deadline = os.clock() + 10
+		while session.writing and os.clock() < deadline do
+			task.wait(0.1)
+		end
+	end
 	local saved, lost = writeSave(player, true)
 	for _, wait in LEAVE_RETRY_WAITS do
 		if saved or lost then
@@ -220,8 +241,16 @@ function DataService.saveNow(player: Player): boolean
 end
 
 -- Gives out a fresh unique id for dragons, eggs and gear stored in a save.
+local uidCounter = 0
 function DataService.newUid(): string
-	return HttpService:GenerateGUID(false)
+	local ok, guid = pcall(function()
+		return HttpService:GenerateGUID(false)
+	end)
+	if ok and type(guid) == "string" then
+		return guid
+	end
+	uidCounter += 1 -- (no HttpService, e.g. in the test harness)
+	return string.format("%x-%x-%x", os.time(), uidCounter, math.random(0, 0xFFFFFF))
 end
 
 -- Tests only: swap in a fake store with the same UpdateAsync(key, fn) shape.

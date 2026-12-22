@@ -74,7 +74,7 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	app = App.mount(store, Hud.actions)
 
-	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "StarDust", "World", "Wave", "BestWave" } do
+	for _, name in { "Level", "XP", "XPNeeded", "Gold", "Gems", "StarDust", "World", "WorldsOpened", "Wave", "BestWave" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			store:patch(LiveState.fromAttributes(player, store.state))
 		end)

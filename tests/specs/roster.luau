@@ -1,0 +1,161 @@
+--!strict
+-- Dragons, eggs, nests and gear, through the same requests a player's client sends,
+-- including requests a cheater could make up.
+
+local FakeRoblox = require("../lib/FakeRoblox")
+local Suite = require("../lib/Suite")
+local test, equal, noErrors = Suite.test, Suite.equal, Suite.noErrors
+
+local function server(cloud: any?, jobId: string?, startAt: number?)
+	local world = FakeRoblox.start(1, { cloud = cloud, jobId = jobId, startAt = startAt })
+	local modules = {
+		Roster = world.module("ServerScriptService", "Server", "Dragons", "Roster"),
+		Gear = world.module("ServerScriptService", "Server", "Gear", "GearService"),
+		Data = world.module("ServerScriptService", "Server", "Data", "DataService"),
+	}
+	return world, modules
+end
+
+local function join(world, name: string): any
+	local player = world.join(name)
+	world.send(player, "CombatEvent", "Ready")
+	world.advance(2)
+	return player
+end
+
+-- One request, spaced out so the rate limit never gets in the way.
+local function ask(world, player, action: any, payload: any?): any
+	world.advance(0.3)
+	return world.invoke(player, "CollectionRequest", action, payload)
+end
+
+local function count(list): number
+	local n = 0
+	for _ in list do
+		n += 1
+	end
+	return n
+end
+
+return function()
+	test("pick a starter, hatch an egg, use the dragon, leave and come back", function()
+		local cloud = FakeRoblox.newCloud()
+		local world, m = server(cloud, "A")
+		local player = join(world, "Keeper")
+		equal(ask(world, player, "ChooseStarter", { dragonId = "Frostnip" }).ok, true, "choosing Frostnip")
+		equal(ask(world, player, "ChooseStarter", { dragonId = "Ember" }).ok, false, "choosing twice")
+
+		local egg = m.Roster.giveEgg(player, "Common", 1, "Test")
+		equal(ask(world, player, "GetState").state.eggs[egg].dragonId, nil, "the dragon inside, before hatching")
+		equal(ask(world, player, "PlaceEgg", { eggUid = egg }).ok, true, "placing the egg")
+		equal(ask(world, player, "PlaceEgg", { eggUid = egg }).ok, false, "placing it again")
+		world.advance(10)
+		local state = ask(world, player, "GetState").state
+		equal(count(state.dragons), 2, "dragons after hatching")
+		equal(#state.team, 2, "squad size after hatching")
+		equal(ask(world, player, "SetTeam", { team = { state.team[2], state.team[1] } }).ok, true, "changing the order")
+		local team = ask(world, player, "GetState").state.team
+		world.leave(player)
+		world.advance(10)
+
+		local world2 = server(cloud, "B", world.now + 60)
+		local again = join(world2, "Keeper")
+		local back = ask(world2, again, "GetState").state
+		equal(count(back.dragons), 2, "dragons after coming back")
+		equal(table.concat(back.team, ","), table.concat(team, ","), "squad after coming back")
+		noErrors(world)
+		noErrors(world2)
+	end)
+
+	test("made-up squad and egg requests change nothing", function()
+		local world, m = server()
+		local player, other = join(world, "Cheater"), join(world, "Victim")
+		local mine = ask(world, player, "GetState").state.team[1]
+		local theirs = ask(world, other, "GetState").state.team[1]
+		local theirEgg = m.Roster.giveEgg(other, "Legendary", 1, "Test")
+		for name, team in {
+			empty = {}, double = { mine, mine }, stolen = { theirs }, madeUp = { "x" }, numbers = { 1, 2 }, nested = { { mine } },
+			tooLong = { mine, mine, mine, mine, mine },
+		} :: { [string]: any } do
+			equal(ask(world, player, "SetTeam", { team = team }).ok, false, `a squad that is {name}`)
+		end
+		for _, payload in { false, 5, "x", { eggUid = theirEgg }, { eggUid = {} } } :: { any } do
+			equal(ask(world, player, "PlaceEgg", payload).ok, false, "a bad egg request")
+			equal(ask(world, player, "ChooseStarter", payload).ok, false, "a bad starter request")
+		end
+		equal(ask(world, player, "ChooseStarter", { dragonId = "Goldenroot" }).ok, false, "a Secret dragon as starter")
+		equal(ask(world, player, "GiveEgg", {}).ok, false, "an action that doesn't exist")
+		equal(ask(world, player, "GetState").state.team[1], mine, "the squad")
+		noErrors(world)
+	end)
+
+	test("gear can't be copied, borrowed or upgraded for free", function()
+		local world, m = server()
+		local player, other = join(world, "Cheater"), join(world, "Victim")
+		m.Roster.grantDragons(player, { "Frostnip" }, "Test")
+		local data = m.Data.getData(player)
+		local one, two = data.team[1], data.team[2]
+		local piece = m.Gear.give(player, "Rare", "Test", "Saddle") or m.Gear.give(player, "Rare", "Test")
+		local slot = data.gear[piece].slot
+		local theirs = m.Gear.give(other, "Rare", "Test", slot)
+
+		equal(ask(world, player, "EquipGear", { dragonUid = one, gearUid = piece }).ok, true, "wearing a piece")
+		equal(ask(world, player, "EquipGear", { dragonUid = two, gearUid = piece }).ok, true, "giving it to another dragon")
+		equal(data.dragons[one].gear[slot], nil, "the first dragon's slot")
+		equal(data.dragons[two].gear[slot], piece, "the second dragon's slot")
+		equal(ask(world, player, "EquipGear", { dragonUid = one, gearUid = theirs }).ok, false, "wearing someone else's piece")
+
+		data.gold, data.counters.gearEssence = 0, 0
+		equal(ask(world, player, "UpgradeGear", { gearUid = piece }).error, "NotEnoughGold", "upgrading without Gold")
+		data.gold = 1e6
+		equal(ask(world, player, "UpgradeGear", { gearUid = piece }).error, "NotEnoughEssence", "upgrading without essence")
+		data.counters.gearEssence = 1e6
+		for _ = 1, 20 do
+			ask(world, player, "UpgradeGear", { gearUid = piece })
+			data.gold = 1e9
+		end
+		equal(data.gear[piece].level, 15, "the highest level")
+
+		local before = count(data.gear)
+		equal(ask(world, player, "FuseGear", { gearUids = { piece, piece, piece } }).ok, false, "fusing one piece with itself")
+		equal(ask(world, player, "FuseGear", { gearUids = { piece, theirs, theirs } }).ok, false, "fusing someone else's pieces")
+		equal(ask(world, player, "FuseGear", { gearUids = piece }).ok, false, "fusing something that isn't a list")
+		equal(count(data.gear), before, "pieces after failed fuses")
+
+		local essence = data.counters.gearEssence
+		equal(ask(world, player, "SalvageGear", { gearUid = piece }).ok, true, "salvaging")
+		local gained = data.counters.gearEssence - essence
+		equal(ask(world, player, "SalvageGear", { gearUid = piece }).ok, false, "salvaging again")
+		equal(data.counters.gearEssence - essence, gained, "essence from one piece")
+		equal(data.dragons[two].gear[slot], nil, "the slot of a salvaged piece")
+		equal(count(m.Data.getData(other).gear), 1, "the other player's gear")
+		noErrors(world)
+	end)
+
+	test("three pieces fuse into one of the next rarity, even when worn or with a full bag", function()
+		local world, m = server()
+		local player = join(world, "Smith")
+		local data = m.Data.getData(player)
+		local Config = world.module("ReplicatedStorage", "Shared", "Config", "Gear")
+		local slot = Config.SlotOrder[1]
+		local pieces = {}
+		for i = 1, 3 do
+			pieces[i] = m.Gear.give(player, "Common", "Test", slot)
+		end
+		while m.Gear.give(player, "Common", "Test") do
+		end
+		equal(count(data.gear), Config.MAX_STORED, "a full bag")
+		ask(world, player, "EquipGear", { dragonUid = data.team[1], gearUid = pieces[1] })
+		equal(ask(world, player, "FuseGear", { gearUids = pieces }).ok, true, "fusing")
+		equal(count(data.gear), Config.MAX_STORED - 2, "pieces after fusing")
+		equal(data.dragons[data.team[1]].gear[slot], nil, "the slot of a fused piece")
+		local uncommon = 0
+		for _, item in data.gear do
+			if item.rarity == "Uncommon" and item.slot == slot then
+				uncommon += 1
+			end
+		end
+		equal(uncommon, 1, "new pieces")
+		noErrors(world)
+	end)
+end

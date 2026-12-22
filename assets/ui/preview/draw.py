@@ -13,6 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ATLAS = Image.open(os.path.join(HERE, "..", "ui_atlas.png")).convert("RGBA")
+ASSETS = os.path.join(HERE, "..", "..")
+FILES = {"eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -20,9 +22,13 @@ problems = set()
 def load(ref):
     if ref == "atlas":
         return ATLAS
-    if ref == "eggs":
-        images[ref] = Image.open(os.path.join(HERE, "..", "eggs.png")).convert("RGBA")
-    elif ref not in images:
+    if ref in images:
+        return images[ref]
+    if ref in FILES:
+        images[ref] = Image.open(FILES[ref]).convert("RGBA")
+    elif ref.startswith("world"):
+        images[ref] = Image.open(os.path.join(ASSETS, "backgrounds", ref + ".png")).convert("RGBA")
+    else:
         images[ref] = Image.open(os.path.join(HERE, "..", "..", "sprites", "dragons", "dragon_%s.png" % ref.split(":")[1])).convert("RGBA")
     return images[ref]
 

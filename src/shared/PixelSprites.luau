@@ -184,6 +184,10 @@ function PixelSprites.buildImage(name: string, widthFactor: number?): CanvasGrou
 	body.Name = "Body"
 	body.BackgroundTransparency = 1
 	body.Image = sheet.image
+	if sheet.offset then -- one frame of a sheet with many sprites
+		body.ImageRectOffset = sheet.offset
+		body.ImageRectSize = Vector2.new(sheet.size, sheet.size)
+	end
 	body.ResampleMode = Enum.ResamplerMode.Pixelated -- crisp pixels when scaled
 	body.AnchorPoint = Vector2.new(0.5, 1)
 	body.Position = UDim2.fromScale(0.5, 1)
@@ -195,6 +199,10 @@ function PixelSprites.buildImage(name: string, widthFactor: number?): CanvasGrou
 		flash.Name = "Flash"
 		flash.BackgroundTransparency = 1
 		flash.Image = sheet.flash
+		if sheet.flashOffset then
+			flash.ImageRectOffset = sheet.flashOffset
+			flash.ImageRectSize = body.ImageRectSize
+		end
 		flash.ResampleMode = Enum.ResamplerMode.Pixelated
 		flash.ImageTransparency = 1
 		flash.Size = UDim2.fromScale(1, 1)

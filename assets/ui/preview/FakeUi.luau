@@ -201,6 +201,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		TweenService = {
 			Create = function(_, target, info, goals)
 				return {
+					Cancel = function() end,
 					Play = function()
 						local from = {}
 						for key in goals do

@@ -10,10 +10,15 @@ local REMOTE = "CombatEvent"
 local function begin(seed: number?)
 	local world = FakeRoblox.start(seed)
 	local player = world.join("Tester")
-	world.send(player, REMOTE, "Ready")
 	world.advanceUntil(function() -- the save loads first
-		return player:GetAttribute("Level") ~= nil
+		return player:GetAttribute("DataLoaded") == true
 	end, 10)
+	-- A full squad, so every kind of dragon fights: the starter plus three more.
+	local Roster = world.module("ServerScriptService", "Server", "Dragons", "Roster")
+	local DataService = world.module("ServerScriptService", "Server", "Data", "DataService")
+	Roster.ensureStarter(DataService.getData(player))
+	assert(Roster.grantDragons(player, { "Frostnip", "Bramblefang", "Sproutwing" }, "Test"), "no squad")
+	world.send(player, REMOTE, "Ready")
 	world.advance(0.15) -- past the request cooldown
 	return world, player
 end
