@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local WorldBoss = require(ConfigFolder:WaitForChild("WorldBoss"))
 local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
+local Gear = require(ConfigFolder:WaitForChild("Gear"))
 
 local Server = script.Parent.Parent
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
@@ -97,6 +98,15 @@ function WorldBossService.begin(player: Player): (string?, string?)
 	end
 	if data.counters.wbWindow == visit.id then
 		return nil, "AlreadyFought"
+	end
+	-- The rewards are gear and eggs: with a full bag they would be lost, so ask for room
+	-- first, before the visit is used up.
+	local gearCount = 0
+	for _ in data.gear do
+		gearCount += 1
+	end
+	if gearCount >= Gear.MAX_STORED or not Roster.hasEggRoom(player) then
+		return nil, "BagsFull"
 	end
 	data.counters.wbWindow = visit.id
 	data.counters.wbRank = nil

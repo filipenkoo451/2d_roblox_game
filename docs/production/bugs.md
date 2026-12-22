@@ -8,40 +8,10 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
-| BUG-006 | S2 | Logic | World 1 is far too fast, then hits a wall | `tests/sim/progression` |
-| BUG-034 | S2 | Logic | The free Mythic egg should hatch at once, but waits while another egg is in the only nest (up to 5 minutes behind a Rare egg) | no, seen in Studio |
-| BUG-036 | S3 | Logic | Four Elder dragons (level 100) hide each other: the back one is mostly behind the third, and they reach the skill banner | no, seen in Studio |
-| BUG-037 | S3 | Enemies | The boss warning never shows, because no boss skill sets `windUp` | no, found by reading |
-| BUG-017 | S3 | Logic | Ember is about 1.6x the size of the other dragons on a phone | no, seen in Studio |
-| BUG-008 | S3 | Logic | Pausing or changing speed mid-wave puts the picture out of step with the fight | no, found by reading |
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
 
-### BUG-006: world 1 is over in minutes, then a wall
-From `lune run tests/sim/progression 24 1`, one idle player at 1x, no taps:
-
-| Time | Level | Best wave | Faints |
-|---|---|---|---|
-| 5 min | 16 | 32 | 0 |
-| 15 min | 19 | 38 | 12 |
-| 60 min | 23 | 40 | 62 |
-| 6 h | 31 | 50 | 431 |
-| 12 h | 33 | 52 | 774 |
-| 24 h | 36 | 57 | 1,633 |
-
-- The first boss falls in about 1 minute and boss 30 in 5, with no faints. Boss 40 then takes 73 minutes and boss 50 takes 12 hours.
-- The design doc wants world 1 cleared on day 1 by someone who plays 1.5 h a day.
-- **Why:** enemy health grows 12% a wave, and a level gives 12% power, so a player needs about one level per wave. Each level costs 30% more XP, but XP per kill only grows by 1 a wave.
-- Gold has nothing to buy yet, so part of the wall goes away once gold levels dragons (design doc 4.4) and gear exists. Tune it again then.
-- **Suggested direction:** let XP per kill grow by a percentage per wave, like health does, and make the first 10 waves harder.
-
-### BUG-008: pause and speed don't reach the animations
-- The client gets enemy walk times once, when the wave starts. If the player pauses or changes speed while enemies walk in, they keep walking at the old speed. The background also keeps scrolling if you pause between waves.
-
-### BUG-017: Ember is too big on a phone
-- **Where:** `fitImageSprites` in `CombatView`. Real sprites use whole-number scales, and at 375 px high the smallest is 1x, or 128 px. The placeholders scale freely to 60 px. It fixes itself once all four dragons are real sprites, but check that four of them still fit the screen.
-
 ### BUG-010: type checker errors
-- `Waves.luau` lines 72 to 89 (Enemies), `CombatService` (Logic), `Background.luau` lines 149 to 174 (Maps), `Hud.luau` lines 161 to 167 (GUI). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
+- Rechecked 2026-12-22: most are in `Effects.luau` (103, one type that should have optional fields) and `CombatService` (83), then `Pets.luau`, `Collection` (16 each) and `Roster` (14). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
 
 ## Cheating check of the combat code (2026-12-21)
 
@@ -60,6 +30,10 @@ No holes found. The server decides every hit, kill and reward, and the client ca
 - **2026-12-22, Studio, PRs 65, 66, 67, 70, 71, 72, 74 and 75:** a new player with Frostnip up to wave 6 at 1x with the guide, gift boxes and arrows, then a level 100 squad in world 3 with dragon skills and Burn. All 56 sounds load, at most 16 play at once, 60 fps, slowest frame 0.06 s, no errors. Phone size and the sound mix are not checked yet.
 - **2026-12-22, `tests/sim/newplayer`, same PRs:** nobody gets stuck at wave 10 any more. All 36 players reached the Mythic at wave 15, most Emberling players within 4 minutes.
 
+- **2026-12-22, Studio at phone size (iPhone 7, 667 x 375), everything on main up to PR 86:** every menu fits. The busiest World 3 fight at 3x runs at 60 fps, slowest frame 0.02 s, about 600 interface objects, 30 new ones a second (damage numbers are not reused, and it doesn't matter at this rate). This is Filip's PC with a phone-size screen, not a real phone. All 8 worlds with moving air, the arenas, World 2 to 4 dragons, pets, summons, the hatching cave and Gold levels were looked at. No errors.
+- **2026-12-22, Gold levels (PR 82), `tests/sim/newplayer`, 8 runs per starter:** middle time to pass wave 10 is 1.1 min for Emberling, 2.5 for Frostnip and 3.0 for Sproutwing, slowest 4.7, about the same as before. A player who never taps "level up all" stays at wave 10 for up to 11 minutes, so the guide now points at it. A squad left alone for 24 hours without it never passes wave 10.
+- **2026-12-22, world bosses, close fights simulated:** the warning shows in every fight that is close, and is missing only in wins that take under about 14 s.
+
 ## Fixed
 
 Each has a regular test now.
@@ -71,3 +45,5 @@ Each has a regular test now.
 - **PRs 49 and 55 (2026-12-22):** BUG-009 big numbers. BUG-025 skill banner over open windows. BUG-031 a login egg lost when the egg bag is full.
 - **PR 67 (2026-12-22):** BUG-033 the wall at the wave 10 boss for new players. BUG-035 the first egg hint before there was an egg.
 - **PR 66 (2026-12-22):** BUG-032 Boss Rush rewards missing from the results.
+- **PRs 76, 81, 82 and 83 (2026-12-22):** BUG-034 the Mythic gift waited for a nest. BUG-036 four Elders hid each other. BUG-037 the boss warning never showed. BUG-038 the guide's hint covered the skill banner. BUG-039 "Level up all" kept old numbers.
+- **Closed after a recheck (2026-12-22):** BUG-006 World 1 pacing: boss 50 now falls after 4 to 6 idle hours at 2x with one dragon; the monetization chat owns the final curve. BUG-008 pause and speed now reach the walk and the background. BUG-017 all dragons are real sprites, and four fit a phone.

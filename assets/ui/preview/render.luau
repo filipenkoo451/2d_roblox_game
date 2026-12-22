@@ -224,7 +224,7 @@ for _, device in DEVICES do
 	local visit = store.state.worldBoss
 	app.open("WorldBoss")
 	save(world, device, "worldboss")
-	store:patch({ worldBoss = { here = false, endsAt = -4500, nextAt = 2700, bossId = visit.bossId, canFight = false, board = {} } })
+	store:patch({ worldBoss = { here = false, endsAt = -4500, nextAt = 2700, bossId = visit.bossId, canFight = false, rewardsLeft = 0, rewardsPerDay = 2, board = {} } })
 	world.advance(0.3)
 	save(world, device, "worldboss_away")
 	app.close()

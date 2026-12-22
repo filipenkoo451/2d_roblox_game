@@ -621,6 +621,9 @@ local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean
 	if fromBoss then
 		damage = math.floor(damage * (1 - (d.bossGuard or 0)))
 	end
+	if state.special and state.special.kind == "worldBoss" then
+		damage = math.floor(damage * WorldBoss.DAMAGE_SCALE) -- so most fights last the minute
+	end
 	-- The element wheel works both ways: a Fire mob hits a Nature dragon harder.
 	if element then
 		damage = math.floor(damage * Dragons.elementMultiplier(element :: any, d.def.element))
@@ -740,10 +743,11 @@ local function updateEffects(player: Player, state, now: number)
 			if e.kind == "Burn" and d.hp > 0 then
 				while now + EPSILON >= e.nextTick and e.nextTick <= e.untilT + EPSILON do
 					e.nextTick += Config.BURN_TICK
-					d.hp = math.max(0, d.hp - e.perTick)
+					local tick = if state.special and state.special.kind == "worldBoss" then math.max(1, math.floor(e.perTick * WorldBoss.DAMAGE_SCALE)) else e.perTick
+					d.hp = math.max(0, d.hp - tick)
 					remote:FireClient(player, "DragonHit", {
 						dragon = slot,
-						damage = e.perTick,
+						damage = tick,
 						blocked = 0,
 						burn = true,
 						hp = d.hp,
