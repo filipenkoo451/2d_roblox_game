@@ -626,6 +626,15 @@ end
 player:GetAttributeChangedSignal("FriendBoost"):Connect(patchFriends)
 task.defer(patchFriends)
 
+-- Saving trouble (two failed saves in a row): the server keeps trying, the player keeps playing.
+player:GetAttributeChangedSignal("SaveFailing"):Connect(function()
+	if player:GetAttribute("SaveFailing") == true then
+		Hud.showToast("Saving is having trouble. Keep playing: we keep trying.")
+	else
+		Hud.showToast("Saved again!")
+	end
+end)
+
 -- Levels change dragon stats on the cards.
 player:GetAttributeChangedSignal("Level"):Connect(function()
 	if latest then
