@@ -26,6 +26,7 @@ export type Hud = {
 	setEffects: (index: number, effects: { string }) -> (),
 	showWarning: (warning: Types.SkillWarning?) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
+	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
 }
 
 local MENU = {
@@ -65,6 +66,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local wavePlate = kit:image(root, "plate", waveX, 3, waveW, 36)
 	local waveText = kit:text(wavePlate, "", 4, 5, waveW - 8, 17, { size = 2, align = "center", color = C.gold, outline = true })
 	local bestText = kit:text(wavePlate, "", 6, 23, waveW - 12, 8, { align = "center", color = C.muted })
+	-- A boss's health takes the place of that line: up here nothing ever covers it.
+	local bossBar = kit:bar(wavePlate, 8, 21, waveW - 16, 11, C.bad, true)
+	bossBar.root.Visible = false
 
 	local moneyPlate = kit:image(root, "plate", 0, 0, rightW, 36, nil, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 3) })
 	kit:image(moneyPlate, "coin", 6, 10, 16, 16)
@@ -296,6 +300,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		return if ctx.findDragon(state.fighting[1]) then state.fighting else state.team
 	end
 
+	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local function refresh(changedOrNil: { [string]: boolean }?)
 		local changed = changedOrNil or all()
 		if changed.player then
@@ -309,8 +314,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		if changed.wave or changed.rush then
 			local w = state.wave
 			local stage = if state.rush then state.rush.stage else nil
-			waveText.Text = if stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
-			waveText.TextColor3 = if w.boss then C.bad else C.gold
+			waveText.Text = if fightLeft then "WORLD BOSS" elseif stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
+			waveText.TextColor3 = if w.boss or fightLeft then C.bad else C.gold
 			bestText.Text = "WORLD " .. w.world .. "  BEST " .. w.best
 		end
 		if changed.controls then
@@ -376,7 +381,6 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end
 
-	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local fightAt = 0
 	ctx.onTick(function()
 		local boss = state.worldBoss
@@ -461,9 +465,17 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
 		end,
+		setBossHealth = function(share)
+			bossBar.root.Visible, bestText.Visible = share ~= nil, share == nil
+			if share then
+				bossBar.set(share);
+				(bossBar.label :: TextLabel).Text = math.ceil(share * 100) .. "%"
+			end
+		end,
 		setFightTimer = function(seconds)
 			fightLeft = if seconds then seconds * state.controls.speed else nil
 			fightAt = os.clock()
+			refresh({ wave = true })
 		end,
 		setEffects = function(index, effects)
 			local card = cards[index]

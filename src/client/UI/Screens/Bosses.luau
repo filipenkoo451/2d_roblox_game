@@ -86,6 +86,7 @@ local function build(ctx: Context.Context, content: Frame)
 		color = C.green,
 		onTap = function()
 			ctx.act("startRush")
+			ctx.toggle("Bosses") -- out of the way of the fight
 		end,
 	})
 
@@ -106,6 +107,7 @@ local function build(ctx: Context.Context, content: Frame)
 		text = "USE KEY",
 		onTap = function()
 			ctx.act("useSecretKey", SECRET_ORDER[selected.Secret])
+			ctx.toggle("Bosses")
 		end,
 	})
 

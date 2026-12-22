@@ -25,7 +25,8 @@ local CAVE_FROM = 5 -- Legendary: the hatching cave appears behind the dragon
 local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
 
-export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean? }
+-- For a copy of a dragon the player owns: `stars` it has now, or `essence` when it had all 5.
+export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, essence: number? }
 
 local function colorOf(rarity: string): Color3
 	if rarity == "Secret" then
@@ -188,9 +189,14 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 400, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if isGift and isGift() then "YOUR GIFT HATCHED!" elseif prize.isNew then "NEW DRAGON!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
+		line(if isGift and isGift() then "YOUR GIFT HATCHED!" elseif prize.isNew then "NEW DRAGON!" elseif prize.stars or prize.essence then "ONE MORE!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
+		if prize.essence then
+			line(`YOURS HAS ALL 5 STARS. THIS COPY GIVES {prize.essence} ESSENCE`, 118, 1, C.gold)
+		elseif prize.stars then
+			line(`YOUR {string.upper(prize.name)} NOW HAS {prize.stars} {if prize.stars == 1 then "STAR" else "STARS"} AND IS STRONGER!`, 118, 1, C.gold)
+		end
 
 		flash(kit, layer, C.white, if grand then 0.7 else 0.35)
 		if rank >= BURST_FROM then
@@ -246,6 +252,9 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 			kit:text(cell, string.upper(prize.rarity), 2, 83, cellW - 4, 9, { align = "center", color = color })
 			if prize.isNew then
 				kit:text(cell, "NEW", 6, 6, 30, 9, { color = C.gold, outline = true })
+			elseif prize.essence or prize.stars then
+				kit:image(cell, if prize.essence then "essence" else "star", 6, 4, 12, 12, if prize.essence then nil else C.gold)
+				kit:text(cell, if prize.essence then "+" .. prize.essence else tostring(prize.stars), 20, 7, 30, 9, { color = C.gold, outline = true })
 			end
 			task.wait(0.09)
 		end
