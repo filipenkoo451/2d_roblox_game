@@ -303,7 +303,8 @@ function Background.create(parent: GuiObject)
 		local step = dt / Arenas.Secret.fade
 		dark = math.clamp(dark + (if secret then step else -step), 0, 1)
 		placeLayer(far, current.far, screen, WHITE:Lerp(Arenas.Secret.far, dark))
-		placeLayer(near, current.near, screen, (current.nearTint or WHITE):Lerp(Arenas.Secret.near, dark))
+		local nearDark = dark * (Arenas.Secret.nearShare[current.key] or 1)
+		placeLayer(near, current.near, screen, (current.nearTint or WHITE):Lerp(Arenas.Secret.near, nearDark))
 		stepAmbient(dt, screen, marched)
 		if clock >= nextFlash then
 			nextFlash = clock + FLASH_EVERY[1] + math.random() * (FLASH_EVERY[2] - FLASH_EVERY[1])

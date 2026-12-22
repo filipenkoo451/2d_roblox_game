@@ -49,6 +49,9 @@ Arenas.Secret = {
 	far = rgb(120, 70, 165),
 	near = rgb(105, 90, 160),
 	fade = 0.8, -- seconds
+	-- How much of the near tint a world gets, by world key; 1 if it isn't listed. These are
+	-- dark already, and a dark dragon would melt into them.
+	nearShare = { Emberforge = 0.35, StormSpires = 0.75, VoidRift = 0.45 } :: { [string]: number },
 }
 
 -- 480 x 270 pictures for full-screen moments, shown with ScaleType Crop and
