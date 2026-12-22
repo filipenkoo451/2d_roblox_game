@@ -9,9 +9,13 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
 | BUG-010 | S3 | Enemies, Logic, Maps, GUI | Type checker errors in `--!strict` files | `luau-lsp analyze` |
+| BUG-040 | S3 | Logic | World boss damage of 9.2 quintillion or more can't be saved on the leaderboard | `social` |
 
 ### BUG-010: type checker errors
 - Rechecked 2026-12-22: most are in `Effects.luau` (103, one type that should have optional fields) and `CombatService` (83), then `Pets.luau`, `Collection` (16 each) and `Roster` (14). None is a crash today. They hide real mistakes, so the check can't guard merges until they're gone.
+
+### BUG-040: very high world boss damage
+- Leaderboard stores only take whole numbers below 2^63 (about 9.2e18). A stronger late squad would drop off the World Boss board, and the write would be tried again every minute. Limit the number before `SetAsync`, or store a shortened one.
 
 ## Cheating check of the combat code (2026-12-21)
 

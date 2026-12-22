@@ -36,7 +36,7 @@ This is what logic code exposes, for the GUI, monetization, dragon and enemy are
 
 ## Player attributes the HUD can read
 
-`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization.
+`Level`, `XP`, `XPNeeded`, `Gold`, `World`, `Wave`, `BestWave` (best inside the current world), `WorldsOpened`, `DataLoaded`. `Gems` and `StarDust` are set by monetization. `FriendsHere` (Roblox friends in this server) and `FriendBoost` (0 to 0.3) come from `src/server/Social/FriendsService.luau`: +10% damage per friend here, at most +30% (`CombatConfig.FriendsBoost`). It applies at once, also mid-fight. `Controllers/Collection` patches it into `social.friendsBoost`.
 
 ## Dragons and eggs (`src/server/Dragons/Roster.luau`)
 
@@ -173,6 +173,14 @@ Requests (`CollectionRequest`):
 - **State:** `worldBoss = { here, startsAt, endsAt, nextAt, bossId, canFight, fought, lastRank, lastDamage, board = { { name, damage, rank } } }` (server clock). The HUD patch `worldBoss` has `endsAt` and `nextAt` on the UI clock, for "World boss is here, 42:31 left" and the countdown to the next one.
 - **Screens:** `Hud.app().showWorldBoss({ rank, damage, share, bossId, rewards = { { icon, text } } })` is called after the fight if the GUI has it; otherwise a toast. The battle view switches to the `WorldBoss` arena on every `WaveStart` through `Arenas.forFight`.
 
+## Leaderboards (`src/server/Social/LeaderboardService.luau`)
+
+- **Boards:** `Wave1` to `Wave8` (the best wave in each world, from `bestByWorld`) and `WorldBoss` (the best damage in one world boss fight, `counters.wbBestDamage`). There is one OrderedDataStore each (`LB_v1_<board>`, plus `Studio_` in Studio), keyed by user id.
+- **Writes** are batched: once a minute, when leaving and at shutdown, only when a score went up, and only while there is write budget. A failed write is tried again at the next flush.
+- **Reads:** the top 50, cached and re-read every 2 minutes, only for boards asked for in the last 10 minutes.
+- **Request:** `GetLeaderboard { board }` gives back `{ ok, leaderboard = { board, entries = { { rank, userId, name, value } }, mine = { value, rank? }, enabled } }`, or `BadRequest`. `enabled = false` means ordered stores are off (for example in tests).
+- **HUD:** `Hud.actions.loadLeaderboard(board)` asks and patches `leaderboard`.
+- `WaveStart` also carries `lineupName` (`Waves.lineupName`, for example "Dewblob Parade") on normal waves.
 ## Daily login and daily quests (`src/server/Daily/DailyService.luau`, numbers in `Config/Daily.luau`)
 
 `Config/Daily.luau` is a first version by Logic, aimed at the free-player gem targets in `docs/design/monetization/plan.md`. Days change at 00:00 UTC on the server clock.
