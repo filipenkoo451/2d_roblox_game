@@ -10,8 +10,8 @@ local Curve = {}
 
 Curve.WAVES_PER_WORLD = 50
 
--- Hours at 1x speed to clear each world. An hour at 2x counts as 2, an hour offline as 0.25.
-Curve.WORLD_HOURS = { 5, 5, 15, 45, 70, 70, 70, 105 }
+-- Hours at 1x speed that each world should cost in levels. An hour at 2x counts as 2, an hour offline as 0.25.
+Curve.WORLD_HOURS = { 5, 5, 11, 42, 66, 66, 66, 64 }
 Curve.IN_WORLD_GROWTH = 1.06 -- each wave takes this much longer than the last, inside a world
 
 Curve.OFFLINE_RATE = 0.25 -- of the 1x rate at the current wave
@@ -23,15 +23,17 @@ Curve.POWER_GROWTH = 1.12 -- dragon Power per level, as today
 Curve.DRAGON_HP_GROWTH = 1.12 -- dragon HP per level (today 1.10)
 
 -- Everything that isn't levels (rarity, stars, gear, pets) together, at wave 400.
--- 1 = levels only, which is the game as it is today.
-Curve.OTHER_POWER_AT_END = 1
+-- Measured with player-sim. 1 = levels only.
+Curve.OTHER_POWER_AT_END = 50
 
 -- Rewards per 1x hour, counted in kills of a normal mob at the current wave. Measured with
--- tests/sim/progression.
-Curve.KILLS_PER_HOUR = 1650
+-- player-sim (dragons, gear and pets, replaying the wave below after a loss).
+Curve.KILLS_PER_HOUR = 1450
 
--- Waves the level 1 squad clears without needing a level.
-Curve.HEAD_START = 0
+-- Waves the squad runs ahead of its level, thanks to dragons and gear found early. It builds
+-- up over the first HEAD_START_LEVELS levels, so level 1 isn't priced like wave 14.
+Curve.HEAD_START = 13
+Curve.HEAD_START_LEVELS = 40
 
 local TOTAL_WAVES = #Curve.WORLD_HOURS * Curve.WAVES_PER_WORLD
 
@@ -58,7 +60,8 @@ end
 -- normal mob on wave 1.
 function Curve.levelCost(base: number, level: number): number
 	local perLevel = Curve.wavesPerLevel()
-	local wave = math.floor(level * perLevel + Curve.HEAD_START) + 1
+	local head = Curve.HEAD_START * math.min(1, level / Curve.HEAD_START_LEVELS)
+	local wave = math.floor(level * perLevel + head) + 1
 	return math.ceil(Curve.reward(base, wave) * Curve.KILLS_PER_HOUR * Curve.hoursForWave(wave) * perLevel)
 end
 
