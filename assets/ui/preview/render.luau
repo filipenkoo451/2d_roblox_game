@@ -33,6 +33,11 @@ local overrides = {
 			sheet.image, sheet.offset = "enemy:" .. name, Vector2.zero
 		end
 	end,
+	Pets = function(pets) -- the config, not the screen
+		if pets.List then
+			pets.SHEET, pets.SHEET_GOLDEN = "pets", "pets_golden"
+		end
+	end,
 	SpriteSheets = function(sheets)
 		for _, name in ART do
 			sheets[name] = { image = "dragon:" .. string.lower(name), size = if BIG[name] then 192 else 128 }
