@@ -321,6 +321,7 @@ local function apply(state)
 		gear = gear,
 		worlds = worlds,
 		rush = rushPart(state),
+		codex = state.codex, -- { worlds = { [w] = { dragons, gear = { have, total, owned }, rewards } } }
 		secret = state.secret,
 		daily = dailyPart(state),
 		tutorial = state.tutorial, -- { step, id, hint, done, altarOpen }
@@ -382,6 +383,11 @@ end
 (Hud.actions :: any).setAmbient = function(on: boolean)
 	pcall(Background.setAmbient, on)
 	ask("SetAmbient", { on = on })
+end
+
+-- The Codex: claim a world's half or full collection reward.
+(Hud.actions :: any).claimCodex = function(world: number, kind: string, tier: string)
+	result(ask("ClaimCodex", { world = world, kind = kind, tier = tier }), "Codex reward claimed!")
 end
 
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)

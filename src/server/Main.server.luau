@@ -12,6 +12,7 @@ local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearServic
 local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+local CodexService = require(Server:WaitForChild("Codex"):WaitForChild("CodexService"))
 
 -- The guided first ten minutes.
 TutorialService.setNotifier(Roster.notify, Roster.push)
@@ -97,6 +98,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		data.settings.ambient = payload.on
 		return { ok = true }
 	end,
+	ClaimCodex = function(player, payload)
+		local ok, err = CodexService.claim(player, payload)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
 		return if ok then { ok = true } else { ok = false, error = err }
@@ -168,6 +173,14 @@ end, function(player, amount, source)
 end)
 
 DailyService.setEggRoom(Roster.hasEggRoom)
+
+-- The Codex: collection per world in every State push; Gems through monetization.
+Roster.addSnapshotPart("codex", function(_player, data)
+	return CodexService.snapshot(data)
+end)
+CodexService.setGemGiver(function(player, amount, source)
+	return if earnedGems then earnedGems(player, amount, source) == true else false
+end)
 
 -- Monetization (owned by the monetization area) plugs into saves and dragons here.
 local monetizationFolder = Server:FindFirstChild("Monetization")

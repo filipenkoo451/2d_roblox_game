@@ -156,6 +156,19 @@ Requests (`CollectionRequest`):
 - **Events:** `WaveStart` carries `mode = "rush" | "secret"`, `rushStage` and `rushTotal`. Other events: `SecretBossAppears { bossId, name }`, `SecretBossBeaten`, `SecretBossEscaped`, `RushEnd { beaten, total, best, rewards = { gold, drops } }`. `EnemyDied.drops` can hold `{ kind = "fragments", dragonId, count }`. Push: `Fragments { dragonId, have, need }`.
 - `State` adds `rush = { tickets, nextTicketAt?, lineup, best }` and `secret = { keys, fragments, needed }`.
 - **HUD** (`Controllers/Collection`): patches `rush` (with `stage` during a run, and `nextTicketAt` on the UI clock) and `secret`. It fills `startRush`, `useSecretKey` and `hatchFragments`, and calls `Hud.app().showRush(beaten, total, rewards)` on `RushEnd`.
+## Codex (`src/server/Codex/CodexService.luau`, numbers in `Config/Codex.luau`)
+
+- **What counts.** Every dragon of a world (the starters count in world 1) once it was ever owned, and every gear piece of the world's set: one per slot, any rarity (`"<set>:<slot>"`), once ever owned. Nothing is lost by salvaging, fusing or anything else. Save: `data.codex = { dragons, gear, claimed }`.
+- **Rewards per world**, claimed by the player once each:
+  - half the dragons: 20 Gems
+  - all the dragons: 100 Gems and an Epic egg
+  - half the gear: 20 Gems
+  - all the gear: 100 Gems and a Legendary piece of that world's set
+
+  Gems are earned Gems.
+- **Request:** `ClaimCodex { world, kind = "dragons" | "gear", tier = "half" | "full" }` gives back ok, or `NotDone`, `AlreadyClaimed`, `EggsFull`, `Full` (gear bag), `BadRequest`.
+- **State:** `codex = { worlds = { [w] = { dragons = { have, total, owned = { id } }, gear = { have, total, owned = { "set:slot" } }, rewards = { { kind, tier, need, reward = { gems, egg?, gear? }, ready, claimed } } } } }`. The full lists come from `Codex.dragonsOf(w)` and `Codex.gearOf(w)`, and the drop odds from `Waves`.
+- **HUD:** patched as `codex`. `Hud.actions.claimCodex(world, kind, tier)`.
 ## Daily login and daily quests (`src/server/Daily/DailyService.luau`, numbers in `Config/Daily.luau`)
 
 `Config/Daily.luau` is a first version by Logic, aimed at the free-player gem targets in `docs/design/monetization/plan.md`. Days change at 00:00 UTC on the server clock.
