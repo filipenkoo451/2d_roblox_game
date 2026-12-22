@@ -45,6 +45,7 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 	local shown = ""
 	local pointer: GuiObject? = nil
 	local pointedAt: GuiObject? = nil
+	local frameOnly = false
 	local altarSeen = false
 	local wanted, inTheWay = false, false
 	local quiet, quietToken = false, 0
@@ -53,16 +54,16 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 		plate.Visible = wanted and not (quiet and inTheWay)
 	end
 
-	local function point(spot: Spot?)
+	local function point(spot: Spot?, onlyFrame: boolean?)
 		local target = if spot then spot.root else nil
-		if target == pointedAt then
+		if target == pointedAt and frameOnly == (onlyFrame == true) then
 			return
 		end
 		if pointer then
 			pointer:Destroy()
 		end
-		pointedAt = target
-		pointer = if spot then kit:pointer(spot.root, spot.w, spot.h, spot.side) else nil
+		pointedAt, frameOnly = target, onlyFrame == true
+		pointer = if spot then kit:pointer(spot.root, spot.w, spot.h, if onlyFrame then "none" else spot.side) else nil
 	end
 
 	local function say(text: string?, spot: Spot?)
@@ -125,9 +126,10 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 	local function refresh(menu: string?)
 		altarSeen = altarSeen or menu == "Summon"
 		local text, spot = current()
-		-- A window covers the hint, so only the arrow stays, and not at the tab that is open.
+		-- A window covers the hint, and the arrow would cover its title. So only the blinking frame
+		-- stays, and not at the tab that is open.
 		if menu then
-			point(if spot and spot.root.Name ~= menu then spot else nil)
+			point(if spot and spot.root.Name ~= menu then spot else nil, true)
 			say(nil)
 		else
 			point(spot)

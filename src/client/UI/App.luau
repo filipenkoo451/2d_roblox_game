@@ -48,6 +48,7 @@ local ACTION_SOUNDS = {
 	unequipGear = "Equip",
 	togglePet = "Equip",
 	toggleTeam = "Equip",
+	swapTeam = "Equip",
 	placeEgg = "EggWobble",
 	upgradeGear = "Upgrade",
 	levelDragon = "Upgrade",
@@ -82,6 +83,7 @@ export type App = {
 	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
 	showWorldBoss: (result: Types.WorldBossResult) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
+	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
 	showRewards: (title: string, payout: Types.Payout) -> (),
 	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
@@ -534,6 +536,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				local percent = if share >= 10 then string.format("%d%%", share) else string.format("%.1f%%", share)
 				return Reveal.rewards(kit, gui, if result.rank then result.rank .. " rank!" else "No damage this time", result.rewards, `{Format.short(result.damage)} damage, {percent}`)
 			end)
+		end,
+		setBossHealth = function(share)
+			hud.setBossHealth(share)
 		end,
 		setFightTimer = function(seconds)
 			hud.setFightTimer(seconds)

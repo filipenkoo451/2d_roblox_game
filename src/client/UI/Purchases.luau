@@ -12,12 +12,14 @@ local Dragons = require(Config:WaitForChild("Dragons"))
 local Products = require(Config:WaitForChild("Products"))
 local Summons = require(Config:WaitForChild("Summons"))
 local App = require(script.Parent:WaitForChild("App"))
+local Reveal = require(script.Parent:WaitForChild("Reveal"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
 local REQUEST_GAP = 0.25 -- the server refuses requests less than 0.2 s apart
 local REFRESH_EVERY = 60 -- catches a new day's free summon and altars opening or closing
+local MAX_STARS = 5 -- a copy after that becomes Essence, as in the server's Roster
 local BANNER = Summons.FREE_BANNER
 
 local ERRORS = {
@@ -50,9 +52,20 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "Common" }
 end
 
-local function prize(id: string, isNew: boolean?)
+-- `stars` holds the stars of every owned dragon and is updated, so ten copies in a row count up.
+local function prize(id: string, stars: { [string]: number }): Reveal.Prize
 	local info = dragonInfo(id)
-	return { name = info.displayName, art = id, rarity = info.rarity, element = info.element, isNew = isNew }
+	local before = stars[id]
+	stars[id] = if before then math.min(MAX_STARS, before + 1) else 0
+	return {
+		name = info.displayName,
+		art = id,
+		rarity = info.rarity,
+		element = info.element,
+		isNew = before == nil,
+		stars = if before and before < MAX_STARS then before + 1 else nil,
+		essence = if before == MAX_STARS then 1 else nil,
+	}
 end
 
 local function dragonOdds(list: { any }, tenthList: { any }?): { Types.DragonOdds }
@@ -234,28 +247,34 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 		end
 	end
 
+	-- Taken before the request: the server's new dragon list can arrive before its answer.
+	local function ownedStars(): { [string]: number }
+		local stars = {}
+		for _, dragon in store.state.dragons do
+			stars[dragon.art] = dragon.stars
+		end
+		return stars
+	end
+
 	local function connectActions()
 		actions.summon = function(count: number, free: boolean)
-			local owned: { [string]: boolean } = {}
-			for _, dragon in store.state.dragons do
-				owned[dragon.art] = true
-			end
+			local stars = ownedStars()
 			pay("Summon", { bannerId = BANNER, count = count, free = free }, function(reply)
 				local summon = store.state.summon
 				local left = if free then summon.free - 1 else summon.free
 				setSummon(reply.banner, left, summon.balance) -- new odds and pity for the next one
 				local prizes = {}
 				for i, result in reply.results do
-					prizes[i] = prize(result.dragonId, not owned[result.dragonId])
-					owned[result.dragonId] = true
+					prizes[i] = prize(result.dragonId, stars)
 				end
 				app.showSummon(prizes)
 				refresh()
 			end)
 		end
 		actions.exchangeDust = function(dragonId: string)
+			local stars = ownedStars()
 			pay("ExchangeDust", { bannerId = BANNER, dragonId = dragonId }, function(reply)
-				app.showSummon({ prize(reply.dragonId) })
+				app.showSummon({ prize(reply.dragonId, stars) })
 			end)
 		end
 		actions.quoteSkip = function(nest: number, show: (Types.SkipQuote) -> ())
