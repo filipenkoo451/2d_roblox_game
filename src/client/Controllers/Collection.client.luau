@@ -76,7 +76,7 @@ local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
 		element = if def then def.element else "Fire",
 		role = if def then def.role else "Striker",
 		level = level,
-		maxLevel = dragon.maxLevel or cap, -- the cap from stars; the screen also compares with player.level
+		maxLevel = dragon.maxLevel or cap, -- the cap from rarity and stars; the screen also compares with player.level
 		stars = dragon.stars,
 		hp = stats.maxHp,
 		power = math.floor(stats.power),
@@ -689,6 +689,19 @@ combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
 		end)
 	end
 end)
+
+-- Friends boost: +10% damage per friend in the server (the server sets FriendBoost).
+local function patchFriends()
+	local boost = player:GetAttribute("FriendBoost")
+	Hud.patch({
+		social = {
+			online = #game:GetService("Players"):GetPlayers(),
+			friendsBoost = if type(boost) == "number" then boost else 0,
+		},
+	})
+end
+player:GetAttributeChangedSignal("FriendBoost"):Connect(patchFriends)
+task.defer(patchFriends)
 
 -- Levels change dragon stats on the cards.
 player:GetAttributeChangedSignal("Level"):Connect(function()
