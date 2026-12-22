@@ -393,35 +393,68 @@ function Kit.grid(self: Kit, parent: Instance, x: number, y: number, w: number, 
 	}
 end
 
+-- Frame size of a dragon's sprite: 128 for the small ones, 192 for Legendary and up.
+function Kit.dragonSize(art: string): number
+	local sheet = (SpriteSheets :: any)[art]
+	return if sheet then sheet.size else 128
+end
+
 -- A dragon picture that can be pointed at another dragon later. "full" fits the whole sprite in
--- the square; "bust" zooms in on the head and chest.
+-- the square; "bust" zooms in on the head and chest. Epic and better dragons glow: the picture
+-- itself holds the aura and the dragon sits on top of it, so both move and grow together.
 function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string) -> ())
-	local image = make("ImageLabel", merge({
+	local holder = make("ImageLabel", merge({
 		Name = "Dragon",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Position = self:at(0, x, 0, y),
 		Size = self:size(size, size),
-		ResampleMode = Enum.ResamplerMode.Pixelated,
 	}, props), parent)
-	return image, function(art: string, element: string)
+	local image = make("ImageLabel", {
+		Name = "Sprite",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+	}, holder)
+	local pulse: Tween? = nil
+	return holder, function(art: string, element: string)
 		local sheet = (SpriteSheets :: any)[art]
+		local aura = if sheet then sheet.aura else nil
 		if sheet then
 			local px = sheet.size
+			local offset, rect
+			if mode == "bust" then
+				-- Grown dragons carry their head in the top right corner of the frame.
+				offset = if px > 128 then Vector2.new(0.48, 0.02) elseif aura then Vector2.new(0.38, 0.14) else Vector2.new(0.38, 0.3)
+				offset = Vector2.new(math.floor(px * offset.X), math.floor(px * offset.Y))
+				rect = math.floor(px * (if px > 128 then 0.52 else 0.56))
+			else
+				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
+				local trim = if px <= 128 and not aura then math.floor(px / 7) else 0
+				offset, rect = Vector2.new(trim // 2, trim), px - trim
+			end
+			for _, layer in { holder, image } do
+				layer.ImageRectOffset = offset
+				layer.ImageRectSize = Vector2.new(rect, rect)
+				-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
+				layer.ResampleMode = if self:px(size) >= rect then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+			end
 			image.Image = sheet.image
 			image.ImageColor3 = C.white
 			image.ScaleType = Enum.ScaleType.Stretch
-			if mode == "bust" then
-				image.ImageRectOffset = Vector2.new(math.floor(px * 0.38), math.floor(px * 0.3))
-				image.ImageRectSize = Vector2.new(math.floor(px * 0.56), math.floor(px * 0.56))
-			else
-				-- Cub sprites leave the top and sides of their frame empty, so trim that away.
-				local trim = if px <= 128 then math.floor(px / 7) else 0
-				image.ImageRectOffset = Vector2.new(trim // 2, trim)
-				image.ImageRectSize = Vector2.new(px - trim, px - trim)
-			end
 		else
 			self:setSprite(image, "dragon_shadow", Theme.Element[element] or C.muted)
+		end
+		holder.Image = aura or ""
+		holder.ImageTransparency = 0.2
+		-- The glow breathes where the dragon is shown big; small cards keep it still.
+		if aura and size >= 88 and not pulse then
+			local tween = TweenService:Create(holder, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.6 })
+			pulse = tween
+			tween:Play()
+			holder.Destroying:Once(function()
+				tween:Cancel()
+			end)
 		end
 	end
 end

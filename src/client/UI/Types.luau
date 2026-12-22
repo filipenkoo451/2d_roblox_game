@@ -33,6 +33,7 @@ export type Gear = {
 	abilityText: string?,
 	wornBy: string?, -- dragon uid
 	upgradeCost: number, -- gold
+	upgradeEssence: number?, -- Gear Essence
 	salvage: number, -- essence you get back
 }
 
@@ -74,7 +75,7 @@ export type World = {
 	name: string,
 	element: string,
 	unlocked: boolean,
-	best: number,
+	best: number, -- best wave in this world
 	lockText: string?,
 }
 
@@ -143,6 +144,7 @@ export type Actions = {
 	unequipGear: ((gear: string) -> ())?,
 	upgradeGear: ((gear: string) -> ())?,
 	salvageGear: ((gear: string) -> ())?,
+	fuseGear: ((gear: { string }) -> ())?, -- 3 of the same slot and rarity
 	placeEgg: ((egg: string) -> ())?,
 	quoteSkip: ((nest: number, show: (SkipQuote) -> ()) -> ())?, -- asks the price, then calls show
 	skipNest: ((nest: number, with: string) -> ())?, -- "Skip", "Gems" or "Robux"
