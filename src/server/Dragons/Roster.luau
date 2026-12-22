@@ -96,7 +96,7 @@ local function rarityIndex(rarity: string): number
 end
 
 -- Owned uid of a dragon id, if any.
-local function findOwned(data, dragonId: string): string?
+local function findOwned(data: any, dragonId: string): string?
 	for uid, dragon in data.dragons do
 		if dragon.id == dragonId then
 			return uid
@@ -107,8 +107,8 @@ end
 
 -- Adds one dragon. A duplicate adds a star; past 5 stars it becomes Essence.
 -- Returns uid, isNew, and what happened ("new", "star", "essence").
-local function addDragon(data, dragonId: string): (string, string)
-	local uid = findOwned(data, dragonId)
+local function addDragon(data: any, dragonId: string): (string, string)
+	local uid: any = findOwned(data, dragonId)
 	if uid then
 		local dragon = data.dragons[uid]
 		if dragon.stars < Roster.MAX_STARS then
@@ -127,7 +127,7 @@ local function addDragon(data, dragonId: string): (string, string)
 end
 
 -- Gives new players their starter. Safe to call on every load.
-function Roster.ensureStarter(data)
+function Roster.ensureStarter(data: any)
 	if next(data.dragons) == nil then
 		local uid = addDragon(data, Roster.STARTER)
 		data.counters.starterUid = uid
@@ -139,7 +139,7 @@ function Roster.ensureStarter(data)
 		end
 	end
 	-- Drop squad entries that no longer exist (bad data never breaks the fight).
-	local clean = {}
+	local clean: { string } = {}
 	for _, uid in data.team do
 		if data.dragons[uid] and not table.find(clean, uid) and #clean < CombatConfig.SQUAD_SIZE then
 			table.insert(clean, uid)
@@ -295,7 +295,7 @@ function Roster.snapshot(player: Player): any
 		eggs[uid] = { rarity = egg.rarity, source = egg.source, gotAt = egg.gotAt }
 	end
 	local nests = {}
-	for i = 1, Roster.nestCount(player) do
+	for i = 1, (Roster :: any).nestCount(player) do
 		local nest = data.nests[i]
 		if nest then
 			nests[i] = { eggUid = nest.eggUid, startedAt = nest.startedAt, readyAt = nest.readyAt }
@@ -324,7 +324,7 @@ function Roster.snapshot(player: Player): any
 		levelCap = data.level or 1, -- dragons level up to the player level
 		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad; 0 = nothing to buy
 		eggs = eggs,
-		eggsFull = not Roster.hasEggRoom(player), -- the egg bag is full: egg rewards wait
+		eggsFull = not (Roster :: any).hasEggRoom(player), -- the egg bag is full: egg rewards wait
 		nests = nests,
 		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),
@@ -334,13 +334,13 @@ function Roster.snapshot(player: Player): any
 		tutorial = if snapshotParts.tutorial then snapshotParts.tutorial(player, data) else nil,
 		codex = if snapshotParts.codex then snapshotParts.codex(player, data) else nil,
 		worldBoss = if snapshotParts.worldBoss then snapshotParts.worldBoss(player, data) else nil,
-		rush = Roster.rushInfo(data),
+		rush = (Roster :: any).rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
 			fragments = table.clone(data.counters.fragments or {}),
 			needed = CombatConfig.FRAGMENTS_TO_HATCH,
 		},
-		canChooseStarter = Roster.canChooseStarter(data),
+		canChooseStarter = (Roster :: any).canChooseStarter(data),
 		volumes = {
 			music = data.settings.musicVolume or 0.5,
 			effects = data.settings.effectsVolume or 0.6,
@@ -596,7 +596,7 @@ end
 -- nests. Free players place each egg with one tap (Roster.placeEgg); with the
 -- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Tutorial eggs always
 -- go in by themselves, so a new player sees their first hatch.
-local function fillNests(player: Player, data)
+local function fillNests(player: Player, data: any)
 	for i = #data.nests + 1, Roster.nestCount(player) do
 		data.nests[i] = data.nests[i] or false
 	end
@@ -703,7 +703,7 @@ function Roster.giveEgg(player: Player, rarity: string, world: number, source: s
 	return uid
 end
 
-local function hatch(player: Player, data, eggUid: string)
+local function hatch(player: Player, data: any, eggUid: string)
 	local egg = data.eggs[eggUid]
 	if not egg then
 		return
@@ -754,7 +754,7 @@ function Roster.update(player: Player)
 	end
 	local now = deps.now()
 	local changed = false
-	for _, nest in table.clone(data.nests) do
+	for _, nest in table.clone(data.nests) :: { any } do
 		if nest and nest.readyAt <= now then
 			hatch(player, data, nest.eggUid)
 			changed = true
@@ -762,7 +762,7 @@ function Roster.update(player: Player)
 	end
 	-- Instant eggs (the tutorial Mythic) never queue for a nest (BUG-034).
 	local inNest = eggsInNests(data)
-	for uid, egg in table.clone(data.eggs) do
+	for uid, egg in table.clone(data.eggs) :: { [string]: any } do
 		if egg.instant and not inNest[uid] then
 			hatch(player, data, uid)
 			changed = true

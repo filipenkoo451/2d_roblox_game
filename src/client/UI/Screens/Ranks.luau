@@ -48,7 +48,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local name = kit:text(plate, "", 66, 6, 330, 9)
 		local value = kit:text(plate, "", 400, 6, 154, 9, { align = "right", color = C.gold })
 		return function(entry: any)
-			local top = MEDALS[entry.rank]
+			local top = MEDALS[entry.rank] :: Color3?
 			medal.Visible = top ~= nil
 			medal.ImageColor3 = if entry.rank == 1 then C.white else top or C.white
 			rank.Text = entry.rank .. "."

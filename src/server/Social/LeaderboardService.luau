@@ -135,7 +135,7 @@ function LeaderboardService.get(player: Player, board: any): (any, string?)
 	end
 	local data = DataService.getData(player)
 	local mine = if data then boards[board](data) else 0
-	local entries = if cache[board] then cache[board].entries else {}
+	local entries: { any } = if cache[board] then cache[board].entries else {}
 	local rank = nil
 	for _, entry in entries do
 		if entry.userId == player.UserId then

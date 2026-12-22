@@ -55,7 +55,7 @@ local function keyFor(player: Player): string
 end
 
 -- Offline gold, computed from durable progress. Pure: called inside UpdateAsync.
-local function offlineGold(data, now: number): number
+local function offlineGold(data: any, now: number): number
 	local away = now - (data.lastSeen or now)
 	local cfg = Config.Offline
 	if away < cfg.minSeconds or data.lastSeen == 0 then
@@ -63,20 +63,20 @@ local function offlineGold(data, now: number): number
 	end
 	local seconds = math.min(away, cfg.capHours * 3600)
 	-- Pets' Gold buff counts offline too (data only: this runs inside UpdateAsync).
-	local equipped = {}
+	local equipped: { Pets.Equipped } = {}
 	for _, id in data.petTeam or {} do
 		local owned = (data.pets or {})[id]
 		if owned then
 			table.insert(equipped, { id = id, golden = owned.golden == true })
 		end
 	end
-	local petGold = Pets.teamBuffs(equipped).Gold
+	local petGold = (Pets.teamBuffs(equipped) :: any).Gold
 	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)) * petGold)
 end
 
 -- Offline XP at the same rate and cap as offline gold, with the level-ups it pays for,
 -- up to the level cap. Pure: called inside UpdateAsync. Returns xp and levels gained.
-local function offlineXp(data, now: number): (number, number)
+local function offlineXp(data: any, now: number): (number, number)
 	local away = now - (data.lastSeen or now)
 	local cfg = Config.Offline
 	if away < cfg.minSeconds or data.lastSeen == 0 then
@@ -101,7 +101,7 @@ end
 local function loadOnce(player: Player): (boolean, any)
 	local jobId = game.JobId
 	local now = os.time()
-	local result
+	local result: any
 	local ok, err = pcall(function()
 		(store :: DataStore):UpdateAsync(keyFor(player), function(old)
 			local record = old or {}
@@ -110,7 +110,7 @@ local function loadOnce(player: Player): (boolean, any)
 				result = "locked"
 				return nil -- cancel: another live server owns this save
 			end
-			local data = Schema.migrate(record.data)
+			local data: any = Schema.migrate(record.data)
 			local gold = offlineGold(data, now)
 			data.gold += gold
 			local xp, levels = offlineXp(data, now)
@@ -210,7 +210,7 @@ local function finalSave(player: Player)
 		end
 	end
 	local saved, lost = writeSave(player, true)
-	for _, wait in (if closing then CLOSE_RETRY_WAITS else LEAVE_RETRY_WAITS) do
+	for _, wait in (if closing then CLOSE_RETRY_WAITS else LEAVE_RETRY_WAITS) :: { number } do
 		if saved or lost then
 			break
 		end

@@ -127,7 +127,7 @@ local function questDef(id: string): any
 end
 
 -- Pays one reward table. Returns what was given, for the screen.
-local function pay(player: Player, data, reward, source: string): any
+local function pay(player: Player, data: any, reward: Daily.Reward, source: string): any
 	local given: any = {}
 	if reward.gems and reward.gems > 0 then
 		if giveGems(player, reward.gems, source) then

@@ -73,7 +73,7 @@ end
 local function sunburst(kit: Kit.Kit, layer: Instance, y: number, rarity: string, scale: number, speed: number?): ImageLabel
 	local rays = kit:image(layer, "rays", 0, 0, 96 * scale, 96 * scale, colorOf(rarity), { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 	local spin: RBXScriptConnection
-	spin = RunService.RenderStepped:Connect(function(dt)
+	spin = RunService.RenderStepped:Connect(function(dt: number)
 		if not rays.Parent then
 			spin:Disconnect()
 			return

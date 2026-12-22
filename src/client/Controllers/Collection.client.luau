@@ -127,15 +127,15 @@ local function abilityText(item): string?
 	return text
 end
 
-local function toGear(uid: string, item)
+local function toGear(uid: string, item: any)
 	local slotInfo = (Gear.Slots :: any)[item.slot]
 	local mainLines = {}
-	for stat, value in item.main or {} do
+	for stat, value in (item.main or {}) :: { [string]: number } do
 		table.insert(mainLines, statText(stat, value))
 	end
 	table.sort(mainLines)
 	local bonuses = {}
-	for _, bonus in item.bonuses or {} do
+	for _, bonus in (item.bonuses or {}) :: { any } do
 		table.insert(bonuses, statText(bonus.stat, bonus.value))
 	end
 	return {
@@ -160,7 +160,7 @@ end
 
 -- The Boss Rush part of the state, with the server times turned into the UI's clock.
 -- The server world boss for the HUD timer and button, on the client clock.
-local function worldBossPart(state, offset: number): any
+local function worldBossPart(state: any, offset: number): any
 	local wb = state.worldBoss
 	if not wb then
 		return nil
@@ -180,7 +180,7 @@ local function worldBossPart(state, offset: number): any
 	}
 end
 
-local function rushPart(state): any
+local function rushPart(state: any): any
 	local rush = state.rush
 	if not rush then
 		return nil
@@ -196,7 +196,7 @@ local function rushPart(state): any
 end
 
 -- Daily login and quests, with the reset time on the UI's clock.
-local function dailyPart(state): any
+local function dailyPart(state: any): any
 	local daily = state.daily
 	if not daily then
 		return nil
@@ -242,7 +242,7 @@ local function apply(state)
 	end)
 
 	local inNest = {}
-	local nests = {}
+	local nests: { any } = {}
 	for i = 1, MAX_NESTS do
 		local nest = state.nests[i]
 		if nest == nil then
@@ -645,7 +645,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 end)
 
 -- RushEnd's { gold, drops } as the results screen's list of { icon, text } (BUG-030).
-local function rushRewards(rewards): { { icon: string, text: string } }
+local function rushRewards(rewards: any): { { icon: string, text: string } }
 	local list = {}
 	if not rewards then
 		return list
@@ -653,7 +653,7 @@ local function rushRewards(rewards): { { icon: string, text: string } }
 	if (rewards.gold or 0) > 0 then
 		table.insert(list, { icon = "coin", text = "+" .. tostring(rewards.gold) .. " GOLD" })
 	end
-	for _, drop in rewards.drops or {} do
+	for _, drop in (rewards.drops or {}) :: { any } do
 		if drop.kind == "egg" then
 			table.insert(list, { icon = "egg_" .. string.lower(drop.rarity), text = string.upper(drop.rarity) .. " EGG" })
 		elseif drop.kind == "gear" then
@@ -671,9 +671,9 @@ local WORLD_BOSS_REFUSED = {
 	AlreadyFought = "You already fought this world boss: it comes back in 2 hours",
 	BagsFull = "Make room first: your egg or gear bag is full",
 }
-local function worldBossRewards(result): { { icon: string, text: string } }
+local function worldBossRewards(result: any): { { icon: string, text: string } }
 	local list = {}
-	local rewards = result.rewards or {}
+	local rewards: any = result.rewards or {}
 	if rewards.gems then
 		table.insert(list, { icon = "gem", text = "+" .. tostring(rewards.gems) .. " GEMS" })
 	end

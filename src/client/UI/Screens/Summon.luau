@@ -27,7 +27,7 @@ local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 
 	-- Shapes of the dragons that are still on their way, rarest nearest the portal.
 	local shapes: { ImageLabel } = {}
-	for i, at in { { 20, "Epic" }, { 112, "Mythic" }, { 360, "Secret" }, { 452, "Legendary" } } do
+	for i, at in { { 20, "Epic" }, { 112, "Mythic" }, { 360, "Secret" }, { 452, "Legendary" } } :: { { any } } do
 		local x, rarity = at[1] :: number, at[2] :: string
 		local shape = kit:image(scene, "dragon_shadow", x, 62, 98, 100, Theme.Rarity[rarity])
 		kit:text(shape, "?", 0, 40, 98, 26, { size = 3, align = "center", outline = true })
@@ -169,7 +169,7 @@ local function build(ctx: Context.Context, content: Frame)
 				root:Destroy()
 			end
 			root = ctx.kit:box(content, 0, 0, Context.WIDTH, Context.HEIGHT)
-			refresh = (if open then buildAltar else buildSoon)(ctx, root)
+			refresh = ((if open then buildAltar else buildSoon) :: (Context.Context, Frame) -> Refresh)(ctx, root)
 		end
 		refresh()
 	end

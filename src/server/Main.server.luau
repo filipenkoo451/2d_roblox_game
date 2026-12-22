@@ -179,7 +179,7 @@ request.OnServerInvoke = function(player: Player, action: any, payload: any)
 		return { ok = false, error = "TooFast" }
 	end
 	lastCall[player] = now
-	local handler = type(action) == "string" and actions[action]
+	local handler: any = type(action) == "string" and actions[action]
 	if not handler then
 		return { ok = false, error = "UnknownAction" }
 	end

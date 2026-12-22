@@ -22,14 +22,14 @@ end
 
 -- What the equipped pets multiply ({ Power, AttackSpeed, Gold, EggFind }, 1 = none).
 function PetService.buffs(data): { [string]: number }
-	local equipped = {}
-	for _, id in data.petTeam or {} do
+	local equipped: { Pets.Equipped } = {}
+	for _, id in (data.petTeam or {}) :: { string } do
 		local owned = (data.pets or {})[id]
 		if owned and (owned.count > 0 or owned.golden) then
 			table.insert(equipped, { id = id, golden = owned.golden == true })
 		end
 	end
-	return Pets.teamBuffs(equipped)
+	return Pets.teamBuffs(equipped) :: any
 end
 
 function PetService.slots(data): number
@@ -108,7 +108,7 @@ end
 -- What the client may see.
 function PetService.snapshot(data): any
 	local list = {}
-	for id, owned in data.pets or {} do
+	for id, owned in (data.pets or {}) :: { [string]: any } do
 		list[id] = { count = owned.count, golden = owned.golden == true, equipped = table.find(data.petTeam, id) ~= nil }
 	end
 	return {

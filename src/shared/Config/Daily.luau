@@ -6,6 +6,10 @@
 -- Rewards: { gems = n } | { goldMinutes = n } (minutes of 1x online gold at the best
 -- wave) | { egg = rarity } | { secretKeys = n }. A reward may combine several.
 
+-- What a gift or quest pays; only the parts that are set are given.
+export type Reward = { gems: number?, goldMinutes: number?, egg: string?, secretKeys: number? }
+export type Quest = { id: string, kind: string, text: string, goal: number, reward: Reward }
+
 local Daily = {}
 
 -- Seven days, then it starts again. A missed day never resets it: the next claim is
@@ -18,7 +22,7 @@ Daily.Calendar = {
 	{ gems = 50 },
 	{ goldMinutes = 20 },
 	{ gems = 60, egg = "Epic" },
-}
+} :: { Reward }
 
 Daily.QUESTS_PER_DAY = 3
 
@@ -30,10 +34,10 @@ Daily.QuestPool = {
 	{ id = "Ultimates", kind = "ultimate", text = "USE %d ULTIMATES", goal = 25, reward = { gems = 30 } },
 	{ id = "Hatch", kind = "hatch", text = "HATCH %d EGGS", goal = 2, reward = { gems = 40 } },
 	{ id = "Bosses", kind = "boss", text = "BEAT %d BOSSES", goal = 3, reward = { gems = 40, goldMinutes = 10 } },
-}
+} :: { Quest }
 
 -- Finishing all of today's quests.
-Daily.AllDoneReward = { gems = 30, secretKeys = 1 }
+Daily.AllDoneReward = { gems = 30, secretKeys = 1 } :: Reward
 
 -- Weekly quests (design doc 14): bigger goals over a week (Monday 00:00 UTC to the next),
 -- counted from the same game events. Goals grow with progress like the daily ones.
@@ -44,8 +48,8 @@ Daily.WeeklyPool = {
 	{ id = "WeekUltimates", kind = "ultimate", text = "USE %d ULTIMATES THIS WEEK", goal = 300, reward = { gems = 15, goldMinutes = 45 } },
 	{ id = "WeekHatch", kind = "hatch", text = "HATCH %d EGGS THIS WEEK", goal = 15, reward = { gems = 20, egg = "Rare" } },
 	{ id = "WeekBosses", kind = "boss", text = "BEAT %d BOSSES THIS WEEK", goal = 40, reward = { gems = 20, goldMinutes = 60 } },
-}
+} :: { Quest }
 
 -- Finishing all of this week's quests.
-Daily.WeeklyAllDoneReward = { gems = 50, egg = "Epic", secretKeys = 1 } -- monetization numbers, 2026-12-22
+Daily.WeeklyAllDoneReward = { gems = 50, egg = "Epic", secretKeys = 1 } :: Reward -- monetization numbers, 2026-12-22
 return Daily

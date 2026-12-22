@@ -24,7 +24,7 @@ local function build(ctx: Context.Context, content: Frame)
 	local refresh: () -> ()
 
 	local tabs: { [string]: { root: ImageButton, dot: ImageLabel } } = {}
-	for _, def in { { "Daily", "DAILY QUESTS", 0, 118 }, { "Weekly", "WEEKLY QUESTS", 121, 118 }, { "Gifts", "LOGIN GIFTS", 242, 112 } } :: { any } do
+	for _, def in { { "Daily", "DAILY QUESTS", 0, 118 } :: { any }, { "Weekly", "WEEKLY QUESTS", 121, 118 } :: { any }, { "Gifts", "LOGIN GIFTS", 242, 112 } :: { any } } :: { any } do
 		local id = def[1]
 		local root = kit:tap(content, "tile", def[3], 0, def[4], 28, nil, function()
 			tab = id
@@ -186,7 +186,7 @@ local function build(ctx: Context.Context, content: Frame)
 
 		local login = daily.login
 		for i, day in days do
-			local rewards = if login.calendar[i] then Parts.rewards(login.calendar[i]) else {}
+			local rewards: { Types.Reward } = if login.calendar[i] then Parts.rewards(login.calendar[i]) else {}
 			local taken = i < login.day or i == login.day and login.claimedToday
 			local today = i == login.day
 			kit:setSprite(day.root, "slot", if i == #days then C.gold elseif today then C.green else C.purple)

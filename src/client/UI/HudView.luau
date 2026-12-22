@@ -253,11 +253,11 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local guide, hushGuide = Guide.build(ctx, root, {
 		menu = function(id)
 			if id == "Summon" then
-				return { root = summon.root, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50 }
+				return { root = summon.root :: GuiObject, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50 }
 			end
 			for i, item in MENU do
 				if item.id == id then
-					return { root = tiles[id].root, w = 44, h = step - 2, side = "right", x = 88, y = tileTop + (i - 1) * step + 6 }
+					return { root = tiles[id].root :: GuiObject, w = 44, h = step - 2, side = "right", x = 88, y = tileTop + (i - 1) * step + 6 }
 				end
 			end
 			return nil
@@ -265,7 +265,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		readyCard = function()
 			for i, card in cards do
 				if card.root.Visible and card.ready.Visible then
-					return { root = card.root, w = cardW, h = cardH, side = "top", x = math.min(cardsX + (i - 1) * (cardW + 3), W - 236), y = H - cardH - 50 }
+					return { root = card.root :: GuiObject, w = cardW, h = cardH, side = "top", x = math.min(cardsX + (i - 1) * (cardW + 3), W - 236), y = H - cardH - 50 }
 				end
 			end
 			return nil

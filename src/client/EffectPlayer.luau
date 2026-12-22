@@ -94,7 +94,7 @@ function EffectPlayer.expand(recipe: Effects.Recipe, context: Context, groundY: 
 					fadeIn = layer.fadeIn or 0,
 					fadeOut = layer.fadeOut or 0,
 					behind = layer.behind == true,
-					ease = layer.ease or "Linear",
+					ease = (layer.ease or "Linear") :: string,
 					flip = mirror,
 				})
 			end
@@ -152,7 +152,7 @@ function EffectPlayer.new(stage: Stage)
 		connection = nil :: RBXScriptConnection?,
 	}, EffectPlayer)
 	self.connection = RunService.RenderStepped:Connect(function(dt)
-		self:_step(dt)
+		(self :: any):_step(dt)
 	end)
 	return self
 end
@@ -167,7 +167,7 @@ function EffectPlayer._add(self: EffectPlayer, sprite: Sprite, color: Color3, ti
 		return
 	end
 	local info = Effects.Images[sprite.image]
-	local label = table.remove(self.pool)
+	local label: any = table.remove(self.pool)
 	if not label then
 		label = Instance.new("ImageLabel")
 		label.BorderSizePixel = 0

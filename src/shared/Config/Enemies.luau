@@ -375,7 +375,7 @@ Enemies.Mobs = {
 local stats: { [string]: RoleStats } = {}
 for id, mob in Enemies.Mobs do
 	local own: any = table.clone(Enemies.Roles[mob.role])
-	for key, value in mob.change or {} do
+	for key, value in (mob.change or {}) :: { [string]: any } do
 		own[key] = value
 	end
 	stats[id] = own

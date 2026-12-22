@@ -52,7 +52,7 @@ end
 
 -- A fresh piece. `slot` nil = random slot. `random` returns 0 up to 1.
 function GearService.roll(rarity: string, slot: string?, random: (() -> number)?): any
-	local rng = random or math.random
+	local rng = (random or math.random) :: () -> number
 	local slotId = slot or Gear.SlotOrder[math.floor(rng() * #Gear.SlotOrder) + 1]
 	local info = Gear.Rarity[rarity] or Gear.Rarity.Common
 	local item: any = { slot = slotId, rarity = rarity, level = 0, bonuses = {} }
@@ -96,7 +96,7 @@ function GearService.itemParts(item): ({ [string]: number }, { { stat: string, v
 		end
 	end
 	local bonusOut = {}
-	for _, bonus in item.bonuses or {} do
+	for _, bonus in (item.bonuses or {}) :: { any } do
 		table.insert(bonusOut, { stat = bonus.stat, value = bonus.value * (1 + Gear.BONUS_STEP * steps) })
 	end
 	return mainOut, bonusOut

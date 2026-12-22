@@ -80,7 +80,7 @@ end
 Gear.SetBonuses = {
 	{ pieces = 3, stats = { Power = 0.10 }, text = "+10% POWER" },
 	{ pieces = 5, stats = { Health = 0.15, AttackSpeed = 0.05 }, text = "+15% HEALTH, +5% SPEED" },
-}
+} :: { { pieces: number, stats: { [string]: number }, text: string } }
 
 Gear.FUSE_COUNT = 3 -- three of the same rarity and slot make one of the next rarity
 Gear.MAX_STORED = 150

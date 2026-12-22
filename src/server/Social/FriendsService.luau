@@ -1,4 +1,5 @@
 --!strict
+--!nolint DeprecatedApi
 -- Friends boost (design doc 14): +10% damage for each Roblox friend in the same server,
 -- up to +30% (numbers in CombatConfig.FriendsBoost). Counted when anyone joins or
 -- leaves; shown to the HUD as the player attributes FriendsHere and FriendBoost.
@@ -20,7 +21,7 @@ end
 
 local function count(player: Player): number
 	local n = 0
-	for _ in friendsOf[player] or {} do
+	for _ in (friendsOf[player] or {}) :: { [any]: boolean } do
 		n += 1
 	end
 	return n

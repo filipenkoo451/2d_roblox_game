@@ -75,11 +75,11 @@ function Waves.oddsFor(world: number, min: Rarity?): Odds
 	local from = if min then table.find(Waves.RARITIES, min) :: number else 1
 	local total = 0
 	for i = from, #Waves.RARITIES do
-		total += base[Waves.RARITIES[i]]
+		total += base[Waves.RARITIES[i] :: any]
 	end
 	local odds: Odds = {}
 	for i = from, #Waves.RARITIES do
-		local rarity = Waves.RARITIES[i]
+		local rarity: any = Waves.RARITIES[i]
 		odds[rarity] = base[rarity] / total * 100
 	end
 	return odds
@@ -90,7 +90,7 @@ function Waves.pickRarity(world: number, roll: number, min: Rarity?): Rarity
 	local odds = Waves.oddsFor(world, min)
 	local left = roll * 100
 	local last: Rarity = Waves.RARITIES[#Waves.RARITIES]
-	for _, rarity in Waves.RARITIES do
+	for _, rarity in Waves.RARITIES :: { any } do
 		local chance = odds[rarity]
 		if chance then
 			if left < chance then
@@ -259,7 +259,7 @@ function Waves.mobsFor(world: number, wave: number, count: number, _random: (() 
 		local at = (i - 1) % #roles + 1
 		local id = mobs[ROLE_OF[string.sub(roles, at, at)]]
 		if wave < Enemies.statsOf(id).minWave then
-			id = mobs.Grunt
+			id = (mobs :: any).Grunt
 		end
 		picked[i] = id
 	end

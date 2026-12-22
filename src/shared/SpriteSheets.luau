@@ -340,7 +340,7 @@ local SpriteSheets: { [string]: Sheet } = {
 
 -- Enemies and bosses, by the `sprite` name in Config/Enemies and Config/Bosses.
 for name, sheet in EnemySheets do
-	SpriteSheets[name] = sheet
+	SpriteSheets[name] = sheet :: any
 end
 
 return SpriteSheets

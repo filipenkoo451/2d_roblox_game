@@ -41,18 +41,82 @@ local REQUEST_RATE = 10 -- per second
 local MAX_STEPS_PER_LOOP = 20 -- catch-up cap after a long server hitch
 local HATCH_CHECK_EVERY = 1 -- seconds of real time
 
-local states: { [Player]: any } = {}
+-- What a fight keeps in memory. Saved progress is in `data` (DataService).
+type Effect = { kind: string, untilT: number, amount: number?, perTick: number?, nextTick: number? }
+type Stats = {
+	maxHp: number,
+	power: number,
+	interval: number,
+	critChance: number,
+	critMultiplier: number,
+	energyGain: number,
+	defense: number,
+	bossDamage: number,
+	bossGuard: number,
+	actives: { any },
+}
+type Fighter = Stats & {
+	uid: string,
+	id: string,
+	def: any, -- Dragons.List entry
+	role: string,
+	skill: any, -- Config.RoleSkills entry, or the dragon's own `special`
+	hp: number,
+	energy: number,
+	shield: number,
+	shieldUntil: number,
+	nextAttack: number,
+	skillReady: number,
+	tauntUntil: number,
+	effects: { Effect },
+	gearReady: { [string]: number },
+	now: number?,
+	weaken: number?,
+	slow: number?,
+	stunImmuneUntil: number?,
+}
+type Enemy = {
+	id: number,
+	kind: string,
+	info: any, -- Config.enemyInfo
+	hp: number,
+	maxHp: number,
+	targetableAt: number,
+	arriveAt: number,
+	nextAttack: number,
+	skillReady: { [any]: number },
+	windingUp: { skill: any, landAt: number }?,
+	dead: boolean?,
+}
+type State = {
+	data: any, -- the live save
+	time: number,
+	speed: number,
+	auto: boolean,
+	paused: boolean,
+	team: { Fighter },
+	enemies: { Enemy },
+	special: any, -- { kind = "rush" | "secret" | "worldBoss", ... } during a special fight
+	bossId: string?,
+	curve: number?,
+	goldFind: number?,
+	restUntil: number?,
+	farmUntilLevel: number?,
+	pendingUltimates: { [number]: boolean }?,
+}
+
+local states: { [Player]: State } = {}
 local lastRequest: { [Player]: { tokens: number, at: number } } = {}
 local owed: { [Player]: number } = {} -- game seconds not yet simulated
 local starting: { [Player]: boolean } = {}
 local playerOf: { [any]: Player } = setmetatable({}, { __mode = "k" }) :: any -- save table -> its player
 
-local function curveWave(data): number
+local function curveWave(data: any): number
 	return Config.curveWave(data.world or 1, data.wave)
 end
 
 -- Shows progress to the client. Progress itself lives in the save table (state.data).
-local function publishStats(player: Player, state)
+local function publishStats(player: Player, state: State)
 	local data = state.data
 	player:SetAttribute("Level", data.level)
 	player:SetAttribute("XP", data.xp)
@@ -67,7 +131,7 @@ local function publishStats(player: Player, state)
 	end
 end
 
-local function teamSnapshot(state)
+local function teamSnapshot(state: State)
 	local snapshot = {}
 	for i, d in state.team do
 		local level = Roster.levelOf(state.data, d.uid)
@@ -89,7 +153,7 @@ end
 
 -- The fastest speed this player may use: 3x once world 3 is open or with the pass.
 local monetization: any = nil
-local function maxSpeed(player: Player, data): number
+local function maxSpeed(player: Player, data: any): number
 	if (data.worldsOpened or 1) >= Config.SPEED3_WORLD then
 		return 3
 	end
@@ -107,7 +171,7 @@ local function maxSpeed(player: Player, data): number
 	return 2
 end
 
-local function sendControls(player: Player, state)
+local function sendControls(player: Player, state: State)
 	remote:FireClient(player, "Controls", {
 		speed = state.speed,
 		auto = state.auto,
@@ -119,7 +183,7 @@ end
 local MAX_DEFENSE = 0.6
 
 -- A dragon's fighting numbers: level, stars and equipped gear (design doc 4 and 5).
-local function memberStats(data, uid: string, id: string)
+local function memberStats(data: any, uid: string, id: string)
 	local dragon = data.dragons[uid]
 	local stats = Config.dragonStats(id, Roster.levelOf(data, uid), dragon and dragon.stars or 0)
 	local gear = GearService.totalsFor(data, uid)
@@ -139,7 +203,7 @@ local function memberStats(data, uid: string, id: string)
 	}
 end
 
-local function applyStats(d, s)
+local function applyStats(d: Fighter, s: Stats)
 	d.maxHp = s.maxHp
 	d.power = s.power
 	d.interval = s.interval
@@ -160,10 +224,10 @@ local function applyStats(d, s)
 end
 
 -- Fresh HP each wave from the saved squad; energy carries over between waves.
-local function buildTeam(state)
+local function buildTeam(state: State)
 	local data = state.data
 	local energyByUid, gearReadyByUid = {}, {}
-	for _, d in state.team or {} do
+	for _, d in (state.team or {}) :: { Fighter } do
 		energyByUid[d.uid] = d.energy
 		gearReadyByUid[d.uid] = d.gearReady
 	end
@@ -193,7 +257,7 @@ local function buildTeam(state)
 	state.goldFind = GearService.squadFind(data)
 end
 
-local function startWave(player: Player, state)
+local function startWave(player: Player, state: State)
 	local data = state.data
 	local now = state.time
 	local world = data.world or 1
@@ -217,7 +281,7 @@ local function startWave(player: Player, state)
 		curve = curveWave(data)
 	end
 	state.curve = curve
-	local kinds = if bossId then { bossId } else Waves.mobsFor(world, data.wave, Config.enemyCount(data.wave), math.random)
+	local kinds: { string } = if bossId then { bossId } else Waves.mobsFor(world, data.wave, Config.enemyCount(data.wave), math.random)
 
 	local enemies, sent = {}, {}
 	for i, kind in kinds do
@@ -291,11 +355,11 @@ local function rollWith(power: number, multiplier: number, critChance: number, c
 	return math.max(1, math.floor(damage)), crit
 end
 
-local function gainEnergy(dragon, amount: number)
+local function gainEnergy(dragon: Fighter, amount: number)
 	dragon.energy = math.min(Config.ENERGY_MAX, dragon.energy + amount * (dragon.energyGain or 1))
 end
 
-local function targetable(state)
+local function targetable(state: State): { Enemy }
 	local list = {}
 	for _, enemy in state.enemies do
 		if enemy.hp > 0 and state.time >= enemy.targetableAt then
@@ -305,7 +369,7 @@ local function targetable(state)
 	return list
 end
 
-local function firstTarget(state)
+local function firstTarget(state: State): Enemy?
 	for _, enemy in state.enemies do
 		if enemy.hp > 0 and state.time >= enemy.targetableAt then
 			return enemy
@@ -315,7 +379,7 @@ local function firstTarget(state)
 end
 
 -- Damage a dragon deals to an enemy, with the element wheel (design doc 4.2).
-local function hitEnemy(dragon, enemy, multiplier: number): (number, boolean, number)
+local function hitEnemy(dragon: Fighter, enemy: Enemy, multiplier: number): (number, boolean, number)
 	local element = Dragons.elementMultiplier(dragon.def.element, enemy.info.element)
 	local vsBoss = if enemy.info.tier then 1 + (dragon.bossDamage or 0) else 1
 	vsBoss *= 1 - (dragon.weaken or 0) -- Weaken from enemy effects
@@ -324,7 +388,7 @@ local function hitEnemy(dragon, enemy, multiplier: number): (number, boolean, nu
 	return damage, crit, element
 end
 
-local function addXp(player: Player, state, amount: number)
+local function addXp(player: Player, state: State, amount: number)
 	local data = state.data
 	local cap = Config.levelCap(data.worldsOpened or 1)
 	if data.level >= cap then
@@ -349,13 +413,13 @@ end
 
 -- A dragon bought a level with Gold: refresh its stats mid-fight, tell the client,
 -- and end the after-a-loss farming (the squad is stronger now).
-local function onDragonsLevelled(player: Player, changes)
+local function onDragonsLevelled(player: Player, changes: any)
 	local state = states[player]
 	if not state then
 		return
 	end
 	local data = state.data
-	for _, d in state.team or {} do
+	for _, d in (state.team or {}) :: { Fighter } do
 		local stats = memberStats(data, d.uid, d.id)
 		if d.hp > 0 then
 			d.hp = math.min(stats.maxHp, d.hp + stats.maxHp - d.maxHp)
@@ -375,7 +439,7 @@ local function onDragonsLevelled(player: Player, changes)
 end
 Roster.onLevelled(onDragonsLevelled)
 
-local function checkKill(player: Player, state, enemy)
+local function checkKill(player: Player, state: State, enemy: Enemy)
 	if enemy.hp > 0 or enemy.dead then
 		return
 	end
@@ -394,13 +458,13 @@ local function checkKill(player: Player, state, enemy)
 	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold)
 	data.gold += gold
 	addXp(player, state, Config.enemyXp(curve, enemy.kind))
-	local drops = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
+	local drops: { any } = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
 	for _, drop in GearService.rollKillDrops(player, data.world or 1, enemy.info.tier) do
 		table.insert(drops, drop)
 	end
 	if enemy.info.tier == "Secret" then
 		-- Secret boss: fragments of the Secret dragon of the same name (design doc 8.2).
-		local range = Waves.BossDrops.Secret.fragments
+		local range = (Waves.BossDrops :: any).Secret.fragments
 		if range and Dragons.List[enemy.kind] then
 			local count = math.random(range.min, range.max)
 			Roster.addFragments(player, enemy.kind, count)
@@ -424,7 +488,7 @@ local stunCheck: (any, number) -> boolean = function()
 	return false
 end
 
-local function useUltimate(player: Player, state, index: number): boolean
+local function useUltimate(player: Player, state: State, index: number): boolean
 	local dragon = state.team[index]
 	if not dragon or dragon.hp <= 0 or dragon.energy < Config.ENERGY_MAX then
 		return false
@@ -458,7 +522,7 @@ local function useUltimate(player: Player, state, index: number): boolean
 			shields[i] = member.shield
 		end
 	else
-		local targets = if ultimate.target == "Single" then { enemiesUp[1] } else enemiesUp
+		local targets: { Enemy } = if ultimate.target == "Single" then { enemiesUp[1] } else enemiesUp
 		for _, enemy in targets do
 			local damage, crit, element = hitEnemy(dragon, enemy, ultimate.multiplier)
 			table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp, element = element })
@@ -482,7 +546,7 @@ local function useUltimate(player: Player, state, index: number): boolean
 end
 
 -- A dragon's normal skill (Config.RoleSkills or its own `special`), with a short banner.
-local function useSkill(player: Player, state, index: number): boolean
+local function useSkill(player: Player, state: State, index: number): boolean
 	local d = state.team[index]
 	local skill = d.skill
 	local up = targetable(state)
@@ -509,7 +573,7 @@ local function useSkill(player: Player, state, index: number): boolean
 		d.shieldUntil = d.tauntUntil
 		shields = { [index] = d.shield }
 	else
-		local targets = if skill.target == "Single" then { up[1] } else up
+		local targets: { Enemy } = if skill.target == "Single" then { up[1] } else up
 		for _, enemy in targets do
 			local damage, crit, element = hitEnemy(d, enemy, skill.multiplier)
 			table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp, element = element })
@@ -531,7 +595,7 @@ local function useSkill(player: Player, state, index: number): boolean
 end
 
 -- A gear attack (Legendary gear and up, design doc 5.4): its own timer, its own banner.
-local function useGearSkill(player: Player, state, index: number, active): boolean
+local function useGearSkill(player: Player, state: State, index: number, active: any): boolean
 	local dragon = state.team[index]
 	local enemiesUp = targetable(state)
 	if dragon.hp <= 0 or #enemiesUp == 0 then
@@ -553,7 +617,7 @@ local function useGearSkill(player: Player, state, index: number, active): boole
 			if #up == 0 then
 				break
 			end
-			local targets = if active.target == "Single" then { up[1] } else up
+			local targets: { Enemy } = if active.target == "Single" then { up[1] } else up
 			for _, enemy in targets do
 				local damage, crit, element = hitEnemy(dragon, enemy, active.multiplier)
 				table.insert(hits, { id = enemy.id, damage = damage, crit = crit, hp = enemy.hp, maxHp = enemy.maxHp, element = element })
@@ -586,7 +650,7 @@ local function useGearSkill(player: Player, state, index: number, active): boole
 	return true
 end
 
-local function aliveSlots(state): { number }
+local function aliveSlots(state: State): { number }
 	local list = {}
 	for i, d in state.team do
 		if d.hp > 0 then
@@ -598,7 +662,7 @@ end
 
 -- Which dragons an attack with this target rule hits. A taunting Guardian draws every
 -- single-target attack (design doc 4.3).
-local function pickTargets(state, rule: string): { number }
+local function pickTargets(state: State, rule: string): { number }
 	local alive = aliveSlots(state)
 	if #alive == 0 then
 		return {}
@@ -620,7 +684,7 @@ local function pickTargets(state, rule: string): { number }
 end
 
 -- Hurts one dragon; a shield soaks damage first. Returns (hit, blocked by shield).
-local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean?, element: string?): (number, number)
+local function hurtDragon(state: State, slot: number, damage: number, fromBoss: boolean?, element: string?): (number, number)
 	local d = state.team[slot]
 	if fromBoss then
 		damage = math.floor(damage * (1 - (d.bossGuard or 0)))
@@ -650,7 +714,7 @@ local function hurtDragon(state, slot: number, damage: number, fromBoss: boolean
 end
 
 -- Bosses hit harder after their time limit: x2, then doubling every 10 s.
-local function bossRageMultiplier(state, enemy): number
+local function bossRageMultiplier(state: State, enemy: Enemy): number
 	local limit = enemy.info.timeLimit
 	if not limit or limit <= 0 then
 		return 1
@@ -662,7 +726,7 @@ local function bossRageMultiplier(state, enemy): number
 	return 2 ^ (math.floor(over / 10) + 1)
 end
 
-local function enemyAttackInterval(enemy): number
+local function enemyAttackInterval(enemy: Enemy): number
 	local interval = enemy.info.attackInterval
 	if enemy.info.enrageBelow and enemy.hp < enemy.maxHp * enemy.info.enrageBelow then
 		interval /= enemy.info.enrageSpeed
@@ -681,7 +745,7 @@ local function nextDue(due: number, interval: number, now: number): number
 end
 
 -- Effects on dragons (CombatConfig: Slow, Weaken, Stun, Burn), from enemy data.
-local function effectAmount(d, kind: string, now: number): number
+local function effectAmount(d: Fighter, kind: string, now: number): number
 	local best = 0
 	for _, e in d.effects do
 		if e.kind == kind and now < e.untilT then
@@ -691,8 +755,8 @@ local function effectAmount(d, kind: string, now: number): number
 	return math.min(best, Config.EFFECT_MAX_AMOUNT)
 end
 
-local function isStunned(d, now: number): boolean
-	for _, e in d.effects or {} do
+local function isStunned(d: Fighter, now: number): boolean
+	for _, e in (d.effects or {}) :: { Effect } do
 		if e.kind == "Stun" and now < e.untilT then
 			return true
 		end
@@ -701,7 +765,7 @@ local function isStunned(d, now: number): boolean
 end
 stunCheck = isStunned
 
-local function applyEffect(player: Player, state, slot: number, effect, hitDamage: number)
+local function applyEffect(player: Player, state: State, slot: number, effect: any, hitDamage: number)
 	local d = state.team[slot]
 	if not d or d.hp <= 0 then
 		return
@@ -722,7 +786,7 @@ local function applyEffect(player: Player, state, slot: number, effect, hitDamag
 		local ticks = math.max(1, math.floor(effect.seconds / Config.BURN_TICK))
 		local perTick = math.max(1, math.floor(hitDamage * effect.amount / ticks))
 		if existing then
-			existing.perTick = math.max(existing.perTick, perTick)
+			existing.perTick = math.max(existing.perTick :: number, perTick)
 			existing.untilT = untilT
 		else
 			table.insert(d.effects, { kind = "Burn", untilT = untilT, perTick = perTick, nextTick = now + Config.BURN_TICK })
@@ -731,7 +795,7 @@ local function applyEffect(player: Player, state, slot: number, effect, hitDamag
 		existing.amount = math.max(existing.amount or 0, effect.amount or 0)
 		existing.untilT = untilT
 	else
-		table.insert(d.effects, { kind = effect.kind, amount = effect.amount, untilT = untilT })
+		table.insert(d.effects, { kind = effect.kind :: string, amount = effect.amount, untilT = untilT })
 	end
 	if effect.kind == "Stun" then
 		d.stunImmuneUntil = untilT + Config.STUN_IMMUNE_SECONDS
@@ -740,14 +804,14 @@ local function applyEffect(player: Player, state, slot: number, effect, hitDamag
 end
 
 -- Ticks burns, drops finished effects, and works out each dragon's slow and weaken.
-local function updateEffects(player: Player, state, now: number)
+local function updateEffects(player: Player, state: State, now: number)
 	for slot, d in state.team do
 		local keep = {}
 		for _, e in d.effects do
 			if e.kind == "Burn" and d.hp > 0 then
-				while now + EPSILON >= e.nextTick and e.nextTick <= e.untilT + EPSILON do
-					e.nextTick += Config.BURN_TICK
-					local tick = if state.special and state.special.kind == "worldBoss" then math.max(1, math.floor(e.perTick * WorldBoss.DAMAGE_SCALE)) else e.perTick
+				while now + EPSILON >= (e.nextTick :: number) and (e.nextTick :: number) <= e.untilT + EPSILON do
+					(e :: any).nextTick += Config.BURN_TICK
+					local tick: number = if state.special and state.special.kind == "worldBoss" then math.max(1, math.floor((e.perTick :: number) * WorldBoss.DAMAGE_SCALE)) else e.perTick :: number
 					d.hp = math.max(0, d.hp - tick)
 					remote:FireClient(player, "DragonHit", {
 						dragon = slot,
@@ -772,7 +836,7 @@ local function updateEffects(player: Player, state, now: number)
 end
 
 -- A boss skill lands: damage, its effect, and the banner event.
-local function landBossSkill(player: Player, state, enemy, skill, baseHit: number)
+local function landBossSkill(player: Player, state: State, enemy: Enemy, skill: any, baseHit: number)
 	local struck = {}
 	for _, slot in pickTargets(state, skill.target) do
 		local dealt, blocked = hurtDragon(state, slot, math.floor(baseHit * skill.multiplier), true, enemy.info.element)
@@ -785,7 +849,7 @@ local function landBossSkill(player: Player, state, enemy, skill, baseHit: numbe
 	remote:FireClient(player, "BossSkill", { id = enemy.id, name = skill.name, target = skill.target, hits = struck })
 end
 
-local function enemyActs(player: Player, state, enemy, now: number)
+local function enemyActs(player: Player, state: State, enemy: Enemy, now: number)
 	local curve = curveWave(state.data)
 	local baseHit = Config.enemyDamage(curve, enemy.kind) * bossRageMultiplier(state, enemy)
 
@@ -842,7 +906,7 @@ local function enemyActs(player: Player, state, enemy, now: number)
 end
 
 -- Ends a Boss Rush run (won, lost or finished) and records the best stage.
-local function endRush(player: Player, state, beaten: number)
+local function endRush(player: Player, state: State, beaten: number)
 	local special = state.special
 	state.special = nil
 	local data = state.data
@@ -862,7 +926,7 @@ local function today(): string
 end
 
 -- The world bosses already beaten, in Boss Rush order.
-local function rushLineup(data): { string }
+local function rushLineup(data: any): { string }
 	local list = {}
 	for _, id in Bosses.RushOrder do
 		local boss = Bosses.List[id]
@@ -873,7 +937,7 @@ local function rushLineup(data): { string }
 	return list
 end
 
-local function rushTickets(data): number
+local function rushTickets(data: any): number
 	if data.counters.rushDay == today() then
 		return math.max(0, Config.BossRush.ticketsPerDay - (data.counters.rushUsed or 0))
 	end
@@ -881,7 +945,7 @@ local function rushTickets(data): number
 end
 
 -- Starts a Boss Rush run now (one ticket per day).
-local function startBossRush(player: Player, state)
+local function startBossRush(player: Player, state: State)
 	local data = state.data
 	if state.special or state.paused then
 		return
@@ -902,9 +966,9 @@ local function startBossRush(player: Player, state)
 end
 
 -- A Secret Key calls a world's secret boss at once (keys come from daily quests).
-local function useSecretKey(player: Player, state, bossId: any)
+local function useSecretKey(player: Player, state: State, bossId: any)
 	local data = state.data
-	local boss = type(bossId) == "string" and Bosses.List[bossId]
+	local boss = (type(bossId) == "string" and Bosses.List[bossId]) :: any
 	if not boss or boss.tier ~= "Secret" or boss.world > (data.worldsOpened or 1) then
 		return
 	end
@@ -919,7 +983,7 @@ local function useSecretKey(player: Player, state, bossId: any)
 end
 
 -- The world boss fight is over (time up, squad down or boss beaten): rank and pay.
-local function endWorldBoss(player: Player, state, now: number)
+local function endWorldBoss(player: Player, state: State, now: number)
 	local special = state.special
 	state.special = nil
 	local boss = state.enemies and state.enemies[1]
@@ -937,7 +1001,7 @@ local function endWorldBoss(player: Player, state, now: number)
 end
 
 -- Starts this visit's world boss fight (once per visit, WorldBossService decides).
-local function startWorldBoss(player: Player, state)
+local function startWorldBoss(player: Player, state: State)
 	if state.special or state.paused then
 		return
 	end
@@ -953,7 +1017,7 @@ local function startWorldBoss(player: Player, state)
 end
 
 -- A special fight (Secret Boss or Boss Rush) was won.
-local function specialCleared(player: Player, state, now: number)
+local function specialCleared(player: Player, state: State, now: number)
 	local special = state.special
 	if special.kind == "worldBoss" then
 		endWorldBoss(player, state, now)
@@ -972,7 +1036,7 @@ local function specialCleared(player: Player, state, now: number)
 	remote:FireClient(player, "WaveCleared", { gold = 0, nextWave = state.data.wave, world = state.data.world })
 end
 
-local function waveCleared(player: Player, state, now: number)
+local function waveCleared(player: Player, state: State, now: number)
 	local data = state.data
 	if state.special then
 		specialCleared(player, state, now)
@@ -1023,7 +1087,7 @@ local function waveCleared(player: Player, state, now: number)
 	})
 end
 
-local function step(player: Player, state)
+local function step(player: Player, state: State)
 	if state.paused then
 		return
 	end
@@ -1055,7 +1119,7 @@ local function step(player: Player, state)
 		if fired then
 			break
 		end
-		for _, active in d.actives or {} do
+		for _, active in (d.actives or {}) :: { any } do
 			if d.hp > 0 and now + EPSILON >= active.readyAt then
 				if useGearSkill(player, state, i, active) then
 					active.readyAt = now + active.cooldown
@@ -1202,13 +1266,13 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			end
 			Roster.ensureStarter(data)
 			local speed = data.settings.speed
-			local newState = {
+			local newState: State = {
 				data = data, -- the live save: progress is read and written here
 				time = 0,
 				speed = if table.find(Config.SPEEDS, speed) and speed <= maxSpeed(player, data) then speed else 1,
 				auto = data.settings.auto ~= false,
 				paused = false,
-			}
+			} :: any -- startWave fills in the team and the enemies
 			states[player] = newState
 			playerOf[data] = player
 			Roster.update(player)
@@ -1255,8 +1319,8 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			if state.restUntil or not useUltimate(player, state, value) then
 				local dragon = state.team[value]
 				if dragon.hp > 0 and dragon.energy >= Config.ENERGY_MAX then
-					state.pendingUltimates = state.pendingUltimates or {}
-					state.pendingUltimates[value] = true
+					state.pendingUltimates = state.pendingUltimates or {};
+					(state.pendingUltimates :: any)[value] = true
 				end
 			end
 		end
@@ -1327,7 +1391,7 @@ while true do
 		while due >= TICK - EPSILON and steps < MAX_STEPS_PER_LOOP do
 			due -= TICK
 			steps += 1
-			local ok, err = xpcall(step, debug.traceback, player, state)
+			local ok, err = (xpcall :: any)(step, debug.traceback, player, state)
 			if not ok then
 				warn("[CombatService] fight step failed for", player.Name, err)
 				break
@@ -1338,7 +1402,7 @@ while true do
 		end
 		owed[player] = math.max(0, due)
 		if checkHatch then
-			local ok, err = pcall(Roster.update, player)
+			local ok, err = (pcall :: any)(Roster.update, player)
 			if not ok then
 				warn("[CombatService] hatching failed for", player.Name, err)
 			end
