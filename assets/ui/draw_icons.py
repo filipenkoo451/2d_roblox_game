@@ -355,6 +355,28 @@ def trophy():
 
 
 @icon
+def key():
+    i = Icon().ring(3, 3, 17, 17, 4, GOLD).line([(15, 15), (26, 26)], 4, GOLD).line([(20, 25), (24, 21)], 3, GOLD).line([(24, 29), (28, 25)], 3, GOLD).ink()
+    return i.oval(7, 7, 13, 13, (206, 90, 210)).ink()
+
+
+@icon
+def ticket():
+    i = Icon().poly([(2, 12), (24, 4), (29, 18), (7, 27)], RED).ink()
+    i.poly([(8, 13), (21, 8), (24, 17), (11, 22)], CREAM)
+    return i.poly(star_pts(16, 15, 5, 2.4), GOLD)
+
+
+@icon
+def calendar():
+    i = Icon().box(3, 6, 28, 28, CREAM).box(3, 6, 28, 12, RED).box(8, 2, 10, 9, STEEL).box(21, 2, 23, 9, STEEL).ink()
+    for y in (15, 21):
+        for x in (6, 12, 18, 24):
+            i.box(x, y, x + 2, y + 2, (170, 130, 90), True)
+    return i.box(17, 20, 22, 25, GREEN).ink()
+
+
+@icon
 def saddle():
     i = Icon().line([(9, 17), (7, 27)], 2, (120, 66, 38)).line([(22, 17), (24, 27)], 2, (120, 66, 38)).ink()
     for x in (4, 21):

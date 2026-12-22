@@ -20,7 +20,9 @@ end
 
 function Format.time(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
-	if s >= 3600 then
+	if s >= 172800 then
+		return string.format("%dD %dH", s // 86400, s % 86400 // 3600)
+	elseif s >= 3600 then
 		return string.format("%dH %02dM", s // 3600, s % 3600 // 60)
 	end
 	return string.format("%d:%02d", s // 60, s % 60)

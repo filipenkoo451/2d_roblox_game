@@ -139,6 +139,24 @@ function Sample.state(now: number): Types.State
 			{ uid = "MoonFairyQueen", count = 1, golden = false, equipped = false },
 		},
 		petSlots = 2,
+		daily = {
+			resetsAt = now + 3600 * 5 + 720,
+			login = { canClaim = true, day = 3, claimedToday = false, calendar = {
+				{ gems = 30 },
+				{ goldMinutes = 10 },
+				{ gems = 40 },
+				{ egg = "Uncommon" },
+				{ gems = 50 },
+				{ goldMinutes = 20 },
+				{ gems = 60, egg = "Epic" },
+			} },
+			quests = {
+				{ id = "Kills", text = "DEFEAT 180 ENEMIES", goal = 180, progress = 96, done = false, claimed = false, reward = { gems = 30, goldMinutes = 5 } },
+				{ id = "Hatch", text = "HATCH 2 EGGS", goal = 2, progress = 2, done = true, claimed = true, reward = { gems = 40 } },
+				{ id = "Bosses", text = "BEAT 3 BOSSES", goal = 3, progress = 3, done = true, claimed = false, reward = { gems = 40, goldMinutes = 10 } },
+			},
+			allDone = { reward = { gems = 30, secretKeys = 1 }, claimed = false },
+		},
 		rush = { tickets = 1, nextTicketAt = now + 3600 * 7, lineup = 3, best = 2 },
 		secret = { keys = 1, fragments = { Goldenroot = 100, Borealyx = 34 }, needed = 100 },
 		petEgg = { cost = 5000 },
@@ -302,6 +320,23 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				end
 				getApp().showSummon(prizes)
 			end
+		end,
+		claimQuest = function(id)
+			local daily = state.daily :: Types.Daily
+			for _, quest in daily.quests do
+				quest.claimed = quest.claimed or quest.id == id
+			end
+			store:patch({ daily = daily })
+		end,
+		claimDailyBonus = function()
+			local daily = state.daily :: Types.Daily
+			daily.allDone.claimed = true
+			store:patch({ daily = daily })
+		end,
+		claimLogin = function()
+			local daily = state.daily :: Types.Daily
+			daily.login.canClaim, daily.login.claimedToday = false, true
+			store:patch({ daily = daily })
 		end,
 		startRush = function()
 			local rush = table.clone(state.rush :: any)

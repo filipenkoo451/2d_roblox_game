@@ -14,6 +14,7 @@ local UI = script.Parent
 local Context = require(UI:WaitForChild("Context"))
 local HudView = require(UI:WaitForChild("HudView"))
 local Kit = require(UI:WaitForChild("Kit"))
+local Parts = require(UI:WaitForChild("Parts"))
 local Reveal = require(UI:WaitForChild("Reveal"))
 local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
@@ -25,6 +26,7 @@ local SCREENS: { [string]: Context.Screen } = {
 	Gear = require(ScreenFolder:WaitForChild("Gear")),
 	Eggs = require(ScreenFolder:WaitForChild("Eggs")),
 	Pets = require(ScreenFolder:WaitForChild("Pets")),
+	Quests = require(ScreenFolder:WaitForChild("Quests")),
 	Bosses = require(ScreenFolder:WaitForChild("Bosses")),
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
@@ -34,6 +36,7 @@ local SCREENS: { [string]: Context.Screen } = {
 local WINDOW = Vector2.new(Context.WIDTH + 16, Context.HEIGHT + 36)
 local SIDEBAR = 48
 local REVEAL_FROM = 5 -- Legendary
+local GIFT_FROM_LEVEL = 3
 local C = Theme.Colors
 
 local App = {}
@@ -47,7 +50,8 @@ export type App = {
 	toast: (text: string, color: Color3?) -> (),
 	showHatch: (dragon: Reveal.Prize) -> (),
 	showBoss: (boss: Types.BossIntro) -> (),
-	showRush: (beaten: number, total: number, rewards: { { icon: string, text: string } }) -> (),
+	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
+	showRewards: (title: string, payout: Types.Payout) -> (),
 	showPet: (id: string, isNew: boolean) -> (),
 	showSummon: (prizes: { Reveal.Prize }) -> (),
 	showWelcome: (gold: string, away: string) -> (),
@@ -232,6 +236,21 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	-- Full-screen moments play one after the other.
 	local reveals: { () -> GuiObject } = {}
 	local revealing = false
+
+	-- Shows a waiting login gift once per visit, but never in someone's first few minutes. If
+	-- something is on screen it waits for the next chance.
+	local offered = false
+	local function offerGift()
+		local daily = store.state.daily
+		if offered or window or starter or revealing or not alive then
+			return
+		end
+		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
+			offered = true
+			open("Quests", "Gifts")
+		end
+	end
+
 	local function nextReveal()
 		local show = table.remove(reveals, 1)
 		revealing = show ~= nil and alive
@@ -239,6 +258,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			show().Destroying:Once(function()
 				task.defer(nextReveal)
 			end)
+		else
+			offerGift()
 		end
 	end
 	local function queueReveal(show: () -> GuiObject)
@@ -338,6 +359,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if changed.needsStarter then
 			updateStarter()
 		end
+		if changed.daily then
+			offerGift()
+		end
 		if window then
 			window.refresh(changed)
 			hud.setActiveMenu(window.name)
@@ -380,7 +404,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end,
 		showRush = function(beaten, total, rewards)
 			queueReveal(function()
-				return Reveal.rush(kit, gui, beaten, total, rewards)
+				return Reveal.rewards(kit, gui, if beaten >= total then "Rush complete!" else "Rush over", rewards, beaten .. "/" .. total .. " bosses")
+			end)
+		end,
+		showRewards = function(title, payout)
+			queueReveal(function()
+				return Reveal.rewards(kit, gui, title, Parts.rewards(payout))
 			end)
 		end,
 		showPet = function(id, isNew)

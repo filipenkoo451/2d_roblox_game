@@ -77,6 +77,27 @@ function Parts.price(kit: Kit.Kit, button: Kit.Button, icon: string, w: number, 
 	end
 end
 
+-- Pictures and short texts for a daily reward, the best part first.
+function Parts.rewards(payout: Types.Payout): { Types.Reward }
+	local list: { Types.Reward } = {}
+	if payout.egg then
+		table.insert(list, { icon = "egg", rarity = payout.egg, text = payout.egg .. " egg" })
+	end
+	if payout.secretKeys then
+		table.insert(list, { icon = "key", text = if payout.secretKeys == 1 then "Secret Key" else payout.secretKeys .. " Secret Keys" })
+	end
+	if payout.gems then
+		table.insert(list, { icon = "gem", text = payout.gems .. " Gems" })
+	end
+	if payout.goldMinutes then
+		table.insert(list, { icon = "coin", text = payout.goldMinutes .. " min of Gold" })
+	end
+	if payout.gold then
+		table.insert(list, { icon = "coin", text = Format.short(payout.gold) .. " Gold" })
+	end
+	return list
+end
+
 -- "A RARE", "AN EPIC".
 function Parts.a(rarity: string): string
 	local word = string.upper(rarity)
