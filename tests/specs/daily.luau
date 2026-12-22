@@ -131,7 +131,7 @@ return function()
 		local cloud = FakeRoblox.newCloud()
 		local world, m = Player.server(cloud, "A")
 		local player = Player.join(world, "Weekly")
-		ask(world, player, "ChooseStarter", { dragonId = "Emberling" })
+		ask(world, player, "ChooseStarter", { dragonId = "Ember" })
 		world.advance(300)
 		local weekly = ask(world, player, "GetState").state.daily.weekly
 		local moved = 0

@@ -9,7 +9,7 @@ local ask = Player.ask
 
 local function starter(world: any, name: string): any
 	local player = Player.join(world, name)
-	ask(world, player, "ChooseStarter", { dragonId = "Emberling" })
+	ask(world, player, "ChooseStarter", { dragonId = "Ember" })
 	world.advance(1)
 	return player
 end
