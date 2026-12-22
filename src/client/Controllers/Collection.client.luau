@@ -365,6 +365,7 @@ local function result(r, okText: string?)
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
 	}
+	SoundPlayer.play("Deny") -- the server said no
 	Hud.showToast(messages[r.error] or "That didn't work")
 end
 
