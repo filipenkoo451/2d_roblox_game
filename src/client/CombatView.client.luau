@@ -315,8 +315,43 @@ end
 
 -- Enemies --------------------------------------------------------------------
 
-type EnemyView = { frame: CanvasGroup, bar: Frame, size: number }
+-- walk: progress along the path (0..1), paid out at the current game speed, so pause
+-- and speed changes reach enemies that are still walking in (BUG-008).
+type Walk = { y: number, startX: number, stopX: number, seconds: number, progress: number, at: number, tween: Tween? }
+type EnemyView = { frame: CanvasGroup, bar: Frame, size: number, walk: Walk? }
 local enemyViews: { [number]: EnemyView } = {}
+
+local gameSpeed, paused = 1, false
+local marching = false -- the squad walks between waves; paused keeps the world still
+
+local function walkOn(view: EnemyView)
+	local walk = view.walk
+	if not walk or not view.frame.Parent then
+		return
+	end
+	if walk.tween then
+		walk.tween:Cancel()
+		walk.tween = nil
+	end
+	if paused or walk.progress >= 1 then
+		return
+	end
+	local left = (1 - walk.progress) * walk.seconds / gameSpeed
+	walk.at = os.clock()
+	local tween = TweenService:Create(view.frame, TweenInfo.new(left, Enum.EasingStyle.Linear), {
+		Position = UDim2.fromScale(walk.stopX, walk.y),
+	})
+	walk.tween = tween
+	tween:Play()
+end
+
+-- Banks how far an enemy walked at the old speed before the speed changes.
+local function bankWalk(view: EnemyView)
+	local walk = view.walk
+	if walk and walk.tween then
+		walk.progress = math.min(1, walk.progress + (os.clock() - walk.at) * gameSpeed / walk.seconds)
+	end
+end
 
 local function clearEnemies()
 	for _, view in enemyViews do
@@ -357,14 +392,15 @@ local function spawnEnemy(info)
 	}, frame)
 	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
-	enemyViews[info.id] = { frame = frame, bar = hpBar, size = size }
-
 	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
+	local view: EnemyView = { frame = frame, bar = hpBar, size = size }
+	enemyViews[info.id] = view
+	-- The server sends real seconds at the current speed; keep game seconds.
+	local walkGame = info.walkTime * gameSpeed
 	task.delay(info.spawnIn, function()
 		if frame.Parent then
-			TweenService:Create(frame, TweenInfo.new(info.walkTime, Enum.EasingStyle.Linear), {
-				Position = UDim2.fromScale(stopX, y),
-			}):Play()
+			view.walk = { y = y, startX = 1.15, stopX = stopX, seconds = walkGame, progress = 0, at = os.clock() }
+			walkOn(view)
 		end
 	end)
 end
@@ -379,6 +415,7 @@ local handlers: { [string]: (any) -> () } = {}
 
 function handlers.WaveStart(data)
 	clearEnemies()
+	marching = false
 	Background.setMarching(false)
 	rebuildSquad(data.team)
 	for i, d in data.team do
@@ -417,11 +454,17 @@ function handlers.Hit(data)
 	end)
 end
 
-function handlers.Ultimate(data)
+local function playSkill(data, fromGear: boolean)
 	local member = squad[data.dragon]
 	local def = member and Dragons.List[member.id]
 	local color = if member then member.color else WHITE
-	updateCard(data.dragon, nil, nil, 0)
+	if not fromGear then
+		updateCard(data.dragon, nil, nil, 0)
+	elseif data.energy then
+		for i, energy in data.energy do
+			updateCard(i, nil, nil, energy)
+		end
+	end
 	showSkillBanner({
 		name = data.name,
 		by = if def then def.displayName else "",
@@ -457,6 +500,15 @@ function handlers.Ultimate(data)
 			end
 		end
 	end
+end
+
+function handlers.Ultimate(data)
+	playSkill(data, false)
+end
+
+-- An attack from Legendary-and-up gear: same show as an ultimate, its own name.
+function handlers.GearSkill(data)
+	playSkill(data, true)
 end
 
 function handlers.EnemyDied(data)
@@ -522,7 +574,8 @@ function handlers.WaveCleared(data)
 	else
 		Hud.showWaveText("WAVE CLEARED!  +" .. shortNumber(data.gold) .. " Gold", GOLD)
 	end
-	Background.setMarching(true)
+	marching = true
+	Background.setMarching(not paused)
 end
 
 function handlers.TeamDown(data)
@@ -544,6 +597,17 @@ end
 
 function handlers.Controls(data)
 	Hud.setControls(data)
+	local changed = data.speed ~= gameSpeed or data.paused ~= paused
+	if changed then
+		for _, view in enemyViews do
+			bankWalk(view)
+		end
+		gameSpeed, paused = data.speed, data.paused
+		for _, view in enemyViews do
+			walkOn(view)
+		end
+		Background.setMarching(marching and not paused)
+	end
 end
 
 remote.OnClientEvent:Connect(function(kind: string, data)

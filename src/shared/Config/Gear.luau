@@ -77,4 +77,45 @@ end
 Gear.FUSE_COUNT = 3 -- three of the same rarity and slot make one of the next rarity
 Gear.MAX_STORED = 150
 
+-- Gear abilities (design doc 5.2 and 5.4). They only work when the gear is not
+-- rarer than its dragon. Epic and up: a passive. Legendary and up: an attack of its
+-- own on a timer, with the skill banner. Mythic and Secret make both stronger.
+--   passive.kind: "BossDamage" (+value dmg vs bosses), "BossGuard" (-value dmg from
+--   bosses), or any gear stat name (added to the dragon's stats).
+--   active.target: "Single" (front enemy), "AOE" (every enemy), "Shield" (whole squad,
+--   value x max HP). `hits` = how many strikes; `energy` = energy to the whole squad.
+Gear.ABILITY_FROM = { passive = "Epic", active = "Legendary" }
+Gear.AbilityScale = { Epic = 1, Legendary = 1, Mythic = 1.5, Secret = 2.2 } :: { [string]: number }
+
+Gear.Abilities = {
+	Saddle = {
+		passive = { name = "Sturdy", text = "+10% HEALTH", kind = "Health", value = 0.10 },
+		active = { name = "SKY BURNER", text = "FIRE CARPET", target = "AOE", multiplier = 3, cooldown = 20 },
+	},
+	Armor = {
+		passive = { name = "Iron Hide", text = "-10% BOSS HITS", kind = "BossGuard", value = 0.10 },
+		active = { name = "BASTION", text = "SQUAD SHIELD", target = "Shield", multiplier = 0.2, cooldown = 16 },
+	},
+	Helm = {
+		passive = { name = "Boss Hunter", text = "+10% VS BOSSES", kind = "BossDamage", value = 0.10 },
+		active = { name = "JUDGEMENT RAY", text = "SCREEN BEAM", target = "AOE", multiplier = 2.5, cooldown = 18 },
+	},
+	Claws = {
+		passive = { name = "Keen Edge", text = "+5% CRIT", kind = "CritChance", value = 0.05 },
+		active = { name = "LAVA REND", text = "3 SLASHES", target = "Single", multiplier = 1.5, hits = 3, cooldown = 12 },
+	},
+	Tail = {
+		passive = { name = "Swift Tail", text = "+5% ATK SPEED", kind = "AttackSpeed", value = 0.05 },
+		active = { name = "UNDERTOW", text = "PULL AND HIT", target = "AOE", multiplier = 1.5, cooldown = 14 },
+	},
+	Wings = {
+		passive = { name = "Tailwind", text = "+10% ENERGY", kind = "Energy", value = 0.10 },
+		active = { name = "GALE BURST", text = "+20 SQUAD ENERGY", target = "AOE", multiplier = 1.2, energy = 20, cooldown = 15 },
+	},
+	Charm = {
+		passive = { name = "Lucky", text = "+10% GOLD FIND", kind = "GoldFind", value = 0.10 },
+		active = { name = "FORTUNE STRIKE", text = "BIG HIT", target = "Single", multiplier = 4, cooldown = 12 },
+	},
+} :: { [string]: { passive: any, active: any } }
+
 return Gear

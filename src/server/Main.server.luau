@@ -30,6 +30,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		end
 		return { ok = true, state = state }
 	end,
+	Travel = function(player, payload)
+		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
 		return if ok then { ok = true } else { ok = false, error = err }
