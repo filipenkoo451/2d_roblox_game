@@ -79,5 +79,14 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_solmane.png` | Solmane (Legendary, Light), 192 frame | 182 x 171 px |
 | `dragon_empyrix.png` | Empyrix (Mythic, Light), 192 frame | 166 x 180 px |
 | `dragon_lumenara.png` | Lumenara (Secret, Light), 192 frame | 181 x 154 px |
+| `dragon_gloomlet.png` | Gloomlet (Common, Shadow) | 95 x 92 px |
+| `dragon_shellbit.png` | Shellbit (Common, Shadow) | 82 x 100 px |
+| `dragon_wispling.png` | Wispling (Uncommon, Shadow) | 85 x 85 px |
+| `dragon_riftpup.png` | Riftpup (Uncommon, Shadow) | 102 x 78 px |
+| `dragon_starveil.png` | Starveil (Rare, Shadow) | 104 x 97 px |
+| `dragon_nullhound.png` | Nullhound (Epic, Shadow) | 124 x 74 px |
+| `dragon_eclipsarch.png` | Eclipsarch (Legendary, Shadow), 192 frame | 181 x 166 px |
+| `dragon_constellith.png` | Constellith (Mythic, Shadow), 192 frame | 185 x 162 px |
+| `dragon_oblivyx.png` | Oblivyx (Secret, Shadow), 192 frame | 182 x 153 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
