@@ -275,7 +275,7 @@ local function apply(state)
 		worlds = worlds,
 		pets = pets,
 		petSlots = petInfo.petSlots or 0,
-		petEgg = { cost = petInfo.petEggCost or 0, odds = Pets.odds() },
+		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
 		petMerge = Pets.MERGE_COUNT,
 		wave = {
 			world = currentWorld,
@@ -342,11 +342,9 @@ end
 
 Hud.actions.buyPetEgg = function()
 	local r = ask("BuyPetEgg")
-	if r.ok and r.pet then
-		Hud.showToast((if r.pet.isNew then "New pet: " else "Another ") .. r.pet.name .. "!")
-	else
+	if not r.ok then
 		result(r)
-	end
+	end -- the hatch scene plays from the PetHatched push
 end
 Hud.actions.togglePet = function(petId: string)
 	result(ask("TogglePet", { petId = petId }))
@@ -415,6 +413,10 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
 		})
+	elseif kind == "PetHatched" then
+		pcall(function()
+			Hud.app().showPet(data.petId, data.isNew)
+		end)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end
