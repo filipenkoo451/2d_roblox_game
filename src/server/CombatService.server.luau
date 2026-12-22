@@ -1054,11 +1054,36 @@ local function waveCleared(player: Player, state: State, now: number)
 
 	local worldCleared = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world < #Config.Curve.WORLD_HOURS
 		and world >= (data.worldsOpened or 1)
+	local worldReward = nil
 	if worldCleared then
 		-- Beating the world boss opens the next world and moves the squad there.
 		data.worldsOpened = world + 1
 		data.world = world + 1
 		data.wave = 1
+		-- The first clear of each world pays a small reward, once (recorded first).
+		data.counters.worldRewards = data.counters.worldRewards or {}
+		local key = tostring(world)
+		if not data.counters.worldRewards[key] then
+			data.counters.worldRewards[key] = true
+			local reward = Config.WorldClear
+			worldReward = {}
+			if reward.gems > 0 then
+				if monetization == nil then
+					maxSpeed(player, data) -- loads the monetization module
+				end
+				local paid = false
+				if monetization then
+					local ok, result = pcall(monetization.addEarnedGems, player, reward.gems, "WorldCleared")
+					paid = ok and result == true
+				end
+				if paid then
+					worldReward.gems = reward.gems
+				end
+			end
+			if reward.egg and Roster.giveEgg(player, reward.egg, world + 1, "WorldClear") then
+				worldReward.egg = reward.egg
+			end
+		end
 		task.defer(Roster.push, player) -- the world map and HUD show the new world
 	elseif state.farmUntilLevel and data.level < state.farmUntilLevel then
 		-- After a loss, farm the last cleared wave until the next level-up, then retry
@@ -1070,7 +1095,8 @@ local function waveCleared(player: Player, state: State, now: number)
 	local key = tostring(data.world)
 	data.bestByWorld[key] = math.max(data.bestByWorld[key] or 0, data.wave)
 	data.bestWave = math.max(data.bestWave, curveWave(data))
-	state.restUntil = now + Config.WAVE_BREAK
+	-- A new world waits for its victory scene and banner before the first wave.
+	state.restUntil = now + (if worldCleared then Config.WorldClear.pauseSeconds else Config.WAVE_BREAK)
 	-- A hidden giant may appear after any wave past 40 (design doc section 10).
 	local secretId = Bosses.forWorld(world, "Secret")
 	if not worldCleared and not state.bossId and cleared >= Waves.SECRET_FROM_WAVE - 1 and secretId
@@ -1085,6 +1111,16 @@ local function waveCleared(player: Player, state: State, now: number)
 		world = data.world,
 		worldCleared = worldCleared or nil,
 	})
+	if worldCleared then
+		-- For the victory scene: the world beaten, the one opened, and what it paid.
+		remote:FireClient(player, "WorldCleared", {
+			cleared = world,
+			nextWorld = world + 1,
+			bossId = state.bossId,
+			rewards = worldReward or {}, -- { gems?, egg? } on the first clear only
+			pauseSeconds = Config.WorldClear.pauseSeconds / state.speed,
+		})
+	end
 end
 
 local function step(player: Player, state: State)

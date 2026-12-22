@@ -290,6 +290,15 @@ end
 -- Friends boost (design doc 14): +10% damage per Roblox friend in the server, max +30%.
 CombatConfig.FriendsBoost = { perFriend = 0.1, max = 0.3 }
 
+-- Beating a world boss the first time (design doc 9): a victory moment with a small
+-- reward, and a pause before the next world's first wave so its banner never covers a
+-- fight. The Gems stay small: shop prices assume about 200 a day.
+CombatConfig.WorldClear = {
+	gems = 50,
+	egg = "Rare",
+	pauseSeconds = 6,
+}
+
 function CombatConfig.levelCap(worldsOpened: number): number
 	return CombatConfig.LEVEL_CAP_PER_WORLD * math.max(1, worldsOpened)
 end
