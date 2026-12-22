@@ -111,7 +111,7 @@ function LiveState.initial(player: Player): Types.State
 		gear = {},
 		gearUnlock = gearUnlock(),
 		eggs = {},
-		autoNest = true,
+		autoNest = player:GetAttribute("Pass_AutoHatch") == true,
 		nests = {
 			{ unlocked = true },
 			{ unlocked = false, unlockText = "REACH WAVE 30" },

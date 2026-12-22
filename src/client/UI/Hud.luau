@@ -82,6 +82,9 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	Purchases.start(store, Hud.actions, app :: App.App)
 	task.spawn(listenToFight)
 
+	player:GetAttributeChangedSignal("Pass_AutoHatch"):Connect(function()
+		store:patch({ autoNest = player:GetAttribute("Pass_AutoHatch") == true })
+	end)
 	local function countPlayers()
 		store:patch({ social = { online = #Players:GetPlayers(), friendsBoost = store.state.social.friendsBoost } })
 	end

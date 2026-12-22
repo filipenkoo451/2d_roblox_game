@@ -256,9 +256,14 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest then
+			-- The Eggs tile also calls when an egg could go into a nest right now.
+			local emptyNest = false
+			for _, nest in state.nests do
+				emptyNest = emptyNest or (nest.unlocked and not nest.egg)
+			end
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true
+				tile.dot.Visible = state.badges[id] == true or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then

@@ -10,6 +10,7 @@
 5. **Welcome back:** `Hud` now shows a popup for `OfflineEarnings` by itself. Please drop the toast in the battle view.
 6. `Hud.showSkill({ name, by, target, color })` exists. `showHatch(dragon)` takes one argument, and shows the full scene only for new dragons and Legendary or better.
 7. Squad cards follow `WaveStart.team`, so `Hud.updateCard(i)` always means the i-th dragon in the running fight.
+8. **Placing eggs:** the free game asks for a tap. Set `Hud.actions.placeEgg(eggUid)` to a request that puts that egg in the next free nest, then push `State`. Only owners of the Auto-Hatch pass (attribute `Pass_AutoHatch`) get it done for them.
 
 ## To Testing
 

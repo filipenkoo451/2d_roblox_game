@@ -283,16 +283,6 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 				store:patch({ nests = state.nests })
 			end
 		end,
-		hatchNest = function(i)
-			local egg = state.nests[i].egg
-			if egg then
-				state.nests[i].egg = nil
-				store:patch({ nests = state.nests })
-				local result = prize(state.dragons[5], true)
-				result.rarity = egg.rarity
-				getApp().showHatch(result)
-			end
-		end,
 		summon = function(count, free)
 			if free or spend("gems", if count == 10 then state.summon.costTen else state.summon.costOne) then
 				local prizes = {}

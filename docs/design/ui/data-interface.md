@@ -24,7 +24,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `dragons`, `team`, `teamSize` | `levelDragon`, `toggleTeam` | Logic, from `Config/Dragons` |
 | `needsStarter` (true shows the full-screen "pick your dragon") | `chooseStarter`: answer with `needsStarter = false`; the reveal follows by itself | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear` | Logic |
-| `eggs`, `nests` | none while `autoNest` is true (eggs move and hatch by themselves), otherwise `placeEgg`, `hatchNest` | Logic. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
+| `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
 | `pets`, `petSlots`, `petEgg`, `petMerge` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world`, `worldBoss` | `travel` | Logic, from `Config/Worlds` |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |

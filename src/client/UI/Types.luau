@@ -104,7 +104,7 @@ export type State = {
 	gearUnlock: { string }, -- rarity a dragon needs for slot 1, 2, 3...
 	eggs: { Egg },
 	nests: { Nest },
-	autoNest: boolean, -- eggs move into free nests and hatch by themselves
+	autoNest: boolean, -- Auto-Hatch pass: eggs go into free nests by themselves
 	summon: {
 		open: boolean, -- false shows the "opening soon" scene
 		banner: string,
@@ -146,7 +146,6 @@ export type Actions = {
 	placeEgg: ((egg: string) -> ())?,
 	quoteSkip: ((nest: number, show: (SkipQuote) -> ()) -> ())?, -- asks the price, then calls show
 	skipNest: ((nest: number, with: string) -> ())?, -- "Skip", "Gems" or "Robux"
-	hatchNest: ((nest: number) -> ())?,
 	summon: ((count: number, free: boolean) -> ())?,
 	exchangeDust: ((dragonId: string) -> ())?,
 	buyPetEgg: (() -> ())?,
