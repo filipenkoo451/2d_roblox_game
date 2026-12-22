@@ -118,4 +118,27 @@ Gear.Abilities = {
 	},
 } :: { [string]: { passive: any, active: any } }
 
+-- Named pieces (Dragon design area): Legendary, Mythic and Secret gear gets its own
+-- name in place of "Legendary Helm" etc. Names only; the abilities stay in
+-- Gear.Abilities above, so each name was picked to fit its slot's attack.
+Gear.Names = {
+	Saddle = { Legendary = "Emberhide Saddle", Mythic = "Rootbound Saddle", Secret = "Worldflame Saddle" },
+	Armor = { Legendary = "Glacier Plate", Mythic = "Aegis of Dawn", Secret = "Starwoven Mantle" },
+	Helm = { Legendary = "Thunder Crest", Mythic = "Halo Crown", Secret = "Crown of First Flame" },
+	Claws = { Legendary = "Magma Claws", Mythic = "Voidrend Talons", Secret = "Fangs of the Eclipse" },
+	Tail = { Legendary = "Thornlash Tail", Mythic = "Abyss Tail", Secret = "Comet Tail" },
+	Wings = { Legendary = "Tempest Wing Guards", Mythic = "Aurora Wings", Secret = "Wings of Eternity" },
+	Charm = { Legendary = "Golden Clover Charm", Mythic = "Phoenix Feather", Secret = "Heart of the Rift" },
+} :: { [Slot]: { [string]: string } }
+
+-- The name to show for a gear piece: its own name from Legendary up, otherwise
+-- "<Rarity> <slot name>", e.g. "Rare Claw Blades".
+function Gear.displayName(slot: Slot, rarity: string): string
+	local own = Gear.Names[slot] and Gear.Names[slot][rarity]
+	if own then
+		return own
+	end
+	return rarity .. " " .. Gear.Slots[slot].name
+end
+
 return Gear

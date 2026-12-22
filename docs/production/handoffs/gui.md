@@ -13,6 +13,16 @@
 8. **Placing eggs:** the free game asks for a tap. Set `Hud.actions.placeEgg(eggUid)` to a request that puts that egg in the next free nest, then push `State`. Only owners of the Auto-Hatch pass (attribute `Pass_AutoHatch`) get it done for them.
 9. **Travel:** the world map calls `Hud.actions.travel(worldId)` for any opened world. It needs a request that moves the squad there. It reads the attributes `World`, `WorldsOpened` and `BestWave`.
 10. **Gear:** set `Hud.actions.fuseGear(uids)` to `FuseGear { gearUids = uids }` (the screen picks three unworn pieces), and add `upgradeEssence = item.upgradeEssence` in `toGear` so the Upgrade button shows both costs. Ability text goes in `ability` (name) and `abilityText`: together at most 72 letters, two lines.
+11. **Pets:** the screen reads names, buffs, odds, slot waves and the merge count from `Config/Pets` itself, so patch only:
+    - `pets = { { uid = petId, count, golden, equipped } }`
+    - `petSlots = Pets.slots(bestWave)`; 0 locks buying and says "AT WAVE 20"
+    - `petEgg = { cost }`; the screen shows "still asleep" while it is 0
+    - Actions: `buyPetEgg()`, `togglePet(petId)`, `mergePet(petId)`. The UI plays the hatch scene itself on the `PetHatched` push, so the "New pet" toast can go.
+12. **Boss Rush and secret bosses:** the Bosses screen is ready and its HUD button stays hidden until you patch one of these:
+    - `rush = { tickets, nextTicketAt?, lineup, best, stage? }`. `lineup` is how many bosses of `Bosses.RushOrder` the player has beaten, `best` the most beaten in one run, `stage` the boss being fought while a run is on (the wave plate then says "RUSH 3").
+    - `secret = { keys, fragments = { [bossId] = count }, needed = 100 }`
+    - Actions: `startRush()`, `useSecretKey(bossId)`, `hatchFragments(bossId)`. After a run call `Hud.app().showRush(beaten, total, { { icon, text } })`; icons are atlas names such as `coin`, `essence`, `helmet`, `gem`.
+    - The boss warning needs nothing new. It plays on `WaveStart` when `bossTier` is `World` or `Secret`.
 
 ## To Testing
 

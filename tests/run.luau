@@ -4,7 +4,7 @@
 local process = require("@lune/process")
 local Suite = require("./lib/Suite")
 
-for _, spec in { "config", "drops", "combat", "saving", "roster", "purchases" } do
+for _, spec in { "config", "drops", "combat", "saving", "roster", "pets", "travel", "bosses", "purchases" } do
 	print(`\n{spec}`)
 	;(require)(`./specs/{spec}`)()
 end
