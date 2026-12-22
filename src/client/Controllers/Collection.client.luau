@@ -620,6 +620,7 @@ end
 local WORLD_BOSS_REFUSED = {
 	NotHere = "The world boss isn't here right now",
 	AlreadyFought = "You already fought this world boss: it comes back in 2 hours",
+	BagsFull = "Make room first: your gear or egg bag is full",
 }
 local function worldBossRewards(result): { { icon: string, text: string } }
 	local list = {}

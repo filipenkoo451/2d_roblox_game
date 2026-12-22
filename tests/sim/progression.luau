@@ -1,5 +1,6 @@
 --!strict
--- Shows how far an idle player gets: `lune run tests/sim/progression [hours] [speed]`.
+-- Shows how far an idle player gets: `lune run tests/sim/progression [hours] [speed] [minutes]`.
+-- `minutes` is how often they look in and tap "level up all" (default 1, 0 is never).
 -- Uses the real server code, so it always matches the game's current numbers.
 
 local process = require("@lune/process")
@@ -7,6 +8,7 @@ local FakeRoblox = require("../lib/FakeRoblox")
 
 local hours = tonumber(process.args[1]) or 4
 local speed = tonumber(process.args[2]) or 1
+local levelEvery = tonumber(process.args[3]) or 1
 local CHECKPOINTS = { 5, 15, 30, 60, 90, 120, 180, 240, 360, 480, 720, 1440 } -- minutes
 
 local world = FakeRoblox.start(1)
@@ -28,13 +30,18 @@ world.onEvent(function(event)
 	end
 end)
 
-print(`Idle for {hours} h at {speed}x`)
+print(`Idle for {hours} h at {speed}x, leveling the squad every {levelEvery} min`)
 print("minutes  level  wave  best  gold      faints")
+local nextLevels = 0
 for _, minutes in CHECKPOINTS do
 	if minutes > hours * 60 then
 		break
 	end
 	while world.now < minutes * 60 - 0.01 do
+		if levelEvery > 0 and world.now >= nextLevels then
+			nextLevels = world.now + levelEvery * 60
+			world.invoke(player, "CollectionRequest", "LevelAll", {})
+		end
 		world.advance(math.min(60, minutes * 60 - world.now))
 		table.clear(world.events) -- keep long runs small
 	end

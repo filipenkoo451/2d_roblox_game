@@ -11,6 +11,7 @@ WorldBoss.EVERY = 2 * 3600 -- seconds between visits (UTC, so every server agree
 WorldBoss.LASTS = 45 * 60 -- seconds it stays
 WorldBoss.FIGHT_SECONDS = 60 -- one fight per visit, at most this long (game time)
 WorldBoss.HP_MULTIPLIER = 12 -- x a normal world boss at the player's best wave
+WorldBoss.DAMAGE_SCALE = 0.25 -- x its normal damage to the squad, so most fights last the minute
 WorldBoss.BOARD_SIZE = 5 -- top damage in this server, shown live
 
 -- Ranks, lowest first. `share` = part of the boss's health taken off.
