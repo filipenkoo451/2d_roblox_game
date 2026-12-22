@@ -261,13 +261,30 @@ function TutorialService.altarOpen(player: Player): boolean
 	return data ~= nil and TutorialService.altarOpenFor(data)
 end
 
+-- The LevelUp hint names what is really in the way: nothing, Gold, or the player level.
+local function levelUpHint(data, default: string): string
+	if Roster.levelAllPreview(data).levels > 0 then
+		return default
+	end
+	for _, uid in data.team do
+		if data.dragons[uid] and Roster.levelOf(data, uid) < Roster.levelCapOf(data, uid) then
+			return "Not enough Gold yet: win waves for Gold, then tap TEAM to level up!"
+		end
+	end
+	return "Your dragons are at your level: win waves for XP to raise it, then level up in TEAM!"
+end
+
 function TutorialService.snapshot(data): any
 	local step = stepOf(data)
 	local current = TutorialService.Steps[step]
+	local hint = current and current.hint
+	if current and current.id == "LevelUp" then
+		hint = levelUpHint(data, current.hint)
+	end
 	return {
 		step = step,
 		id = current and current.id,
-		hint = current and current.hint,
+		hint = hint,
 		done = current == nil,
 		altarOpen = TutorialService.altarOpenFor(data),
 	}

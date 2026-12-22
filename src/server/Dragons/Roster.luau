@@ -447,6 +447,70 @@ function Roster.setTeam(player: Player, uids: any): boolean
 	return true
 end
 
+-- Puts `uid` in the squad: in a free spot, or in place of the weakest member (lowest
+-- power at its level and stars). The only Guardian (tank) or Mystic (healer) is never
+-- replaced. Returns { uid, dragonId } of the one it replaced, or nil.
+function Roster.joinInPlaceOfWeakest(data, uid: string): any
+	if table.find(data.team, uid) then
+		return nil
+	end
+	if #data.team < CombatConfig.SQUAD_SIZE then
+		table.insert(data.team, uid)
+		return nil
+	end
+	local roles = {}
+	for _, member in data.team do
+		local d = data.dragons[member]
+		local role = d and Dragons.List[d.id] and Dragons.List[d.id].role
+		if role then
+			roles[role] = (roles[role] or 0) + 1
+		end
+	end
+	local pick, pickPower = nil, math.huge
+	for i, member in data.team do
+		local d = data.dragons[member]
+		local def = d and Dragons.List[d.id]
+		if def then
+			local only = (def.role == "Guardian" or def.role == "Mystic") and roles[def.role] == 1
+			if not only then
+				local power = CombatConfig.dragonStats(d.id, Roster.levelOf(data, member), d.stars).power
+				if power < pickPower then
+					pick, pickPower = i, power
+				end
+			end
+		end
+	end
+	if not pick then
+		return nil -- (four dragons that are each the only tank or healer can't happen)
+	end
+	local out = data.team[pick]
+	data.team[pick] = uid
+	return { uid = out, dragonId = data.dragons[out].id }
+end
+
+-- One tap from "Join squad" with a full squad: `inUid` takes `outUid`'s place. If both
+-- are in the squad they swap places. Returns ok, or an error.
+function Roster.swapSquad(player: Player, outUid: any, inUid: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(outUid) ~= "string" or type(inUid) ~= "string" then
+		return false, "BadRequest"
+	end
+	if not data.dragons[outUid] or not data.dragons[inUid] then
+		return false, "NotOwned"
+	end
+	local at = table.find(data.team, outUid)
+	if not at or outUid == inUid then
+		return false, "BadTeam"
+	end
+	local other = table.find(data.team, inUid)
+	if other then
+		data.team[other] = outUid
+	end
+	data.team[at] = inUid
+	Roster.push(player)
+	return true, nil
+end
+
 -- Gives dragons (summons, products, quests). All or nothing; never yields.
 function Roster.grantDragons(player: Player, ids: any, source: string): boolean
 	local data = deps.getData(player)
@@ -633,6 +697,13 @@ local function hatch(player: Player, data, eggUid: string)
 		end
 	end
 	local uid, outcome = addDragon(data, egg.dragonId)
+	local replaced = nil
+	if egg.instant and outcome == "new" then
+		-- The tutorial Mythic is a gift to fight with: it starts at the player's level
+		-- and joins the squad, in place of the weakest dragon if the squad is full.
+		data.dragons[uid].level = math.max(1, data.level or 1)
+		replaced = Roster.joinInPlaceOfWeakest(data, uid)
+	end
 	DailyService.progress(player, "hatch", 1)
 	for _, fn in hatchedListeners do
 		task.spawn(fn, player, egg)
@@ -644,7 +715,17 @@ local function hatch(player: Player, data, eggUid: string)
 		rarity = egg.rarity,
 		outcome = outcome,
 		stars = data.dragons[uid].stars,
+		replaced = replaced, -- { uid, dragonId } it took the place of, or nil
 	})
+	if replaced then
+		local def, old = Dragons.List[egg.dragonId], Dragons.List[replaced.dragonId]
+		deps.notify(player, "SquadChanged", {
+			added = uid,
+			replaced = replaced.uid,
+			text = string.format("%s took %s's place in your squad",
+				if def then def.displayName else egg.dragonId, if old then old.displayName else replaced.dragonId),
+		})
+	end
 end
 
 -- Hatches every egg whose timer is done (also eggs that finished while offline).

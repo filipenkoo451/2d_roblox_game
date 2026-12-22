@@ -12,6 +12,7 @@ local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
+local Enemies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Enemies"))
 local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
 local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
@@ -60,7 +61,6 @@ local ROLE_LOOK = {
 }
 local TIER_SIZE = { Tutorial = 0.2, Elite = 0.2, World = 0.28, Secret = 0.28 }
 local FLY_LIFT = 0.17
-local IMAGE_TOP_PAD = 0.22 -- share of a sprite frame above the creature's head
 
 -- World: background + battle stage, shaken as one on ultimates -----------------
 
@@ -321,6 +321,7 @@ type Walk = { y: number, startX: number, stopX: number, seconds: number, progres
 type EnemyView = { frame: CanvasGroup, bar: Frame, size: number, walk: Walk?, element: string?, role: string?, tier: string? }
 local enemyViews: { [number]: EnemyView } = {}
 
+
 local gameSpeed, paused = 1, false
 local marching = false -- the squad walks between waves; paused keeps the world still
 
@@ -383,16 +384,21 @@ local function spawnEnemy(info)
 
 	-- CanvasGroups clip their children, so the HP bar sits inside the frame, at the top of
 	-- what you see: real sprites have empty space above the creature (BUG-024).
-	local topPad = if sheet then IMAGE_TOP_PAD else 0
+	-- The real empty space above this creature, so the bar sits right on its head
+	-- (BUG-044); at least 0.05 so a boss that fills its frame doesn't clip the bar.
+	local topPad = if sheet then math.max(Enemies.topOf(info.sprite), 0.05) else 0
 	local barBack = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, topPad),
-		Size = UDim2.new(0.9, 0, 0, 5),
-		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, math.max(topPad, 0.05), 0),
+		-- Mob bars are narrower than the space between mobs, so neighbours never merge.
+		Size = if isBoss then UDim2.new(0.6, 0, 0, 7) else UDim2.fromOffset(math.max(8, math.floor(stage.AbsoluteSize.X * ENEMY_GAP * 0.8)), 7),
+		BackgroundColor3 = Color3.fromRGB(24, 20, 37), -- dark edge
 		BorderSizePixel = 0,
 		ZIndex = 2,
+		-- Bosses have the big bar at the top of the HUD instead.
+		Visible = not isBoss,
 	}, frame)
-	local hpBar = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
+	local hpBar = make("Frame", { Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
 	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
 	local view: EnemyView = { frame = frame, bar = hpBar, size = size * (1 - topPad), element = info.element, role = info.role, tier = info.tier }
@@ -530,14 +536,14 @@ function handlers.Hit(data)
 	if data.splash then
 		-- Breath splash: a quick burst on each other enemy, numbers right away.
 		effects:burst(elementOf(data.dragon) :: any, enemyCentre(view), false)
-		view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
+		view.bar.Size = UDim2.new(data.hp / data.maxHp, -2 * data.hp / data.maxHp, 1, -2)
 		popText(shortNumber(data.damage), damageColor(data.element, data.crit), enemyTop(view), 0.8)
 		return
 	end
 	holdFor({ data.id })
 	effects:shot(elementOf(data.dragon) :: any, dragonCentre(data.dragon), enemyCentre(view), data.crit, function()
 		if view.frame.Parent then
-			view.bar.Size = UDim2.fromScale(data.hp / data.maxHp, 1)
+			view.bar.Size = UDim2.new(data.hp / data.maxHp, -2 * data.hp / data.maxHp, 1, -2)
 			local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
 			popText(text, damageColor(data.element, data.crit), enemyTop(view), if data.crit then 1.4 else 1)
 			hitSound(data.crit)
@@ -590,7 +596,7 @@ local function playSkill(data, fromGear: boolean)
 		for _, hit in data.hits do
 			local view = enemyViews[hit.id]
 			if view and view.frame.Parent then
-				view.bar.Size = UDim2.fromScale(hit.hp / hit.maxHp, 1)
+				view.bar.Size = UDim2.new(hit.hp / hit.maxHp, -2 * hit.hp / hit.maxHp, 1, -2)
 				popText(shortNumber(hit.damage) .. "!", color, enemyTop(view), 2)
 				wobble(view.frame, 20)
 				tint(view.frame, color)

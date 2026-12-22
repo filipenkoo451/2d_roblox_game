@@ -119,6 +119,13 @@ local actions: { [string]: (Player, any) -> any } = {
 		local board, err = LeaderboardService.get(player, type(payload) == "table" and payload.board)
 		return if board then { ok = true, leaderboard = board } else { ok = false, error = err }
 	end,
+	SwapSquad = function(player, payload)
+		if type(payload) ~= "table" then
+			return { ok = false, error = "BadRequest" }
+		end
+		local ok, err = Roster.swapSquad(player, payload.outUid, payload.inUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
 	PlaceEgg = function(player, payload)
 		local ok, err = Roster.placeEgg(player, type(payload) == "table" and payload.eggUid)
 		return if ok then { ok = true } else { ok = false, error = err }
