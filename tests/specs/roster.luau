@@ -107,7 +107,7 @@ return function()
 		-- Since version 3 every step waits until it is done: LevelUp shows once a level is
 		-- affordable, and an old save keeps the steps it hadn't finished.
 		equal(stepAfterUpdate(5, {}), "MiniBoss", "on the way to the wave 10 boss, nothing affordable")
-		equal(tutorial.snapshot(data).step, tutorial.snapshot(data).step, "step after a second look")
+		equal(tutorial.Steps[tutorial.snapshot(data).step].id, "MiniBoss", "step after a second look")
 		data.level, data.gold = 2, 1000
 		equal(tutorial.Steps[tutorial.snapshot(data).step].id, "LevelUp", "a level is affordable")
 		equal(ask(world, player, "LevelAll", {}).ok, true, "leveling up")
