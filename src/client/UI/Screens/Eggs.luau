@@ -77,7 +77,9 @@ local function build(ctx: Context.Context, content: Frame)
 	local bag = kit:grid(content, 0, 174, 570, 66, 60, 60, function(cell)
 		local uid = ""
 		local root = kit:tap(cell, "slot", 0, 0, 60, 60, nil, function()
-			ctx.act("placeEgg", uid)
+			if not state.autoNest then
+				ctx.act("placeEgg", uid)
+			end
 		end)
 		local icon = kit:image(root, "egg_common", 14, 4, 32, 32)
 		local time = kit:text(root, "", 0, 46, 60, 9, { align = "center" })
@@ -100,7 +102,8 @@ local function build(ctx: Context.Context, content: Frame)
 				local left = (nest.readyAt or 0) - ctx.now()
 				local ready = left <= 0
 				view.bar.set(1 - left / math.max(1, egg.hatchTime), if ready then C.good else C.orange)
-				view.bar.label.Text = if ready then "READY!" else Format.time(left)
+				view.bar.label.Text = if ready then (if state.autoNest then "HATCHING" else "READY!") else Format.time(left)
+				view.button.root.Visible = not (ready and state.autoNest)
 				view.button.setText(if ready then "HATCH!" else "")
 				view.button.setColor(if ready then C.green else C.purple)
 				view.price.Visible = not ready
@@ -126,13 +129,13 @@ local function build(ctx: Context.Context, content: Frame)
 			view.button.root.Visible = egg ~= nil
 			view.lock.Visible = not open
 			view.info.Visible = egg == nil
-			view.info.Text = if open then "TAP AN EGG BELOW" else (nest and nest.unlockText or "LOCKED")
+			view.info.Text = if open then (if state.autoNest then "WAITING FOR AN EGG" else "TAP AN EGG BELOW") else (nest and nest.unlockText or "LOCKED")
 			view.title.Text = if egg then string.upper(egg.rarity) else "NEST " .. i
 			view.title.TextColor3 = if egg then Theme.Rarity[egg.rarity] else C.muted
 		end
 		bag.set(Parts.byRarity(state.eggs))
 		empty.Visible = #state.eggs == 0
-		bagText.Text = "EGG BAG " .. #state.eggs .. (if #state.eggs > 0 and free > 0 then "   TAP ONE TO START HATCHING" elseif #state.eggs > 0 then "   ALL NESTS ARE BUSY" else "")
+		bagText.Text = "EGG BAG " .. #state.eggs .. (if #state.eggs > 0 and free > 0 and not state.autoNest then "   TAP ONE TO START HATCHING" elseif #state.eggs > 0 and state.autoNest then "   THE NEXT FREE NEST TAKES ONE" elseif #state.eggs > 0 then "   ALL NESTS ARE BUSY" else "")
 		tick()
 	end
 	refresh()

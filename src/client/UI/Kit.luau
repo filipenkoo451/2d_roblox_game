@@ -169,8 +169,37 @@ function Kit.icon(self: Kit, parent: Instance, name: string, x: number, y: numbe
 	return self:image(parent, name, x, y, entry.w * s, entry.h * s, tint, props)
 end
 
+-- Roblox measures TextSize over the whole line, and the pixel font's letters fill only 4/7 of it.
+-- 14 therefore draws the font's own 8 px letters, and multiples of 14 keep them crisp.
+local LINE_PER_LETTER = 14 / 8
+local MAX_TEXT_SIZE = 98 -- Roblox stops at 100
+local LETTERS_LOW = 0.09 -- letters sit this share of TextSize below the middle of the line
+local LINE_STEP = 11 -- art pixels from one line of a paragraph to the next, at size 1
+
+-- Splits at spaces. Every letter is equally wide, so counting letters is exact.
+local function splitLines(text: string, letters: number): { string }
+	local lines: { string } = {}
+	local line = ""
+	for _, word in string.split(text, " ") do
+		if #line == 0 then
+			line = word
+		elseif #line + 1 + #word <= letters then
+			line ..= " " .. word
+		else
+			table.insert(lines, line)
+			line = word
+		end
+	end
+	table.insert(lines, line)
+	return lines
+end
+
+-- `wrap` makes a paragraph: the returned label holds the text and colour, and draws it as one
+-- label per line, because Roblox's own line spacing is too wide for this font.
 function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: number, w: number, h: number, options: TextOptions?, props: Props?): TextLabel
 	local o: TextOptions = options or {}
+	local size = o.size or 1
+	local textSize = math.min(MAX_TEXT_SIZE, math.round(self:px(Theme.TEXT * size) * LINE_PER_LETTER))
 	local label = make("TextLabel", merge({
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -178,19 +207,45 @@ function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: numbe
 		Size = self:size(w, h),
 		Font = Theme.FONT,
 		Text = text,
-		TextSize = self:px(Theme.TEXT * (o.size or 1)),
+		TextSize = textSize,
 		TextColor3 = o.color or C.white,
 		TextXAlignment = ALIGN[o.align or "left"],
-		TextYAlignment = if o.top then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
-		TextWrapped = o.wrap == true,
-		LineHeight = if o.wrap then 1.35 else 1,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		TextTransparency = if o.wrap then 1 else 0,
 	}, props), nil)
-	if o.outline then
-		make("UIStroke", {
-			Color = C.ink,
-			Thickness = math.max(1, self:px(o.size or 1)),
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, label)
+	if o.wrap then
+		local letters = math.max(1, math.floor((w + 1) / (Theme.TEXT * size)))
+		local step = LINE_STEP * size
+		local lines: { TextLabel } = {}
+		local function layout()
+			local texts = splitLines(label.Text, letters)
+			local top = if o.top then 0 else (h - #texts * step) / 2
+			for i, line in texts do
+				local child = lines[i]
+				if not child then
+					child = self:text(label, "", 0, 0, w, step, { size = size, align = o.align, outline = o.outline })
+					lines[i] = child
+				end
+				child.Position = self:at(0, 0, 0, top + (i - 1) * step)
+				child.Text = line
+				child.TextColor3 = label.TextColor3
+			end
+			for i = #texts + 1, #lines do
+				lines[i].Text = ""
+			end
+		end
+		layout()
+		label:GetPropertyChangedSignal("Text"):Connect(layout)
+		label:GetPropertyChangedSignal("TextColor3"):Connect(layout)
+	else
+		make("UIPadding", { PaddingBottom = UDim.new(0, math.round(textSize * LETTERS_LOW * 2)) }, label)
+		if o.outline then
+			make("UIStroke", {
+				Color = C.ink,
+				Thickness = math.max(1, self:px(size)),
+				LineJoinMode = Enum.LineJoinMode.Miter,
+			}, label)
+		end
 	end
 	label.Parent = parent
 	return label

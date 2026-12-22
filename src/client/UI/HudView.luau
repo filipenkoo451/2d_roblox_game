@@ -118,7 +118,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.toggle(id)
 		end, { Name = id })
 		kit:image(tile, icon, 8, 1, 28, 28)
-		kit:text(tile, label, 0, step - 13, 45, 9, { align = "center", outline = true })
+		kit:text(tile, label, 0, step - 13, 45, 9, { align = "center", outline = true }, { ZIndex = 2 }) -- above the mark of the open menu
 		local mark = kit:image(tile, "select", -1, -1, 46, step)
 		mark.Visible = false
 		local dot = kit:icon(tile, "dot", 37, -2)
@@ -170,7 +170,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
 
 	-- Messages -----------------------------------------------------------------------------
-	local ribbon = kit:image(root, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, RIBBON_Y), Visible = false, ZIndex = 5 })
+	-- The ribbon slides past the menu tiles, never over them.
+	local ribbonLane = kit:box(root, 0, 0, 0, 0, { Size = UDim2.new(1, -kit:px(51), 0, kit:px(46)), Position = kit:at(0, 51, 0, RIBBON_Y), ClipsDescendants = true, ZIndex = 5 })
+	local ribbon = kit:image(ribbonLane, "ribbon", 0, 0, 10, 46, C.blue, { Size = UDim2.new(1, 0, 0, kit:px(46)), Position = kit:at(-1, 0, 0, 0), Visible = false })
 	local ribbonPicture, drawRibbon = kit:dragon(ribbon, 56, 3, 40, "bust")
 	local skillText = kit:text(ribbon, "", 0, 8, 10, 18, { size = 2, align = "center", outline = true })
 	skillText.Size = UDim2.new(1, 0, 0, kit:px(18))
@@ -222,6 +224,11 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		card.readyText.Visible = card.ready.Visible
 	end
 
+	-- Until the first wave starts, the team is the best guess.
+	local function inFight(): { string }
+		return if ctx.findDragon(state.fighting[1]) then state.fighting else state.team
+	end
+
 	local function refresh(changedOrNil: { [string]: boolean }?)
 		local changed = changedOrNil or all()
 		if changed.player then
@@ -231,7 +238,6 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			(xpBar.label :: TextLabel).Text = Format.short(p.xp) .. "/" .. Format.short(p.xpNeeded)
 			goldText.Text = Format.short(p.gold)
 			gemText.Text = Format.short(p.gems)
-			powerText.Text = Format.short(p.power)
 		end
 		if changed.wave then
 			local w = state.wave
@@ -255,9 +261,15 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				tile.dot.Visible = state.badges[id] == true
 			end
 		end
-		if changed.dragons or changed.team then
+		if changed.dragons or changed.team or changed.fighting then
+			local power = 0
+			for _, uid in state.team do
+				local dragon = ctx.findDragon(uid)
+				power += if dragon then dragon.power else 0
+			end
+			powerText.Text = Format.short(power)
 			for i, card in cards do
-				local dragon = ctx.findDragon(state.team[i])
+				local dragon = ctx.findDragon(inFight()[i])
 				card.root.Visible = dragon ~= nil
 				if dragon then
 					card.name.Text = string.upper(dragon.name)
@@ -278,6 +290,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end)
 
+	local menuOpen = false
 	refresh()
 	return {
 		refresh = refresh,
@@ -287,13 +300,17 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end
 			-- A window covers the middle of the screen, so hide what would peek out around it.
 			local free = id == nil
+			menuOpen = not free
+			if menuOpen then
+				waveMessage.Visible = false
+			end
 			for _, item in { pause.root, speed.root, auto.root, side, friends } :: { GuiObject } do
 				item.Visible = free
 			end
 			friends.Visible = free and cardsX >= 116
 			local showCards = free or roomy and H >= 420
 			for i, card in cards do
-				card.root.Visible = showCards and state.team[i] ~= nil
+				card.root.Visible = showCards and inFight()[i] ~= nil
 			end
 			summon.root.Visible = showCards
 		end,
@@ -304,18 +321,21 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		showSkill = function(skill, dragon, target, color, art, element)
 			kit:setSprite(ribbon, "ribbon", color)
 			skillText.Text = string.upper(skill)
-			skillInfo.Text = string.upper(dragon) .. " - " .. string.upper(target)
+			skillInfo.Text = string.upper(dragon .. (if dragon ~= "" and target ~= "" then " - " else "") .. target)
 			ribbonPicture.Visible = art ~= nil
 			if art then
 				drawRibbon(art, element or "")
 			end
-			ribbon.Position = kit:at(-1, 0, 0, RIBBON_Y)
-			TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, 0, 0, RIBBON_Y) }):Play()
+			ribbon.Position = kit:at(-1, 0, 0, 0)
+			TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, 0, 0, 0) }):Play()
 			flash(ribbon, 1.2, function()
-				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, RIBBON_Y) }):Play()
+				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
 		end,
 		showWave = function(text, color)
+			if menuOpen then
+				return
+			end
 			waveMessage.Text = string.upper(text)
 			waveMessage.TextColor3 = color or C.gold
 			flash(waveMessage, 1.4)

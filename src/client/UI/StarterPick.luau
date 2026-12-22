@@ -92,7 +92,8 @@ function StarterPick.build(ctx: Context.Context, gui: Instance): Frame
 			end
 			busy = true
 			confirm.setEnabled(false)
-			ctx.act("pickStarter", chosen)
+			layer:SetAttribute("Picked", chosen) -- App shows it once the server agrees
+			ctx.act("chooseStarter", chosen)
 			task.delay(BUSY_SECONDS, function()
 				if layer.Parent then
 					busy = false

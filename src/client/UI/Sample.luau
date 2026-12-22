@@ -29,7 +29,7 @@ end
 
 function Sample.state(now: number): Types.State
 	return {
-		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214, power = 18400 },
+		player = { level = 27, xp = 26461, xpNeeded = 27868, gold = 48230, gems = 2350, essence = 340, starDust = 214 },
 		wave = { world = 1, worldName = "Greenvale Meadows", wave = 34, best = 41, boss = false },
 		controls = { paused = false, speed = 2, auto = true },
 		social = { online = 6, friendsBoost = 0.1 },
@@ -50,6 +50,8 @@ function Sample.state(now: number): Types.State
 		},
 		team = { "d1", "d2", "d3", "d4" },
 		teamSize = 4,
+		fighting = { "d1", "d2", "d3", "d4" },
+		autoNest = false,
 		gear = {
 			gear("g1", "Magma Claws", "Claws", "Legendary", 6, "+184 POWER", { "+8% CRIT", "+12% FIRE", "+5% SPEED" }, "d3", "Lava Rend", "Three fire slashes every 12 seconds"),
 			gear("g2", "Wildgrowth Saddle", "Saddle", "Epic", 4, "+620 HEALTH", { "+6% HEALTH", "+4% GOLD" }, "d3"),
@@ -203,9 +205,8 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 		setAuto = function(on)
 			store:patch({ controls = { paused = state.controls.paused, speed = state.controls.speed, auto = on } })
 		end,
-		pickStarter = function(id)
+		chooseStarter = function()
 			store:patch({ needsStarter = false })
-			getApp().showHatch({ name = id, art = id, rarity = "Rare", element = "Fire", isNew = true })
 		end,
 		levelDragon = function(uid)
 			local d, i = find(state.dragons, uid)

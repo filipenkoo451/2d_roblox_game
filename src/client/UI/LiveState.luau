@@ -26,10 +26,9 @@ local function gearUnlock(): { string }
 	return unlock
 end
 
-local function squad(level: number): ({ Types.Dragon }, { string }, number)
+local function squad(level: number): ({ Types.Dragon }, { string })
 	local dragons: { Types.Dragon } = {}
 	local team = {}
-	local power = 0
 	for i, def in CombatConfig.Team do
 		local stats = CombatConfig.dragonStats(i, level)
 		local info = (Dragons.List :: any)[def.name]
@@ -50,9 +49,8 @@ local function squad(level: number): ({ Types.Dragon }, { string }, number)
 			gearSlots = (Dragons.Rarity :: any)[rarity].gearSlots,
 		}
 		team[i] = "squad" .. i
-		power += stats.power
 	end
-	return dragons, team, power
+	return dragons, team
 end
 
 -- The parts of the state that come from the player's attributes.
@@ -62,11 +60,11 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 	end
 	local level = read("Level", 1)
 	local parts: { [string]: any } = {}
-	local power = if old then old.player.power else 0
 	-- Once real dragon data is patched in, leave it alone.
 	local prototype = not old or (old.team[1] ~= nil and string.sub(old.team[1], 1, 5) == "squad")
 	if prototype and (not old or old.player.level ~= level) then
-		parts.dragons, parts.team, power = squad(level)
+		parts.dragons, parts.team = squad(level)
+		parts.fighting = parts.team
 	end
 	parts.player = {
 		level = level,
@@ -76,16 +74,25 @@ function LiveState.fromAttributes(player: Player, old: Types.State?): { [string]
 		gems = read("Gems", 0),
 		essence = if old then old.player.essence else 0,
 		starDust = read("StarDust", 0),
-		power = power,
 	}
 	local wave = read("Wave", 1)
 	parts.wave = {
-		world = if old then old.wave.world else 1,
+		world = read("World", 1),
 		worldName = if old then old.wave.worldName else "Greenvale Meadows",
 		wave = wave,
 		best = read("BestWave", 1),
 		boss = CombatConfig.isBossWave(wave),
 	}
+	if old then
+		local worlds = table.clone(old.worlds)
+		for i, world in worlds do
+			if world.id == parts.wave.world and world.best < parts.wave.best then
+				worlds[i] = table.clone(world)
+				worlds[i].best = parts.wave.best
+				parts.worlds = worlds
+			end
+		end
+	end
 	return parts
 end
 
@@ -97,12 +104,14 @@ function LiveState.initial(player: Player): Types.State
 		wave = parts.wave,
 		dragons = parts.dragons,
 		team = parts.team,
+		fighting = parts.team,
 		teamSize = 4,
 		controls = { paused = false, speed = 1, auto = true },
 		social = { online = 1, friendsBoost = 0 },
 		gear = {},
 		gearUnlock = gearUnlock(),
 		eggs = {},
+		autoNest = true,
 		nests = {
 			{ unlocked = true },
 			{ unlocked = false, unlockText = "REACH WAVE 30" },
