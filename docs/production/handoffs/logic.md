@@ -181,6 +181,19 @@ Requests (`CollectionRequest`):
 - **Request:** `GetLeaderboard { board }` gives back `{ ok, leaderboard = { board, entries = { { rank, userId, name, value } }, mine = { value, rank? }, enabled } }`, or `BadRequest`. `enabled = false` means ordered stores are off (for example in tests).
 - **HUD:** `Hud.actions.loadLeaderboard(board)` asks and patches `leaderboard`.
 - `WaveStart` also carries `lineupName` (`Waves.lineupName`, for example "Dewblob Parade") on normal waves.
+## Codex (`src/server/Codex/CodexService.luau`, numbers in `Config/Codex.luau`)
+
+- **What counts.** Every dragon of a world (the starters count in world 1) once it was ever owned, and every gear piece of the world's set: one per slot, any rarity (`"<set>:<slot>"`), once ever owned. Nothing is lost by salvaging, fusing or anything else. Save: `data.codex = { dragons, gear, claimed }`.
+- **Rewards per world**, claimed by the player once each:
+  - half the dragons: 20 Gems
+  - all the dragons: 100 Gems and an Epic egg
+  - half the gear: 20 Gems
+  - all the gear: 100 Gems and a Legendary piece of that world's set
+
+  Gems are earned Gems.
+- **Request:** `ClaimCodex { world, kind = "dragons" | "gear", tier = "half" | "full" }` gives back ok, or `NotDone`, `AlreadyClaimed`, `EggsFull`, `Full` (gear bag), `BadRequest`.
+- **State:** `codex = { worlds = { [w] = { dragons = { have, total, owned = { id } }, gear = { have, total, owned = { "set:slot" } }, rewards = { { kind, tier, need, reward = { gems, egg?, gear? }, ready, claimed } } } } }`. The full lists come from `Codex.dragonsOf(w)` and `Codex.gearOf(w)`, and the drop odds from `Waves`.
+- **HUD:** patched as `codex`. `Hud.actions.claimCodex(world, kind, tier)`.
 ## Daily login and daily quests (`src/server/Daily/DailyService.luau`, numbers in `Config/Daily.luau`)
 
 `Config/Daily.luau` is a first version by Logic, aimed at the free-player gem targets in `docs/design/monetization/plan.md`. Days change at 00:00 UTC on the server clock.

@@ -20,7 +20,7 @@ local function fighter(startAt: number?, level: number?): (any, any, any, any)
 	data.level = level or 20
 	world.send(player, "CombatEvent", "Ready")
 	world.advance(1)
-	ask(world, player, "ChooseStarter", { id = "Emberling" })
+	ask(world, player, "ChooseStarter", { dragonId = "Emberling" })
 	m.Roster.grantDragons(player, { "Goldenroot", "Frostnip", "Sproutwing" }, "Test")
 	for _, dragon in data.dragons do
 		dragon.level = level or 20
