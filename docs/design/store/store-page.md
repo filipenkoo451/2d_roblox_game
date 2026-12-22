@@ -28,7 +28,7 @@ This was a search, not a trademark check.
 
 ## Icon
 
-A: baby Frostnip up close. B: a crystal egg hatching. C: Blazehorn roaring. All three were checked at 150, 64 and 32 px. A reads best when tiny, because the big eye and the light blue on orange survive.
+**Chosen by Filip on 2026-12-22: C, Blazehorn roaring, `icon_c_roar.png`.** The baby Frostnip (A) and the crystal egg (B) stay in the folder, for an icon test later or for an event.
 
 ## Thumbnails
 
