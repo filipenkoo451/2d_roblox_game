@@ -482,6 +482,7 @@ end
 (Hud.actions :: any).retryNow = function()
 	combatEvent:FireServer("RetryNow")
 end
+(Hud.actions :: any).retryWave = (Hud.actions :: any).retryNow -- the GUI's name for it
 Hud.actions.startRush = function()
 	combatEvent:FireServer("StartBossRush")
 end
