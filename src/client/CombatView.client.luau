@@ -428,7 +428,10 @@ function handlers.WaveStart(data)
 	for _, info in data.enemies do
 		spawnEnemy(info)
 	end
-	if data.boss then
+	if data.mode == "rush" then
+		Hud.showWaveText(string.format("BOSS RUSH %d/%d", data.rushStage or 1, data.rushTotal or 1), GOLD)
+		shake(6, 0.4)
+	elseif data.boss then
 		local boss = data.enemies[1]
 		local title = if boss and boss.name then string.upper(boss.name) else "BOSS"
 		Hud.showWaveText(title .. "!", RED)
@@ -590,6 +593,8 @@ function handlers.EnemyDied(data)
 		for _, drop in data.drops or {} do
 			if drop.kind == "egg" then
 				popText(string.upper(drop.rarity) .. " EGG!", ENERGY, enemyTop(view) - UDim2.fromScale(0, 0.09), 1.3)
+			elseif drop.kind == "fragments" then
+				popText("+" .. tostring(drop.count) .. " FRAGMENTS", GOLD, enemyTop(view) - UDim2.fromScale(0, 0.19), 1.3)
 			elseif drop.kind == "gear" then
 				popText(string.upper(drop.rarity) .. " GEAR!", GOLD, enemyTop(view) - UDim2.fromScale(0, 0.14), 1.2)
 			end
@@ -684,6 +689,23 @@ function handlers.LevelUp(data)
 end
 
 -- (OfflineEarnings: the HUD shows its own welcome-back popup.)
+
+function handlers.SecretBossAppears(data)
+	Hud.showWaveText("A HIDDEN GIANT AWAKENS: " .. string.upper(data.name or "???"), GOLD)
+	shake(12, 0.6)
+end
+
+function handlers.SecretBossBeaten(_data)
+	Hud.showToast("Secret boss beaten! Fragments collected")
+end
+
+function handlers.SecretBossEscaped(_data)
+	Hud.showToast("The secret boss slipped away")
+end
+
+function handlers.RushEnd(data)
+	Hud.showWaveText(string.format("BOSS RUSH OVER: %d/%d", data.beaten, data.total), GOLD)
+end
 
 function handlers.WaveRestart(_data)
 	effects:clear()

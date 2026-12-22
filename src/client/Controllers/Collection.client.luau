@@ -31,6 +31,10 @@ local Client = script.Parent.Parent
 local Hud = require(Client:WaitForChild("UI"):WaitForChild("Hud")) :: any
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
 local request = ReplicatedStorage:WaitForChild("CollectionRequest") :: RemoteFunction
+local combatEvent = ReplicatedStorage:WaitForChild("CombatEvent") :: RemoteEvent
+
+-- Boss Rush stage, from the fight (nil outside a run).
+local rushStage: number? = nil
 
 local NEST_UNLOCKS = { "", "REACH WAVE 30", "REACH WORLD 3", "EXTRA NEST PASS" }
 local MAX_NESTS = 4
@@ -144,6 +148,22 @@ local function toGear(uid: string, item)
 		wornBy = item.wornBy,
 		upgradeCost = item.upgradeGold,
 		salvage = item.salvage,
+	}
+end
+
+-- The Boss Rush part of the state, with the server times turned into the UI's clock.
+local function rushPart(state): any
+	local rush = state.rush
+	if not rush then
+		return nil
+	end
+	local offset = workspace:GetServerTimeNow() - state.now
+	return {
+		tickets = rush.tickets,
+		nextTicketAt = if rush.nextTicketAt then rush.nextTicketAt + offset else nil,
+		lineup = rush.lineup,
+		best = rush.best,
+		stage = rushStage,
 	}
 end
 
@@ -273,6 +293,8 @@ local function apply(state)
 		nests = nests,
 		gear = gear,
 		worlds = worlds,
+		rush = rushPart(state),
+		secret = state.secret,
 		pets = pets,
 		petSlots = petInfo.petSlots or 0,
 		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
@@ -353,6 +375,17 @@ Hud.actions.mergePet = function(petId: string)
 	result(ask("MergePet", { petId = petId }), "Your pet turned golden!")
 end
 
+-- Bosses: Boss Rush and secret bosses (fights are started on the combat remote).
+Hud.actions.startRush = function()
+	combatEvent:FireServer("StartBossRush")
+end
+Hud.actions.useSecretKey = function(bossId: string)
+	combatEvent:FireServer("UseSecretKey", bossId)
+end
+Hud.actions.hatchFragments = function(bossId: string)
+	result(ask("HatchFragments", { dragonId = bossId }), "The Secret egg is in your nest!")
+end
+
 Hud.actions.salvageGear = function(gearUid: string)
 	result(ask("SalvageGear", { gearUid = gearUid }), "Salvaged into essence")
 end
@@ -416,6 +449,24 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	-- (PetHatched: the UI plays the pet hatch scene by itself.)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
+	end
+end)
+
+-- Boss Rush progress and results come with the fight.
+combatEvent.OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "WaveStart" then
+		local stage = if data.mode == "rush" then data.rushStage else nil
+		if stage ~= rushStage then
+			rushStage = stage
+			if latest then
+				Hud.patch({ rush = rushPart(latest) })
+			end
+		end
+	elseif kind == "RushEnd" then
+		rushStage = nil
+		pcall(function()
+			Hud.app().showRush(data.beaten, data.total, data.rewards)
+		end)
 	end
 end)
 

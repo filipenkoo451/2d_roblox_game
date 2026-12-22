@@ -52,6 +52,12 @@ local function ease(wave: number): number
 	return CombatConfig.EARLY_EASE[wave] or 1
 end
 
+-- Boss side (design doc section 10).
+CombatConfig.BossRush = {
+	ticketsPerDay = 1, -- free runs per UTC day
+}
+CombatConfig.FRAGMENTS_TO_HATCH = 100 -- Secret dragon fragments that hatch one (design doc 8.2)
+
 -- Offline earnings (paid on the server when the save loads).
 CombatConfig.Offline = {
 	capHours = 8,
