@@ -334,7 +334,8 @@ function GearService.unequip(player: Player, gearUid: any): (boolean, string?)
 end
 
 function GearService.upgradeCost(data, item): (number, number)
-	local wave = (data.world and (data.world - 1) * 50 or 0) + (data.wave or 1)
+	-- The best wave ever reached, so travelling back to an early world never makes it cheaper (BUG-022).
+	local wave = math.max(1, data.bestWave or 1)
 	local r = rarityIndex(item.rarity)
 	return Gear.upgradeGold(item.level, r, wave), Gear.upgradeEssence(item.level, r)
 end

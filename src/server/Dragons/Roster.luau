@@ -21,6 +21,7 @@ Roster.MAX_STARS = 5
 Roster.MAX_STORED_EGGS = 40
 Roster.STARTER = "Ember" -- given right away so the fight can start; swappable early
 Roster.STARTER_SWAP_UNTIL_WAVE = 3
+Roster.TUTORIAL_EGG_WAVE = 2 -- the first guaranteed egg (BUG-021)
 
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
@@ -349,8 +350,8 @@ end
 
 -- Keeps the nest list dense (DataStores dislike holes in arrays), and fills empty
 -- nests. Free players place each egg with one tap (Roster.placeEgg); with the
--- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Story eggs that
--- hatch at once always go in by themselves.
+-- Auto-Hatch pass, waiting eggs go in by themselves, oldest first. Tutorial eggs always
+-- go in by themselves, so a new player sees their first hatch.
 local function fillNests(player: Player, data)
 	for i = #data.nests + 1, Roster.nestCount(player) do
 		data.nests[i] = data.nests[i] or false
@@ -361,7 +362,7 @@ local function fillNests(player: Player, data)
 		if not data.nests[i] then
 			local pick, pickAt = nil, math.huge
 			for uid, egg in data.eggs do
-				if not inNest[uid] and (auto or egg.instant) and egg.gotAt < pickAt then
+				if not inNest[uid] and (auto or egg.instant or egg.source == "Tutorial") and egg.gotAt < pickAt then
 					pick, pickAt = uid, egg.gotAt
 				end
 			end
@@ -535,7 +536,7 @@ function Roster.tutorialReward(player: Player, world: number, clearedWave: numbe
 		return
 	end
 	local flags = data.counters
-	if clearedWave == 5 and not flags.tutorialEgg5 then
+	if clearedWave == Roster.TUTORIAL_EGG_WAVE and not flags.tutorialEgg5 then
 		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
 			flags.tutorialEgg5 = true -- only once it is really stored
 		end
