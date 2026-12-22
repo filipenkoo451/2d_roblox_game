@@ -67,8 +67,36 @@ Effects.Colors = {
 
 Effects.Images = {} :: { [string]: Image }
 
--- Fills in uploaded ids here: { FireHero = "rbxassetid://123", ... }
-local ids: { [string]: string } = {}
+-- Uploaded pictures (assets/sprites/effects/fx_*.png).
+local ids: { [string]: string } = {
+	BossSigil = "rbxassetid://97443930850135",
+	HealBloom = "rbxassetid://106175180553343",
+	ShieldDome = "rbxassetid://87317607422657",
+	FireBurst = "rbxassetid://109267863674589",
+	FireHero = "rbxassetid://136684245882060",
+	FireRise = "rbxassetid://71780211255232",
+	FireShot = "rbxassetid://135247543825842",
+	FrostBurst = "rbxassetid://121460248958200",
+	FrostHero = "rbxassetid://140472043736048",
+	FrostRise = "rbxassetid://70374364833708",
+	FrostShot = "rbxassetid://139252728094747",
+	LightBurst = "rbxassetid://107306116183003",
+	LightHero = "rbxassetid://106821747942093",
+	LightRise = "rbxassetid://75725541688673",
+	LightShot = "rbxassetid://77923932768855",
+	NatureBurst = "rbxassetid://73417307010552",
+	NatureHero = "rbxassetid://82690606210856",
+	NatureRise = "rbxassetid://73374159973123",
+	NatureShot = "rbxassetid://97696647513275",
+	ShadowBurst = "rbxassetid://87941805040902",
+	ShadowHero = "rbxassetid://117129720096708",
+	ShadowRise = "rbxassetid://96223047043928",
+	ShadowShot = "rbxassetid://115131041268514",
+	StormBurst = "rbxassetid://98365312406411",
+	StormHero = "rbxassetid://74716921134738",
+	StormRise = "rbxassetid://118541929854149",
+	StormShot = "rbxassetid://73718064103274",
+}
 
 for _, element in Effects.Elements do
 	Effects.Images[element .. "Shot"] = { image = "", frame = 64, frames = 1 }
