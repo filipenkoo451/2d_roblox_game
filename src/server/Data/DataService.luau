@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
 local Schema = require(script.Parent:WaitForChild("Schema"))
+local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 
 local DataService = {}
 
@@ -61,7 +62,16 @@ local function offlineGold(data, now: number): number
 		return 0
 	end
 	local seconds = math.min(away, cfg.capHours * 3600)
-	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)))
+	-- Pets' Gold buff counts offline too (data only: this runs inside UpdateAsync).
+	local equipped = {}
+	for _, id in data.petTeam or {} do
+		local owned = (data.pets or {})[id]
+		if owned then
+			table.insert(equipped, { id = id, golden = owned.golden == true })
+		end
+	end
+	local petGold = Pets.teamBuffs(equipped).Gold
+	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)) * petGold)
 end
 
 local function loadOnce(player: Player): (boolean, any)

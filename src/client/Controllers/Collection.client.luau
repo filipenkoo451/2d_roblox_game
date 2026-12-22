@@ -12,6 +12,21 @@ local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
+local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
+
+-- Atlas icons until the pet sheet is uploaded (Pets.SHEET is empty until then).
+local function petIcon(name: string): string
+	if name:find("Fairy") or name:find("Queen") then
+		return "pet_fairy"
+	elseif name:find("Sprite") or name:find("Kitten") or name:find("Phoenix") then
+		return "pet_sprite"
+	elseif name:find("Cloud") or name:find("Moth") or name:find("Owlet") then
+		return "pet_cloud"
+	elseif name:find("Beetle") or name:find("Newt") then
+		return "pet_beetle"
+	end
+	return "pet_wyvern"
+end
 local Client = script.Parent.Parent
 local Hud = require(Client:WaitForChild("UI"):WaitForChild("Hud")) :: any
 local collectionEvent = ReplicatedStorage:WaitForChild("CollectionEvent") :: RemoteEvent
@@ -216,6 +231,25 @@ local function apply(state)
 		return (player:GetAttribute(name) or default) :: number
 	end
 
+	-- Pets: one card per pet owned (uid = the pet id).
+	local petInfo = state.pets or {}
+	local pets = {}
+	for _, pet in Pets.List do
+		local owned = (petInfo.pets or {})[pet.id]
+		if owned then
+			table.insert(pets, {
+				uid = pet.id,
+				name = pet.name,
+				icon = petIcon(pet.name),
+				rarity = pet.rarity,
+				buff = Pets.buffText(pet, owned.golden),
+				count = owned.count,
+				golden = owned.golden,
+				equipped = owned.equipped,
+			})
+		end
+	end
+
 	-- The world map.
 	local currentWorld = state.world or 1
 	local opened = state.worldsOpened or 1
@@ -239,6 +273,10 @@ local function apply(state)
 		nests = nests,
 		gear = gear,
 		worlds = worlds,
+		pets = pets,
+		petSlots = petInfo.petSlots or 0,
+		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
+		petMerge = Pets.MERGE_COUNT,
 		wave = {
 			world = currentWorld,
 			worldName = Worlds.List[currentWorld] and Worlds.List[currentWorld].name or "",
@@ -276,7 +314,10 @@ local function result(r, okText: string?)
 		Full = "Your gear bag is full",
 		Mismatch = "Fuse needs three of the same slot and rarity",
 		MaxRarity = "That's already the rarest kind",
-		Locked = "That world isn't open yet",
+		Locked = "Not open yet",
+		SlotsFull = "All pet slots are in use",
+		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
+		AlreadyGolden = "This pet is already golden",
 	}
 	Hud.showToast(messages[r.error] or "That didn't work")
 end
@@ -297,6 +338,19 @@ end
 -- The world map: travel to any opened world (the server checks it).
 Hud.actions.travel = function(worldId: number)
 	result(ask("Travel", { world = worldId }))
+end
+
+Hud.actions.buyPetEgg = function()
+	local r = ask("BuyPetEgg")
+	if not r.ok then
+		result(r)
+	end -- the hatch scene plays from the PetHatched push
+end
+Hud.actions.togglePet = function(petId: string)
+	result(ask("TogglePet", { petId = petId }))
+end
+Hud.actions.mergePet = function(petId: string)
+	result(ask("MergePet", { petId = petId }), "Your pet turned golden!")
 end
 
 Hud.actions.salvageGear = function(gearUid: string)
@@ -359,6 +413,10 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
 		})
+	elseif kind == "PetHatched" then
+		pcall(function()
+			Hud.app().showPet(data.petId, data.isNew)
+		end)
 	elseif kind == "DragonsGranted" then
 		-- Summons show their own reveal; just keep the lists fresh (a State push follows).
 	end

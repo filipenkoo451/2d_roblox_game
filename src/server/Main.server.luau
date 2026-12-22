@@ -9,6 +9,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
 local Roster = require(Server:WaitForChild("Dragons"):WaitForChild("Roster"))
 local GearService = require(Server:WaitForChild("Gear"):WaitForChild("GearService"))
+local PetService = require(Server:WaitForChild("Pets"):WaitForChild("PetService"))
 
 DataService.start()
 
@@ -29,6 +30,18 @@ local actions: { [string]: (Player, any) -> any } = {
 			return { ok = false, error = "Loading" }
 		end
 		return { ok = true, state = state }
+	end,
+	BuyPetEgg = function(player)
+		local ok, err, result = PetService.buyEgg(player)
+		return if ok then { ok = true, pet = result } else { ok = false, error = err }
+	end,
+	TogglePet = function(player, payload)
+		local ok, err = PetService.toggle(player, type(payload) == "table" and payload.petId)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	MergePet = function(player, payload)
+		local ok, err = PetService.merge(player, type(payload) == "table" and payload.petId)
+		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	Travel = function(player, payload)
 		local ok, err = Roster.travel(player, type(payload) == "table" and payload.world)

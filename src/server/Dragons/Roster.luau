@@ -24,6 +24,7 @@ Roster.STARTER_SWAP_UNTIL_WAVE = 3
 
 local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
 local GearService = require(script.Parent.Parent:WaitForChild("Gear"):WaitForChild("GearService"))
+local PetService = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
 
 -- Server -> client: ("State", snapshot), ("EggDropped", ...), ("EggHatched", ...), ("DragonsGranted", ...)
 local collectionEvent = Instance.new("RemoteEvent")
@@ -171,6 +172,7 @@ function Roster.snapshot(player: Player): any
 		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
+		pets = PetService.snapshot(data),
 		canChooseStarter = Roster.canChooseStarter(data),
 		world = data.world or 1,
 		worldsOpened = data.worldsOpened or 1,
@@ -187,6 +189,7 @@ function Roster.push(player: Player)
 end
 
 GearService.setNotifier(deps.notify, Roster.push)
+PetService.setNotifier(deps.notify, Roster.push)
 
 -- Starter choice (design doc 3.1): Ember is given at once; it can be swapped for
 -- another starter until wave 3.
@@ -515,7 +518,7 @@ function Roster.rollKillDrops(player: Player, world: number, bossTier: string?):
 				end
 			end
 		end
-	elseif math.random() * 100 < Waves.EGG_CHANCE then
+	elseif math.random() * 100 < Waves.EGG_CHANCE * PetService.buffs(deps.getData(player)).EggFind then
 		local rarity = Waves.pickRarity(world, math.random())
 		local uid = Roster.giveEgg(player, rarity, world, "Wave")
 		if uid then
