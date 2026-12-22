@@ -42,6 +42,7 @@
 25. **Weekly quests (PR 96)** read `daily.weekly` as you send it. Please also patch `eggsFull` (boolean, `not Roster.hasEggRoom(player)`): a finished quest or bonus with an egg then says "EGG BAG FULL! HATCH ONE TO CLAIM THIS." and its button opens the Eggs screen. Without it, the tap still shows your `EggsFull` toast.
 26. **Squad swap:** with a full squad, "Join squad" asks "Replace which dragon?" and calls `Hud.actions.swapTeam(outUid, inUid)`. The new dragon takes the old one's place, and the squad changes from the next wave as with `toggleTeam`.
 27. **Boss health:** the wave plate shows a big health bar while a boss (an enemy with a `tier`) is fighting. The HUD reads it from `CombatEvent` by itself: `WaveStart.enemies` and every hit with `id`, `hp` and `maxHp`. So `CombatView` can leave out the small bar for bosses, which hides behind the control buttons on a phone.
+28. **Copies from eggs:** summons now say what a copy gave (BUG-045). For eggs, please pass two more fields to `showHatch` on `EggHatched`: `stars = if data.outcome == "star" then data.stars else nil` and `essence = if data.outcome == "essence" then 1 else nil`. Without them the scene only says "IT HATCHED!".
 
 ## To Testing
 

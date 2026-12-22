@@ -219,7 +219,7 @@ for _, device in DEVICES do
 	save(world, device, "codex")
 	app.open("Codex", 3)
 	save(world, device, "codex_new")
-	app.open("Codex", 6)
+	app.open("Codex", 8)
 	save(world, device, "codex_soon")
 	app.open("Ranks")
 	save(world, device, "ranks")
@@ -348,6 +348,8 @@ for _, device in DEVICES do
 	app.open("Dragons")
 	world.advance(0.6)
 	save(world, device, "guide_level")
+	app.open("Quests", "Daily")
+	save(world, device, "guide_window")
 	app.close()
 	guide("MiniBoss", "Beat the boss at wave 10 to open the Summon Altar.")
 	guide("NestThief")
@@ -415,13 +417,17 @@ for _, device in DEVICES do
 	app.close()
 	local pull = {}
 	for i, name in ART do
-		pull[i] = if i <= 10 then { name = name, art = name, rarity = ({ "Rare", "Epic", "Legendary" })[i % 3 + 1], element = "Fire", isNew = i == 3 } else nil
+		pull[i] = if i <= 10 then { name = name, art = name, rarity = ({ "Rare", "Epic", "Legendary" })[i % 3 + 1], element = "Fire", isNew = i == 3, stars = if i > 3 and i < 9 then i - 3 else nil, essence = if i >= 9 then 1 else nil } else nil
 	end
 	app.showSummon(pull)
 	world.advance(1.5)
 	save(world, device, "summon_ten")
 	world.gui.GameUi.Reveal.events.Activated:Fire()
 	app.close()
+	app.showSummon({ { name = "Mossling", art = "Mossling", rarity = "Common", element = "Nature", stars = 2 } })
+	world.advance(4)
+	save(world, device, "summon_copy")
+	world.gui.GameUi.Reveal:Destroy()
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 	world.advance(1.95)
 	save(world, device, "peek")

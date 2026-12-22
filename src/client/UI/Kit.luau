@@ -550,19 +550,23 @@ function Kit.stars(self: Kit, parent: Instance, x: number, y: number): (number) 
 end
 
 -- A bouncing arrow and a blinking frame at something the player should tap. Lives inside the
--- target, so it hides and moves with it. `side`: where the arrow stands.
-function Kit.pointer(self: Kit, target: Instance, w: number, h: number, side: "right" | "top"): Frame
+-- target, so it hides and moves with it. `side`: where the arrow stands;
+-- "none" leaves only the frame.
+function Kit.pointer(self: Kit, target: Instance, w: number, h: number, side: "right" | "top" | "none"): Frame
 	local holder = self:box(target, 0, 0, w, h, { Name = "Pointer", ZIndex = 8 })
 	local frame = self:image(holder, "select", -2, -2, w + 4, h + 4, C.gold)
+	local loop = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(frame, loop, { ImageTransparency = 0.7 }):Play()
+	if side == "none" then
+		return holder
+	end
 	local x, y = if side == "top" then w / 2 else w + 18, if side == "top" then -26 else h / 2
 	local arrow = self:image(holder, "pointer", 0, 0, 32, 32, nil, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = self:at(0, x, 0, y),
 		Rotation = if side == "top" then 90 else 180,
 	})
-	local loop = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	TweenService:Create(arrow, loop, { Position = if side == "top" then self:at(0, x, 0, y - 7) else self:at(0, x + 7, 0, y) }):Play()
-	TweenService:Create(frame, loop, { ImageTransparency = 0.7 }):Play()
 	return holder
 end
 
