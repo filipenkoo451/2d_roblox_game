@@ -42,7 +42,31 @@ local function listenToFight()
 	local combat = ReplicatedStorage:WaitForChild("CombatEvent", math.huge) :: RemoteEvent
 	local introduced: { [number]: boolean } = {} -- worlds presented in this session
 	local warnedBy: any = nil -- the boss whose skill is on its way
+	local bossId: any = nil -- the boss in this fight, by its enemy id
+	-- Every kind of hit carries the enemy's health after it, alone or in a list.
+	local function followBoss(hit: any)
+		if type(hit) == "table" and hit.id == bossId and hit.hp and hit.maxHp then
+			Hud.app().setBossHealth(hit.hp / hit.maxHp)
+		end
+	end
 	combat.OnClientEvent:Connect(function(kind: string, data: any)
+		if kind == "WaveStart" then
+			bossId = nil
+			for _, enemy in data.enemies do
+				if enemy.tier then
+					bossId = enemy.id
+				end
+			end
+			Hud.app().setBossHealth(if bossId then 1 else nil)
+		elseif bossId and (kind == "EnemyDied" and data.id == bossId or kind == "WaveRestart" or kind == "WaveCleared" or kind == "WorldBossEnd") then
+			bossId = nil
+			Hud.app().setBossHealth(nil)
+		elseif bossId and type(data) == "table" then
+			followBoss(data)
+			for _, hit in if type(data.hits) == "table" then data.hits else {} do
+				followBoss(hit)
+			end
+		end
 		if kind == "BossWarn" then
 			warnedBy = data.id
 			Hud.app().showWarning({ name = data.name, target = data.target, seconds = data.seconds })

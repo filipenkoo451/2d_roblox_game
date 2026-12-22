@@ -26,6 +26,7 @@ export type Hud = {
 	setEffects: (index: number, effects: { string }) -> (),
 	showWarning: (warning: Types.SkillWarning?) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
+	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
 }
 
 local MENU = {
@@ -65,6 +66,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local wavePlate = kit:image(root, "plate", waveX, 3, waveW, 36)
 	local waveText = kit:text(wavePlate, "", 4, 5, waveW - 8, 17, { size = 2, align = "center", color = C.gold, outline = true })
 	local bestText = kit:text(wavePlate, "", 6, 23, waveW - 12, 8, { align = "center", color = C.muted })
+	-- A boss's health takes the place of that line: up here nothing ever covers it.
+	local bossBar = kit:bar(wavePlate, 8, 21, waveW - 16, 11, C.bad, true)
+	bossBar.root.Visible = false
 
 	local moneyPlate = kit:image(root, "plate", 0, 0, rightW, 36, nil, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 3) })
 	kit:image(moneyPlate, "coin", 6, 10, 16, 16)
@@ -460,6 +464,13 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			flash(ribbon, 1.2, function()
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
+		end,
+		setBossHealth = function(share)
+			bossBar.root.Visible, bestText.Visible = share ~= nil, share == nil
+			if share then
+				bossBar.set(share);
+				(bossBar.label :: TextLabel).Text = math.ceil(share * 100) .. "%"
+			end
 		end,
 		setFightTimer = function(seconds)
 			fightLeft = if seconds then seconds * state.controls.speed else nil

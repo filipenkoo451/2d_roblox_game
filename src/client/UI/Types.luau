@@ -228,6 +228,7 @@ export type Actions = {
 	buyPetEgg: (() -> ())?,
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,
+	swapTeam: ((outUid: string, inUid: string) -> ())?, -- the new dragon takes the old one's place
 	claimQuest: ((id: string) -> ())?,
 	claimWeeklyQuest: ((id: string) -> ())?,
 	claimWeeklyBonus: (() -> ())?,

@@ -111,18 +111,19 @@ local function build(ctx: Context.Context, content: Frame)
 
 	-- Rewards ------------------------------------------------------------------------------------
 	local rewards = kit:image(content, "card", RIGHT, 142, RIGHT_W, 98)
-	type Row = { icon: ImageLabel, count: TextLabel, gems: TextLabel, extra: ImageLabel, done: ImageLabel, claim: any }
+	type Row = { root: Frame, icon: ImageLabel, count: TextLabel, gems: TextLabel, extra: ImageLabel, done: ImageLabel, claim: any }
 	local rows: { Row } = {}
 	for i = 1, 4 do
-		local y = 3 + (i - 1) * 23
+		local root = kit:box(rewards, 0, 3 + (i - 1) * 23, RIGHT_W, 22)
 		local row: Row
 		row = {
-			icon = kit:image(rewards, "dragon", 5, y + 3, 16, 16),
-			count = kit:text(rewards, "", 23, y + 7, 42, 9),
-			gems = kit:text(rewards, "", 84, y + 7, 26, 9),
-			extra = kit:image(rewards, "chest", 107, y + 2, 18, 18),
-			done = kit:image(rewards, "check", 144, y + 7, 12, 10, C.good),
-			claim = kit:button(rewards, 126, y, 46, 22, {
+			root = root,
+			icon = kit:image(root, "dragon", 5, 3, 16, 16),
+			count = kit:text(root, "", 23, 7, 42, 9),
+			gems = kit:text(root, "", 84, 7, 26, 9),
+			extra = kit:image(root, "chest", 107, 2, 18, 18),
+			done = kit:image(root, "check", 144, 7, 12, 10, C.good),
+			claim = kit:button(root, 126, 0, 46, 22, {
 				text = "CLAIM",
 				color = C.green,
 				onTap = function()
@@ -131,7 +132,7 @@ local function build(ctx: Context.Context, content: Frame)
 				end,
 			}),
 		}
-		kit:image(rewards, "gem", 66, y + 3, 16, 16)
+		kit:image(root, "gem", 66, 3, 16, 16)
 		rows[i] = row
 	end
 
@@ -216,7 +217,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local first = dragons[1] or gear[1]
 			selected = if first then first.key else ""
 		end
-		dragonsTitle.Text = `DRAGONS {page.dragons.have}/{page.dragons.total}`
+		dragonsTitle.Text = if #dragons == 0 then "DRAGONS" else `DRAGONS {page.dragons.have}/{page.dragons.total}`
 		gearTitle.Text = string.upper(`{look.gearSet} gear {page.gear.have}/{page.gear.total}`)
 		dragonGrid.set(dragons)
 		gearGrid.set(gear)
@@ -237,6 +238,7 @@ local function build(ctx: Context.Context, content: Frame)
 			kit:setSprite(row.icon, if kind == "dragons" then "dragon" else "helmet")
 			for _, reward in page.rewards do
 				if reward.kind == kind and reward.tier == tier then
+					row.root.Visible = reward.need > 0
 					row.count.Text = math.min(part.have, reward.need) .. "/" .. reward.need
 					row.count.TextColor3 = if part.have >= reward.need then C.good else C.white
 					row.gems.Text = tostring(reward.reward.gems)
@@ -248,7 +250,7 @@ local function build(ctx: Context.Context, content: Frame)
 						kit:setReward(row.extra, { icon = "Helm", rarity = piece })
 					end
 					row.done.Visible = reward.claimed
-					row.claim.root.Visible = not reward.claimed and reward.need > 0
+					row.claim.root.Visible = not reward.claimed
 					row.claim.setEnabled(reward.ready)
 				end
 			end

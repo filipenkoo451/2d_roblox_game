@@ -301,6 +301,11 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			end
 			store:patch({ dragons = state.dragons })
 		end,
+		swapTeam = function(outUid, inUid)
+			local team = table.clone(state.team)
+			team[table.find(team, outUid) or 1] = inUid
+			store:patch({ team = team })
+		end,
 		toggleTeam = function(uid)
 			local at = table.find(state.team, uid)
 			if at and #state.team > 1 then
