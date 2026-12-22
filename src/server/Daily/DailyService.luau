@@ -1,0 +1,227 @@
+--!strict
+-- Daily login calendar and daily quests (Config/Daily). Days change at 00:00 UTC on the
+-- server clock. Every claim is checked and recorded in the save in the same server step,
+-- so a double tap or a rejoin can never pay twice. Nothing here yields.
+--
+-- Save: data.login = { lastDay, claims } and
+--       data.daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Daily = require(Shared:WaitForChild("Config"):WaitForChild("Daily"))
+local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+local DataService = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("DataService"))
+
+local DailyService = {}
+
+local push: (Player) -> () = function() end
+local giveEgg: (Player, string, string) -> any = function()
+	return nil
+end
+local giveGems: (Player, number, string) -> boolean = function()
+	return false
+end
+
+-- Main wires these: the State push, eggs (Roster) and earned gems (monetization).
+function DailyService.setHooks(p: (Player) -> (), egg: (Player, string, string) -> any, gems: (Player, number, string) -> boolean)
+	push, giveEgg, giveGems = p, egg, gems
+end
+
+local function today(): string
+	return os.date("!%Y-%m-%d") :: string
+end
+
+local function nextReset(): number
+	local now = os.time()
+	return now - now % 86400 + 86400
+end
+
+-- Today's three quests, picked the same way for the same player and day.
+local function rollQuests(player: Player, data)
+	local day = today()
+	local pool = table.clone(Daily.QuestPool)
+	local rng = Random.new(player.UserId * 7 + tonumber((day:gsub("-", ""))) :: number)
+	local scale = 1 + math.min(2, (data.bestWave or 1) / 100) -- goals grow a little later on
+	local quests = {}
+	for _ = 1, math.min(Daily.QUESTS_PER_DAY, #pool) do
+		local def = table.remove(pool, rng:NextInteger(1, #pool)) :: any
+		local goal = if def.kind == "hatch" then def.goal else math.floor(def.goal * scale)
+		table.insert(quests, { id = def.id, goal = goal, progress = 0, claimed = false })
+	end
+	data.daily = { day = day, quests = quests, allClaimed = false }
+end
+
+-- Makes sure today's quests exist (a new UTC day starts fresh ones).
+local function ensureDay(player: Player, data)
+	if type(data.daily) ~= "table" or data.daily.day ~= today() then
+		rollQuests(player, data)
+	end
+	if type(data.login) ~= "table" then
+		data.login = { lastDay = "", claims = 0 }
+	end
+end
+
+local function questDef(id: string): any
+	for _, def in Daily.QuestPool do
+		if def.id == id then
+			return def
+		end
+	end
+	return nil
+end
+
+-- Pays one reward table. Returns what was given, for the screen.
+local function pay(player: Player, data, reward, source: string): any
+	local given: any = {}
+	if reward.gems and reward.gems > 0 then
+		if giveGems(player, reward.gems, source) then
+			given.gems = reward.gems
+		end
+	end
+	if reward.goldMinutes then
+		local wave = math.max(1, data.bestWave or 1)
+		local perSecond = CombatConfig.offlineGoldPerSecond(wave) / CombatConfig.Offline.efficiency
+		local gold = math.floor(perSecond * 60 * reward.goldMinutes)
+		data.gold += gold
+		player:SetAttribute("Gold", data.gold)
+		given.gold = gold
+	end
+	if reward.egg then
+		if giveEgg(player, reward.egg, source) then
+			given.egg = reward.egg
+		end
+	end
+	if reward.secretKeys then
+		data.counters.secretKeys = (data.counters.secretKeys or 0) + reward.secretKeys
+		given.secretKeys = reward.secretKeys
+	end
+	return given
+end
+
+-- Counts game events towards today's quests. kind: kill, wave, ultimate, hatch, boss.
+function DailyService.progress(player: Player, kind: string, amount: number?)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
+	ensureDay(player, data)
+	local changed = false
+	for _, quest in data.daily.quests do
+		local def = questDef(quest.id)
+		if def and def.kind == kind and quest.progress < quest.goal then
+			quest.progress = math.min(quest.goal, quest.progress + (amount or 1))
+			changed = true
+			if quest.progress >= quest.goal then
+				push(player) -- a quest just finished: show its Claim button now
+			end
+		end
+	end
+	if changed then
+		DailyService.dirty[player] = true
+	end
+end
+
+-- Progress pushes are batched (kills happen many times a second).
+DailyService.dirty = {} :: { [Player]: boolean }
+function DailyService.flush()
+	for player in DailyService.dirty do
+		DailyService.dirty[player] = nil
+		if player.Parent then
+			push(player)
+		end
+	end
+end
+
+function DailyService.claimLogin(player: Player): (boolean, string?, any)
+	local data = DataService.getData(player)
+	if not data then
+		return false, "Loading", nil
+	end
+	ensureDay(player, data)
+	if data.login.lastDay == today() then
+		return false, "AlreadyClaimed", nil
+	end
+	local index = data.login.claims % #Daily.Calendar + 1
+	-- Record first, then pay: a second tap in the same moment finds it claimed.
+	data.login.lastDay = today()
+	data.login.claims += 1
+	local given = pay(player, data, Daily.Calendar[index], "DailyLogin")
+	push(player)
+	return true, nil, { day = index, given = given }
+end
+
+function DailyService.claimQuest(player: Player, questId: any): (boolean, string?, any)
+	local data = DataService.getData(player)
+	if not data or type(questId) ~= "string" then
+		return false, "BadRequest", nil
+	end
+	ensureDay(player, data)
+	for _, quest in data.daily.quests do
+		if quest.id == questId then
+			if quest.claimed then
+				return false, "AlreadyClaimed", nil
+			end
+			if quest.progress < quest.goal then
+				return false, "NotDone", nil
+			end
+			quest.claimed = true
+			local given = pay(player, data, questDef(quest.id).reward, "DailyQuest")
+			push(player)
+			return true, nil, given
+		end
+	end
+	return false, "NoSuchQuest", nil
+end
+
+function DailyService.claimAllDone(player: Player): (boolean, string?, any)
+	local data = DataService.getData(player)
+	if not data then
+		return false, "Loading", nil
+	end
+	ensureDay(player, data)
+	if data.daily.allClaimed then
+		return false, "AlreadyClaimed", nil
+	end
+	for _, quest in data.daily.quests do
+		if not quest.claimed then
+			return false, "NotDone", nil
+		end
+	end
+	data.daily.allClaimed = true
+	local given = pay(player, data, Daily.AllDoneReward, "DailyQuestsAll")
+	push(player)
+	return true, nil, given
+end
+
+-- What the client may see.
+function DailyService.snapshot(player: Player, data): any
+	ensureDay(player, data)
+	local quests = {}
+	for _, quest in data.daily.quests do
+		local def = questDef(quest.id)
+		table.insert(quests, {
+			id = quest.id,
+			text = if def then string.format(def.text, quest.goal) else quest.id,
+			goal = quest.goal,
+			progress = quest.progress,
+			done = quest.progress >= quest.goal,
+			claimed = quest.claimed,
+			reward = if def then def.reward else {},
+		})
+	end
+	local claimedToday = data.login.lastDay == today()
+	return {
+		resetsAt = nextReset(),
+		login = {
+			canClaim = not claimedToday,
+			day = if claimedToday then (data.login.claims - 1) % #Daily.Calendar + 1 else data.login.claims % #Daily.Calendar + 1,
+			claimedToday = claimedToday,
+			calendar = Daily.Calendar,
+		},
+		quests = quests,
+		allDone = { reward = Daily.AllDoneReward, claimed = data.daily.allClaimed },
+	}
+end
+
+return DailyService

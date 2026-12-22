@@ -1,0 +1,38 @@
+--!strict
+-- Daily login calendar and daily quests (design doc section 14). First version by
+-- Logic; numbers aim at the free-player gem targets in docs/design/monetization/plan.md
+-- (about 110 to 350 gems a day with bosses and the free summon). Days are UTC.
+--
+-- Rewards: { gems = n } | { goldMinutes = n } (minutes of 1x online gold at the best
+-- wave) | { egg = rarity } | { secretKeys = n }. A reward may combine several.
+
+local Daily = {}
+
+-- Seven days, then it starts again. A missed day never resets it: the next claim is
+-- simply the next day of the calendar.
+Daily.Calendar = {
+	{ gems = 30 },
+	{ goldMinutes = 10 },
+	{ gems = 40 },
+	{ egg = "Uncommon" },
+	{ gems = 50 },
+	{ goldMinutes = 20 },
+	{ gems = 60, egg = "Epic" },
+}
+
+Daily.QUESTS_PER_DAY = 3
+
+-- `kind` is counted by the game: kill (enemies), wave (waves cleared), ultimate (used),
+-- hatch (eggs hatched), boss (bosses beaten). `goal` grows a little with progress.
+Daily.QuestPool = {
+	{ id = "Kills", kind = "kill", text = "DEFEAT %d ENEMIES", goal = 150, reward = { gems = 30, goldMinutes = 5 } },
+	{ id = "Waves", kind = "wave", text = "CLEAR %d WAVES", goal = 40, reward = { gems = 30, goldMinutes = 5 } },
+	{ id = "Ultimates", kind = "ultimate", text = "USE %d ULTIMATES", goal = 25, reward = { gems = 30 } },
+	{ id = "Hatch", kind = "hatch", text = "HATCH %d EGGS", goal = 2, reward = { gems = 40 } },
+	{ id = "Bosses", kind = "boss", text = "BEAT %d BOSSES", goal = 3, reward = { gems = 40, goldMinutes = 10 } },
+}
+
+-- Finishing all of today's quests.
+Daily.AllDoneReward = { gems = 30, secretKeys = 1 }
+
+return Daily

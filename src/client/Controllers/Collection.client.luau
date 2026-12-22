@@ -167,6 +167,17 @@ local function rushPart(state): any
 	}
 end
 
+-- Daily login and quests, with the reset time on the UI's clock.
+local function dailyPart(state): any
+	local daily = state.daily
+	if not daily then
+		return nil
+	end
+	local out = table.clone(daily)
+	out.resetsAt = daily.resetsAt + (workspace:GetServerTimeNow() - state.now)
+	return out
+end
+
 local function apply(state)
 	latest = state
 	-- Server os.time() -> the clock the UI counts down with.
@@ -295,6 +306,7 @@ local function apply(state)
 		worlds = worlds,
 		rush = rushPart(state),
 		secret = state.secret,
+		daily = dailyPart(state),
 		pets = pets,
 		petSlots = petInfo.petSlots or 0,
 		petEgg = { cost = petInfo.petEggCost or 0 }, -- the screen reads odds from Config/Pets
@@ -338,6 +350,8 @@ local function result(r, okText: string?)
 		MaxRarity = "That's already the rarest kind",
 		Locked = "Not open yet",
 		SlotsFull = "All pet slots are in use",
+		AlreadyClaimed = "Already claimed today",
+		NotDone = "Not finished yet",
 		NotEnough = "You need " .. tostring(Pets.MERGE_COUNT) .. " of this pet",
 		AlreadyGolden = "This pet is already golden",
 	}
@@ -384,6 +398,48 @@ Hud.actions.useSecretKey = function(bossId: string)
 end
 Hud.actions.hatchFragments = function(bossId: string)
 	result(ask("HatchFragments", { dragonId = bossId }), "The Secret egg is in your nest!")
+end
+
+-- Daily login calendar and quests.
+local function rewardText(given): string
+	local parts = {}
+	if given.gems then
+		table.insert(parts, "+" .. tostring(given.gems) .. " Gems")
+	end
+	if given.gold then
+		table.insert(parts, "+" .. tostring(given.gold) .. " Gold")
+	end
+	if given.egg then
+		table.insert(parts, given.egg .. " egg")
+	end
+	if given.secretKeys then
+		table.insert(parts, "Secret Key")
+	end
+	return table.concat(parts, ", ")
+end
+Hud.actions.claimLogin = function()
+	local r = ask("ClaimLogin")
+	if r.ok then
+		Hud.showToast("Day " .. tostring(r.reward.day) .. ": " .. rewardText(r.reward.given))
+	else
+		result(r)
+	end
+end
+Hud.actions.claimQuest = function(questId: string)
+	local r = ask("ClaimQuest", { questId = questId })
+	if r.ok then
+		Hud.showToast(rewardText(r.given))
+	else
+		result(r)
+	end
+end
+Hud.actions.claimDailyBonus = function()
+	local r = ask("ClaimDailyBonus")
+	if r.ok then
+		Hud.showToast("All quests done! " .. rewardText(r.given))
+	else
+		result(r)
+	end
 end
 
 Hud.actions.salvageGear = function(gearUid: string)
