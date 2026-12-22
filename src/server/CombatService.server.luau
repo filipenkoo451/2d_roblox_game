@@ -664,7 +664,7 @@ local function waveCleared(player: Player, state, now: number)
 	if state.bossId and state.enemies[1] and state.enemies[1].info.tier == "Tutorial" then
 		data.counters.tutorialBossDone = true
 	end
-	Roster.tutorialReward(player, world, cleared)
+	TutorialService.waveCleared(player, world, cleared, if state.bossId and state.enemies[1] then state.enemies[1].info.tier else nil)
 
 	local worldCleared = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world < #Config.Curve.WORLD_HOURS
 		and world >= (data.worldsOpened or 1)
