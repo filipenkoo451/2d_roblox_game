@@ -75,6 +75,16 @@ local function gift(player: Player, title: string, item: string)
 	notify(player, "Gift", { title = title, item = item })
 end
 
+-- The first gift egg's dragon: world 1's Common Striker.
+function TutorialService.firstEggDragon(): string
+	for _, id in Dragons.pool(1, "Common") do
+		if Dragons.List[id].role == "Striker" then
+			return id
+		end
+	end
+	return Dragons.pool(1, "Common")[1] or "Ember"
+end
+
 function TutorialService.starterChosen(player: Player)
 	local data = DataService.getData(player)
 	if data then
@@ -121,9 +131,12 @@ function TutorialService.waveCleared(player: Player, world: number, clearedWave:
 	end
 
 	if clearedWave >= TutorialService.EGG_WAVE and not flags.tutorialEgg5 then
-		if Roster.giveEgg(player, "Common", 1, "Tutorial") then
+		-- Always a damage dealer, so every starter gets real help for the wave 10 boss.
+		local fighter = TutorialService.firstEggDragon()
+		if Roster.giveEgg(player, "Common", 1, "Tutorial", fighter) then
 			flags.tutorialEgg5 = true -- only once it is really stored
-			gift(player, "Your first egg!", "COMMON EGG")
+			local def = Dragons.List[fighter]
+			gift(player, "Your first egg!", "COMMON EGG: " .. string.upper(if def then def.displayName else fighter))
 		end
 	end
 	if clearedWave >= TutorialService.GEAR_WAVE and not flags.tutorialGear then
