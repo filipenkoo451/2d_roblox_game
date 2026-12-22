@@ -89,6 +89,34 @@ return function()
 		noErrors(world)
 	end)
 
+	test("the level up step: shown when a level is affordable, and old tutorial saves keep their place", function()
+		local world, m = server()
+		local tutorial = world.module("ServerScriptService", "Server", "Tutorial", "TutorialService")
+		local player = join(world, "Learner")
+		local data = m.Data.getData(player)
+		local function stepAfterUpdate(step: number, flags: { [string]: boolean }): string?
+			data.counters.tutorial, data.counters.tutorialVersion = step, nil
+			for _, name in { "tutorialEgg10", "tutorialMythic", "levelledDragon" } do
+				data.counters[name] = flags[name]
+			end
+			local at = tutorial.snapshot(data)
+			return if at.done then "done" else tutorial.Steps[at.step].id
+		end
+		equal(stepAfterUpdate(7, { tutorialEgg10 = true, tutorialMythic = true }), "done", "a finished tutorial")
+		equal(stepAfterUpdate(6, { tutorialEgg10 = true }), "NestThief", "waiting for the wave 15 thief")
+		equal(stepAfterUpdate(5, {}), "LevelUp", "on the way to the wave 10 boss")
+		equal(stepAfterUpdate(4, {}), "FirstGear", "about to equip gear")
+
+		-- With the version saved, reading the step again changes nothing.
+		equal(tutorial.snapshot(data).step, 4, "step after a second look")
+		data.counters.tutorial = 5
+		data.level, data.gold = 2, 1000
+		equal(ask(world, player, "LevelAll", {}).ok, true, "leveling up")
+		equal(tutorial.Steps[data.counters.tutorial].id, "MiniBoss", "the step after leveling")
+		equal(m.Roster.levelAllPreview(data).levels, 0, "levels left to buy")
+		noErrors(world)
+	end)
+
 	test("the world effects choice is saved, and only yes or no is accepted", function()
 		local cloud = FakeRoblox.newCloud()
 		local world = server(cloud, "A")
