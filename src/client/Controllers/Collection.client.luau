@@ -14,6 +14,7 @@ local Gear = require(Shared:WaitForChild("Config"):WaitForChild("Gear"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
+local Background = require(script.Parent.Parent:WaitForChild("Background"))
 local volumesApplied = false
 
 -- Atlas icons until the pet sheet is uploaded (Pets.SHEET is empty until then).
@@ -188,6 +189,10 @@ local function apply(state)
 	-- The saved volumes, once per session (the sliders change them after that).
 	if not volumesApplied and state.volumes then
 		volumesApplied = true
+		-- Moving worlds: the saved choice; nil means the player never chose (keep the default).
+		if state.settings and type(state.settings.ambient) == "boolean" then
+			pcall(Background.setAmbient, state.settings.ambient) -- before the backdrop exists it only stores it
+		end
 		SoundPlayer.setMusicVolume(state.volumes.music)
 		SoundPlayer.setEffectsVolume(state.volumes.effects)
 	end
@@ -371,6 +376,12 @@ local function result(r, okText: string?)
 	}
 	SoundPlayer.play("Deny") -- the server said no
 	Hud.showToast(messages[r.error] or "That didn't work")
+end
+
+-- The moving-worlds switch: applies at once and saves the choice.
+(Hud.actions :: any).setAmbient = function(on: boolean)
+	pcall(Background.setAmbient, on)
+	ask("SetAmbient", { on = on })
 end
 
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)
