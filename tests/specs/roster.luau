@@ -63,6 +63,32 @@ return function()
 		equal(tutorial.altarOpenFor(data), true, "after claiming the Starter Pack")
 	end)
 
+	test("dragons level with Gold: price, player level cap, junk requests and old saves", function()
+		local world, m = server()
+		local config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+		local player = join(world, "Trainer")
+		local data = m.Data.getData(player)
+		local uid = data.team[1]
+		data.level, data.dragons[uid].level = 40, nil
+		m.Roster.ensureStarter(data)
+		equal(data.dragons[uid].level, 40, "a dragon from an old save")
+
+		data.dragons[uid].level, data.gold = 38, config.dragonLevelCost(38) - 1
+		equal(ask(world, player, "LevelDragon", { dragonUid = "someone else's" }).ok, false, "a dragon that isn't theirs")
+		equal(ask(world, player, "LevelDragon", "junk").ok, false, "junk")
+		data.gold = 0
+		equal(m.Roster.levelDragon(player, uid), false, "without Gold")
+		data.gold = config.dragonLevelCost(38)
+		equal(m.Roster.levelDragon(player, uid), true, "with exactly enough Gold")
+		equal(data.gold, 0, "Gold left")
+		data.gold = 1e9
+		equal(m.Roster.levelAll(player), 1, "levels bought before the player's level stops it")
+		equal(data.dragons[uid].level, 40, "level")
+		equal(data.gold, 1e9 - config.dragonLevelCost(39), "Gold paid for one level")
+		equal(m.Roster.levelAll(player), 0, "levels bought at the cap")
+		noErrors(world)
+	end)
+
 	test("the world effects choice is saved, and only yes or no is accepted", function()
 		local cloud = FakeRoblox.newCloud()
 		local world = server(cloud, "A")
