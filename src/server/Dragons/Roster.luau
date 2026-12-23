@@ -878,6 +878,8 @@ function Roster.rollKillDrops(player: Player, world: number, bossTier: string?):
 				end
 			end
 		end
+	elseif not (deps.getData(player).counters.tutorialEgg5 or world > 1) then
+		-- No wave eggs before the "Your first egg" gift, so that gift really is the first.
 	elseif math.random() * 100 < Waves.eggChance(world) * PetService.buffs(deps.getData(player)).EggFind then
 		local rarity = Waves.pickRarity(world, math.random())
 		local uid = Roster.giveEgg(player, rarity, world, "Wave")

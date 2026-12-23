@@ -570,12 +570,30 @@ function Kit.pointer(self: Kit, target: Instance, w: number, h: number, side: "r
 	return holder
 end
 
--- Quick grow-in for popups and new items.
+-- Quick grow-in for popups and new items. The full size is kept here while it runs, so a second
+-- pop, or a tween that never finishes, can't leave the target small.
+local POP_SECONDS = 0.18
+local popping: { [GuiObject]: { size: UDim2, tween: Tween } } = setmetatable({}, { __mode = "k" }) :: any
+
 function Kit.pop(self: Kit, target: GuiObject, from: number?)
-	local size = target.Size
+	local running = popping[target]
+	if running then
+		running.tween:Cancel()
+	end
+	local size = if running then running.size else target.Size
 	local f = from or 0.8
 	target.Size = UDim2.new(size.X.Scale * f, math.round(size.X.Offset * f), size.Y.Scale * f, math.round(size.Y.Offset * f))
-	TweenService:Create(target, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size }):Play()
+	local tween = TweenService:Create(target, TweenInfo.new(POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size })
+	local pop = { size = size, tween = tween }
+	popping[target] = pop
+	tween:Play()
+	task.delay(POP_SECONDS + 0.1, function()
+		if popping[target] == pop then
+			popping[target] = nil
+			tween:Cancel()
+			target.Size = size
+		end
+	end)
 end
 
 return Kit

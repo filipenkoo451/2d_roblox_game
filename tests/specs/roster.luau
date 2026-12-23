@@ -89,7 +89,7 @@ return function()
 		noErrors(world)
 	end)
 
-	test("the level up step: shown when a level is affordable, and old tutorial saves keep their place", function()
+	test("the level up step: shown when a level is affordable, and old tutorial saves keep their steps", function()
 		local world, m = server()
 		local tutorial = world.module("ServerScriptService", "Server", "Tutorial", "TutorialService")
 		local player = join(world, "Learner")
@@ -104,13 +104,12 @@ return function()
 		end
 		equal(stepAfterUpdate(7, { tutorialEgg10 = true, tutorialMythic = true }), "done", "a finished tutorial")
 		equal(stepAfterUpdate(6, { tutorialEgg10 = true }), "NestThief", "waiting for the wave 15 thief")
-		equal(stepAfterUpdate(5, {}), "LevelUp", "on the way to the wave 10 boss")
-		equal(stepAfterUpdate(4, {}), "FirstGear", "about to equip gear")
-
-		-- With the version saved, reading the step again changes nothing.
-		equal(tutorial.snapshot(data).step, 4, "step after a second look")
-		data.counters.tutorial = 5
+		-- Since version 3 every step waits until it is done: LevelUp shows once a level is
+		-- affordable, and an old save keeps the steps it hadn't finished.
+		equal(stepAfterUpdate(5, {}), "MiniBoss", "on the way to the wave 10 boss, nothing affordable")
+		equal(tutorial.Steps[tutorial.snapshot(data).step].id, "MiniBoss", "step after a second look")
 		data.level, data.gold = 2, 1000
+		equal(tutorial.Steps[tutorial.snapshot(data).step].id, "LevelUp", "a level is affordable")
 		equal(ask(world, player, "LevelAll", {}).ok, true, "leveling up")
 		equal(tutorial.Steps[data.counters.tutorial].id, "MiniBoss", "the step after leveling")
 		equal(m.Roster.levelAllPreview(data).levels, 0, "levels left to buy")

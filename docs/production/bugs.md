@@ -6,12 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-| ID | Sev | Area | Bug | Test |
-|---|---|---|---|---|
-| BUG-052 | S2 | Logic | Bosses in a Boss Rush, a Secret Key fight and the world boss fight hit as weakly as the wave the player is on | code read |
-
-### BUG-052: special bosses hit for the player's own wave
-- `enemyActs` in `CombatService` works out damage from `curveWave(state.data)`, but `startWave` sets the boss's health from `state.curve` (each boss's own world for a Boss Rush, at least wave 41 for a Secret boss, the best wave for the world boss). A player who travels back to World 1 wave 1 first gets the same rewards with almost no danger.
+None right now.
 
 ## Playtests
 
@@ -51,3 +46,5 @@ Each has a regular test now.
 - **PRs 105, 110, 111 and 112 (2026-12-22):** BUG-041 the first level only opened around wave 10. BUG-042 the Mythic gift left out of a full squad. BUG-043 boss health behind the buttons. BUG-044 merged health bars. BUG-045 a copy that didn't say so. BUG-046 a long egg in the only nest. BUG-047 the arrow over window titles. BUG-048 the boss bar showing a dragon's health, and BUG-050 the Bosses window over the Boss Rush, both found and fixed before the merge.
 - **PRs 113 and 115 (2026-12-22):** BUG-049 big dragons hiding the rest of the squad. BUG-051 the login gift over a world boss fight.
 - **Type checker (2026-12-22):** BUG-010, 258 type errors. GitHub now checks types on every PR.
+- **PRs 122, 129 and 131 (2026-12-22):** BUG-052 special bosses hit for the player's own wave. BUG-053 secret bosses that nobody could beat at their newest wave, and a Secret Key lost with the fight. BUG-054 a Boss Rush that was over in 0 to 3 seconds. In a simulated run to World 4 a rush now takes 4 to 23 seconds and older worlds' secret bosses fall; the secret boss of the newest world still wins against a squad below about wave 50.
+- **PRs 124, 126, 127 and 130 (2026-12-23):** the fixes from `playtests/2026-12-22-new-player.md`, played together at phone size from the starter pick to World 2 with no errors. Found and fixed before the merge: menu buttons that stayed tiny when they appeared, and an Eggs button that came and went.

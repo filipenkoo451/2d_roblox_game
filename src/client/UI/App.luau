@@ -65,6 +65,8 @@ local ACTION_SOUNDS = {
 } :: { [string]: string }
 local EFFECTS = { "Stun", "Slow", "Weaken", "Burn" } -- in the order the cards show them
 local GIFT_FROM_LEVEL = 3
+local SCENE_GAP = 1 -- seconds between two scenes, so a tap for one never hits the next
+local HATCH_WINDOWS = { Eggs = true, Bosses = true, Summon = true } :: { [string]: boolean } -- a hatch asked for here plays on top
 local EARLY_STEPS = { Starter = true, Fight = true, FirstEgg = true, FirstGear = true } :: { [string]: boolean }
 local C = Theme.Colors
 
@@ -80,6 +82,8 @@ export type App = {
 	showHatch: (dragon: Reveal.Prize) -> (),
 	showBoss: (boss: Types.BossIntro) -> (),
 	showWorld: (id: number) -> (), -- the first visit to a world
+	showVictory: (world: number, rewards: Types.Payout) -> (), -- this world's boss was beaten for the first time
+	waveCleared: (bossNext: boolean) -> (), -- a quiet moment
 	showRush: (beaten: number, total: number, rewards: { Types.Reward }) -> (),
 	showWorldBoss: (result: Types.WorldBossResult) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
@@ -93,6 +97,7 @@ export type App = {
 	clearEffects: () -> (),
 	showWarning: (warning: Types.SkillWarning?) -> (), -- nil takes it away early
 	showGift: (title: string, item: string, reward: Types.Reward?) -> (),
+	isSurprise: (art: string) -> boolean, -- a new dragon whose hatch scene is still to come
 	giftHatched: (art: string) -> (), -- this dragon comes from a gift, so its hatch scene says so
 	destroy: () -> (),
 }
@@ -123,12 +128,13 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local kit: Kit.Kit
 	local hud: HudView.Hud
 	local layer: Frame
-	local window: { name: string, arg: any?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
+	local window: { name: string, arg: any?, byGame: boolean?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
 
 	local starter: Frame? = nil
 
-	local open: (name: string, arg: any?) -> ()
+	local open: (name: string, arg: any?, byGame: boolean?) -> ()
 	local close: () -> ()
+	local nextScene: () -> ()
 
 	local function stopTickers(owner: string)
 		for i = #tickers, 1, -1 do
@@ -243,9 +249,11 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		stopTickers("window")
 		hud.setActiveMenu(nil)
 		GuiService.SelectedObject = nil -- otherwise gamepad buttons keep driving the menu
+		task.delay(SCENE_GAP / 2, nextScene) -- unless the player is only changing menus
 	end
 
-	function open(name: string, arg: any?)
+	-- `byGame`: the player didn't ask for this window, so a stray tap beside it doesn't close it.
+	function open(name: string, arg: any?, byGame: boolean?)
 		local screen = SCREENS[name]
 		assert(screen, "No screen called " .. name)
 		close()
@@ -260,7 +268,11 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			Text = "",
 			AutoButtonColor = false,
 			Selectable = false,
-		}, root).Activated:Connect(close)
+		}, root).Activated:Connect(function()
+			if not byGame then
+				close()
+			end
+		end)
 
 		local canvas = gui.AbsoluteSize / kit.k
 		local top = math.max(GuiService.TopbarInset.Max.Y / kit.k, 40) + 1
@@ -274,7 +286,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 		local content = kit:box(frame, 8, 30, Context.WIDTH, Context.HEIGHT, { Name = "Content" })
 		local ctx = context("window", arg)
-		local view = { name = name, arg = arg, root = root, at = Vector2.new(x, y), closeButton = closeButton.root :: GuiObject, refresh = function(_: Context.Changed?) end }
+		local view = { name = name, arg = arg, byGame = byGame, root = root, at = Vector2.new(x, y), closeButton = closeButton.root :: GuiObject, refresh = function(_: Context.Changed?) end }
 		window = view
 		view.refresh = screen.build(ctx, content)
 		hud.setActiveMenu(name)
@@ -286,65 +298,97 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
-	-- Full-screen moments play one after the other.
-	local reveals: { () -> GuiObject } = {}
+	-- Full-screen moments play one after the other, with a pause between them, and never on top of an
+	-- open menu. Only what the player asked for (a summon, a reward) shows right away: `now`.
+	type Scene = { show: () -> GuiObject, now: boolean, art: string?, passive: boolean? }
+	local scenes: { Scene } = {}
 	local revealing = false
+	local resting, restToken = false, 0
+	local passive: GuiObject? = nil -- a strip that is only there to read
+	-- New dragons whose hatch scene is still to come, and a message that would give them away.
+	local surprise: { [string]: boolean | string } = {}
 
-	-- Shows a waiting login gift once per visit, but never in someone's first few minutes. If
-	-- something is on screen, or a special boss is fighting, it waits for the next chance.
+	function nextScene()
+		if not alive or revealing then
+			return
+		end
+		local index: number? = nil
+		for i, scene in scenes do
+			if not index and (scene.now or not (window or starter or resting)) then
+				index = i
+			end
+		end
+		if not index then
+			return
+		end
+		local scene = table.remove(scenes, index) :: Scene
+		revealing = true
+		local root = scene.show()
+		passive = if scene.passive then root else nil
+		root.Destroying:Once(function()
+			revealing, resting, passive = false, true, nil
+			restToken += 1
+			local token = restToken
+			if scene.art and alive then
+				local message = surprise[scene.art]
+				surprise[scene.art] = nil
+				hud.setSurprise(surprise)
+				if typeof(message) == "string" then
+					hud.toast(message)
+				end
+			end
+			task.defer(nextScene) -- one the player asked for doesn't wait
+			task.delay(SCENE_GAP, function()
+				if token == restToken then
+					resting = false
+					nextScene()
+				end
+			end)
+		end)
+	end
+	local function queueScene(show: () -> GuiObject, options: { now: boolean?, art: string?, passive: boolean? }?)
+		local o = options or { now = nil, art = nil, passive = nil }
+		table.insert(scenes, { show = show, now = o.now == true, art = o.art, passive = o.passive })
+		if o.now and passive then
+			passive:Destroy()
+		end
+		nextScene()
+	end
+
+	-- Shows a waiting login gift once per visit, in the pause after a wave: never in someone's first
+	-- few minutes, right before a boss, or while anything else is on screen or waiting.
 	local offered = false
 	local specialFight = false
-	local offerWindow: any = nil -- the window it opened
 	local function offerGift()
 		local daily = store.state.daily
 		local step = store.state.tutorial
 		if step and step.id and EARLY_STEPS[step.id] then
 			return -- one thing at a time
 		end
-		if offered or window or starter or revealing or specialFight or not alive then
+		if offered or window or starter or revealing or resting or #scenes > 0 or specialFight or not alive then
 			return
 		end
 		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
 			offered = true
-			open("Quests", "Gifts")
-			offerWindow = window
+			open("Quests", "Gifts", true)
 		end
 	end
 
-	local function nextReveal()
-		local show = table.remove(reveals, 1)
-		revealing = show ~= nil and alive
-		if show and alive then
-			show().Destroying:Once(function()
-				task.defer(nextReveal)
-			end)
-		else
-			offerGift()
-		end
-	end
-	local function queueReveal(show: () -> GuiObject)
-		table.insert(reveals, show)
-		-- A login gift nobody asked for makes room, and comes back after the scene.
-		local daily = store.state.daily
-		if window and window == offerWindow and daily and daily.login.canClaim then
-			close()
-			offered = false
-		end
-		if not revealing then
-			nextReveal()
-		end
-	end
 	local gifted: { [string]: boolean } = {}
 	local function showHatch(dragon: Reveal.Prize)
 		-- Eggs hatch all the time. Only a new or a very rare dragon may stop the player.
 		if dragon.isNew or (table.find(Theme.RarityOrder, dragon.rarity) or 0) >= REVEAL_FROM then
-			queueReveal(function()
+			if dragon.isNew then
+				surprise[dragon.art] = true
+				hud.setSurprise(surprise)
+			end
+			queueScene(function()
 				return Reveal.hatch(kit, gui, dragon, nil, function()
 					local gift = gifted[dragon.art] == true
 					gifted[dragon.art] = nil
 					return gift
 				end)
-			end)
+			end, { now = window ~= nil and HATCH_WINDOWS[window.name] == true, art = if dragon.isNew then dragon.art else nil })
 		end
 	end
 
@@ -420,6 +464,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		layer = kit:box(gui, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2, Name = "Hud" })
 		local bar = GuiService.TopbarInset
 		hud = HudView.build(context("hud"), layer, size / kit.k, bar.Min.X / kit.k + 4, bar.Max.Y / kit.k)
+		hud.setSurprise(surprise)
 		for i, fighter in fighters do
 			hud.setFighter(i, fighter)
 		end
@@ -427,7 +472,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			drawEffects(i)
 		end
 		if reopen then
-			open(reopen.name, reopen.arg)
+			open(reopen.name, reopen.arg, reopen.byGame)
 		end
 		if starter then
 			starter:Destroy()
@@ -463,9 +508,6 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		hud.refresh(changed)
 		if changed.needsStarter then
 			updateStarter()
-		end
-		if changed.daily or changed.tutorial then
-			offerGift()
 		end
 		if window then
 			window.refresh(changed)
@@ -505,8 +547,15 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		showWave = function(...)
 			hud.showWave(...)
 		end,
-		toast = function(...)
-			hud.toast(...)
+		toast = function(text, color)
+			for art in surprise do
+				local info = (Dragons.List :: any)[art]
+				if info and string.find(string.lower(text), string.lower(info.displayName), 1, true) then
+					surprise[art] = text -- it would name the dragon before its egg opens
+					return
+				end
+			end
+			hud.toast(text, color)
 		end,
 		showHatch = showHatch,
 		showBoss = function(boss)
@@ -522,18 +571,37 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			if window and window.name == "Worlds" then
 				close()
 			end
-			queueReveal(function()
+			queueScene(function()
+				hud.hush(Reveal.WORLD_SECONDS)
 				return Reveal.world(kit, gui, id)
+			end, { passive = true })
+		end,
+		showVictory = function(world, rewards)
+			queueScene(function()
+				local squad = {}
+				for _, uid in store.state.team do
+					for _, dragon in store.state.dragons do
+						if dragon.uid == uid then
+							table.insert(squad, { art = dragon.art, element = dragon.element })
+						end
+					end
+				end
+				return Reveal.victory(kit, gui, world, squad, Parts.rewards(rewards))
 			end)
 		end,
+		waveCleared = function(bossNext)
+			if not bossNext then
+				task.delay(0.6, offerGift) -- a gift for this wave arrives first
+			end
+		end,
 		showRush = function(beaten, total, rewards)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.rewards(kit, gui, if beaten >= total then "Rush complete!" else "Rush over", rewards, beaten .. "/" .. total .. " bosses")
 			end)
 		end,
 		showWorldBoss = function(result)
 			hud.setFightTimer(nil)
-			queueReveal(function()
+			queueScene(function()
 				local share = result.share * 100
 				local percent = if share >= 10 then string.format("%d%%", share) else string.format("%.1f%%", share)
 				return Reveal.rewards(kit, gui, if result.rank then result.rank .. " rank!" else "No damage this time", result.rewards, `{Format.short(result.damage)} damage, {percent}`)
@@ -544,35 +612,37 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end,
 		setSpecialFight = function(on)
 			specialFight = on
-			offerGift()
 		end,
 		setFightTimer = function(seconds)
 			hud.setFightTimer(seconds)
 		end,
 		showRewards = function(title, payout)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.rewards(kit, gui, title, Parts.rewards(payout))
-			end)
+			end, { now = true })
 		end,
 		showPet = function(id, isNew)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.pet(kit, gui, id, isNew)
-			end)
+			end, { now = true })
 		end,
 		showSummon = function(prizes)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.summon(kit, gui, prizes)
-			end)
+			end, { now = true })
 		end,
 		showWelcome = function(gold, away, xp, levels)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.welcome(kit, gui, gold, away, xp, levels)
 			end)
 		end,
 		showGift = function(title, item, reward)
-			queueReveal(function()
+			queueScene(function()
 				return Reveal.gift(kit, gui, title, item, reward)
 			end)
+		end,
+		isSurprise = function(art)
+			return surprise[art] ~= nil
 		end,
 		giftHatched = function(art)
 			gifted[art] = true

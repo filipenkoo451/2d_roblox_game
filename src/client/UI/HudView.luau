@@ -14,6 +14,10 @@ local Types = require(script.Parent:WaitForChild("Types"))
 local C = Theme.Colors
 local HudView = {}
 local RIBBON_Y = 82
+-- The menus open one by one, each once it has something to do. Best wave of World 1 that opens it;
+-- `opened` below lists what opens one earlier.
+local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20 } :: { [string]: number }
+local everOpened: { [string]: boolean } = {} -- a menu that opened once stays, also after its last egg hatched
 local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
 
 export type Hud = {
@@ -27,6 +31,8 @@ export type Hud = {
 	showWarning: (warning: Types.SkillWarning?) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
 	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
+	hush: (seconds: number) -> (), -- hides the tutorial hint for a moment
+	setSurprise: (arts: { [string]: any }) -> (), -- dragons whose hatch scene is still to come: no card yet
 }
 
 local MENU = {
@@ -132,6 +138,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local tileTop = math.max(topBottom, 42)
 	local step = math.min(50, math.floor((H - tileTop - 4) / #MENU))
 	local tiles: { [string]: { root: ImageButton, dot: ImageLabel, mark: ImageLabel } } = {}
+	local tileY: { [string]: number } = {}
 	local function addTile(parent: Instance, id: string, label: string, icon: string, color: Color3, x: number, y: number)
 		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
 			ctx.toggle(id)
@@ -149,7 +156,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 72)
 	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 72)
 	for i, item in MENU do
-		addTile(root, item.id, item.label, item.icon, item.color, 3, tileTop + (i - 1) * step)
+		tileY[item.id] = tileTop + (i - 1) * step
+		addTile(root, item.id, item.label, item.icon, item.color, 3, tileY[item.id])
 	end
 
 	-- Bottom row: friends, squad cards, Summon -------------------------------------------
@@ -162,7 +170,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local friendsText = kit:text(friends, "", 0, 15, 62, 8, { align = "center", color = C.good })
 	friends.Visible = cardsX >= 116
 
-	type Card = { effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string, boolean?) -> () }
+	type Card = { skill: ImageLabel, skillText: TextLabel, effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string, boolean?) -> () }
 	local cards: { Card } = {}
 	for i = 1, 4 do
 		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.purple, function()
@@ -184,7 +192,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			effects[n] = kit:image(card, "slow", 43 + (n - 1) * 14, 13, 14, 14)
 			effects[n].Visible = false
 		end
-		cards[i] = { effects = effects, root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
+		-- What it just did, right above the card: never over the fight.
+		local skill = kit:image(card, "pill", 0, 0, cardW, 17, C.purple, { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(0.5, 0, 0, -13), Visible = false, ZIndex = 4, Name = "Skill" })
+		local skillText = kit:text(skill, "", 0, 0, 0, 0, { align = "center", outline = true }, { Size = UDim2.fromScale(1, 1) })
+		cards[i] = { skill = skill, skillText = skillText, effects = effects, root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
 	end
 
 	local summon = kit:button(root, 0, 0, summonW, cardH, {
@@ -193,11 +204,23 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.toggle("Summon")
 		end,
 	}, { AnchorPoint = Vector2.new(1, 1), Position = kit:at(1, -4, 1, -4), Name = "Summon" })
-	kit:image(summon.root, "orb", 36, 2, 32, 32)
+	local summonOrb = kit:image(summon.root, "orb", 36, 2, 32, 32)
 	kit:text(summon.root, "SUMMON", 0, 37, summonW, 10, { align = "center", outline = true })
+	-- Until the first boss is beaten the button is there, but locked. A tap shows what is coming.
+	local summonLock = kit:box(summon.root, 0, 0, summonW, cardH, { Visible = false })
+	kit:icon(summonLock, "lock", 47, 8, 1)
+	kit:text(summonLock, "BEAT BOSS 10", 0, 24, summonW, 9, { align = "center", color = C.gold, outline = true })
 	local summonMark = kit:image(summon.root, "select", -1, -1, summonW + 2, cardH + 2)
 	summonMark.Visible = false
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
+
+	-- After a loss the squad repeats an easier wave. The wave plate says until when.
+	local retry = kit:button(root, controlX + 40, 78, 146, 26, {
+		color = C.orange,
+		onTap = function()
+			ctx.act("retryWave")
+		end,
+	}, { Name = "Retry", Visible = false })
 
 	-- Messages -----------------------------------------------------------------------------
 	-- The ribbon slides between the menu tiles and the plates on the right.
@@ -253,14 +276,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local guide, hushGuide = Guide.build(ctx, root, {
 		menu = function(id)
 			if id == "Summon" then
-				return { root = summon.root :: GuiObject, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50 }
+				return { root = summon.root :: GuiObject, w = summonW, h = cardH, side = "top", x = W - 236, y = H - cardH - 50, rest = true }
 			end
-			for i, item in MENU do
-				if item.id == id then
-					return { root = tiles[id].root :: GuiObject, w = 44, h = step - 2, side = "right", x = 88, y = tileTop + (i - 1) * step + 6 }
-				end
-			end
-			return nil
+			local y = tileY[id]
+			return if y then { root = tiles[id].root :: GuiObject, w = 44, h = step - 2, side = "right", x = 88, y = y + 6 } else nil
 		end,
 		readyCard = function()
 			for i, card in cards do
@@ -300,6 +319,69 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		return if ctx.findDragon(state.fighting[1]) then state.fighting else state.team
 	end
 
+	local surprise: { [string]: any } = {}
+	local function isShown(dragon: Types.Dragon?): boolean
+		return dragon ~= nil and surprise[dragon.art] == nil
+	end
+
+	local menuOpen = false
+	-- Whether a menu has something to do for this player yet.
+	local function hasOpened(id: string): boolean
+		local best = math.max(state.wave.best, state.wave.wave)
+		for _, world in state.worlds do
+			best = math.max(best, if world.id > 1 and world.unlocked then math.huge else world.best)
+		end
+		if best >= OPENS_AT[id] then
+			return true
+		elseif id == "Eggs" then
+			for _, nest in state.nests do
+				if nest.egg then
+					return true
+				end
+			end
+			return #state.eggs > 0
+		elseif id == "Gear" then
+			return #state.gear > 0
+		elseif id == "Pets" then
+			return #state.pets > 0 or state.petSlots > 0
+		elseif id == "Summon" then
+			return state.tutorial ~= nil and state.tutorial.altarOpen
+		elseif id == "Bosses" then
+			return state.rush ~= nil and state.rush.lineup > 0
+		end
+		return false
+	end
+	local function opened(id: string): boolean
+		everOpened[id] = everOpened[id] or hasOpened(id)
+		return everOpened[id]
+	end
+	-- Puts the open menus under each other. One that opens while the player watches pops in.
+	local drawn = false
+	local function arrangeMenus()
+		local row = 0
+		for _, item in MENU do
+			local tile = tiles[item.id].root
+			local open = opened(item.id)
+			if open then
+				tileY[item.id] = tileTop + row * step
+				tile.Position = kit:at(0, 3, 0, tileY[item.id])
+				row += 1
+				if drawn and not tile.Visible then
+					kit:pop(tile, 0.4)
+				end
+			end
+			tile.Visible = open
+		end
+		drawn = true
+		tiles.Codex.root.Visible = state.codex ~= nil and opened("Codex")
+		tiles.Ranks.root.Visible = opened("Ranks")
+		tiles.Bosses.root.Visible = (state.rush ~= nil or state.secret ~= nil) and opened("Bosses")
+		tiles.Quests.root.Visible = state.daily ~= nil
+		local altar = opened("Summon")
+		summon.setColor(if altar then C.amber else C.grey)
+		summonOrb.Visible, summonLock.Visible = altar, not altar
+	end
+
 	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local function refresh(changedOrNil: { [string]: boolean }?)
 		local changed = changedOrNil or all()
@@ -316,7 +398,16 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			local stage = if state.rush then state.rush.stage else nil
 			waveText.Text = if fightLeft then "WORLD BOSS" elseif stage then "RUSH " .. stage elseif w.boss then "BOSS " .. w.wave else "WAVE " .. w.wave
 			waveText.TextColor3 = if w.boss or fightLeft then C.bad else C.gold
-			bestText.Text = "WORLD " .. w.world .. "  BEST " .. w.best
+		end
+		if changed.wave or changed.rush or changed.retry then
+			local again = if state.rush and state.rush.stage or fightLeft then nil else state.retry or nil
+			local what = if again and again.boss then "BOSS" else "WAVE"
+			bestText.Text = if again then `{what} {again.wave} AGAIN AT LV{again.level}` else `WORLD {state.wave.world}  BEST {state.wave.best}`
+			if again then
+				retry.setText(`FIGHT {what} {again.wave}`)
+			end
+			bestText.TextColor3 = if again then C.orange else C.muted
+			retry.root.Visible = again ~= nil and not menuOpen
 		end
 		if changed.controls then
 			local c = state.controls
@@ -325,15 +416,14 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			speed.setText(c.speed .. "X")
 			auto.setColor(if c.auto then C.green else C.grey)
 		end
-		if changed.rush or changed.secret or changed.daily then
-			tiles.Bosses.root.Visible = state.rush ~= nil or state.secret ~= nil
-			tiles.Quests.root.Visible = state.daily ~= nil
+		if changed.rush or changed.secret or changed.daily or changed.codex or changed.wave or changed.worlds or changed.eggs or changed.nests or changed.gear or changed.pets or changed.petSlots or changed.tutorial then
+			arrangeMenus()
 		end
 		if changed.social then
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex then
+		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex or changed.summon or changed.tutorial then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -356,9 +446,9 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 					end
 				end
 			end
-			tiles.Codex.root.Visible = state.codex ~= nil
+			local altar = state.summon.open and state.summon.free > 0 and (state.tutorial == nil or state.tutorial.altarOpen)
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls) or (id == "Summon" and altar)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -370,7 +460,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			powerText.Text = Format.short(power)
 			for i, card in cards do
 				local dragon = ctx.findDragon(inFight()[i])
-				card.root.Visible = dragon ~= nil
+				card.root.Visible = isShown(dragon) and (not menuOpen or roomy and H >= 420)
 				if dragon then
 					card.name.Text = string.upper(dragon.name)
 					card.level.Text = "LV" .. dragon.level
@@ -384,8 +474,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local fightAt = 0
 	ctx.onTick(function()
 		local boss = state.worldBoss
-		bossPlate.Visible = boss ~= nil
-		local y = if boss then 72 else 44
+		bossPlate.Visible = boss ~= nil and (opened("WorldBoss") or boss.canFight and boss.here and opened("Summon"))
+		local y = if bossPlate.Visible then 72 else 44
 		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
 		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
 		-- The books fill the next row, or move up while neither of those two is open yet.
@@ -408,7 +498,6 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end)
 
-	local menuOpen = false
 	refresh()
 	guide(nil)
 	return {
@@ -431,15 +520,16 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				ribbon.Visible = false
 				warnPlate.Visible = false
 			end
-			for _, item in { pause.root, speed.root, auto.root, settings.root, side, friends } :: { GuiObject } do
+			for _, item in { pause.root, speed.root, auto.root, settings.root, side } :: { GuiObject } do
 				item.Visible = free
 			end
 			friends.Visible = free and cardsX >= 116
 			local showCards = free or roomy and H >= 420
 			for i, card in cards do
-				card.root.Visible = showCards and inFight()[i] ~= nil
+				card.root.Visible = showCards and isShown(ctx.findDragon(inFight()[i]))
 			end
 			summon.root.Visible = showCards
+			retry.root.Visible = free and (state.retry or nil) ~= nil and not fightLeft and not (state.rush and state.rush.stage)
 			activeMenu = id
 			guide(id)
 		end,
@@ -450,6 +540,18 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		showSkill = function(skill, dragon, target, color, art, element)
 			if menuOpen then
 				return -- it would cover the window's title and close button
+			end
+			-- Dragons use skills all the time, so theirs only pop up at their own card.
+			for i, card in cards do
+				local member = ctx.findDragon(inFight()[i])
+				if art and member and member.art == art then
+					card.skillText.Text = string.upper(skill)
+					card.skill.Size = kit:size(math.max(60, #skill * Theme.TEXT + 16), 17)
+					kit:setSprite(card.skill, "pill", color)
+					kit:pop(card.skill, 0.7)
+					flash(card.skill, 1.1)
+					return
+				end
 			end
 			kit:setSprite(ribbon, "ribbon", color)
 			skillText.Text = string.upper(skill)
@@ -464,6 +566,11 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			flash(ribbon, 1.2, function()
 				TweenService:Create(ribbon, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = kit:at(1, 0, 0, 0) }):Play()
 			end)
+		end,
+		hush = hushGuide,
+		setSurprise = function(arts)
+			surprise = arts
+			refresh({ fighting = true })
 		end,
 		setBossHealth = function(share)
 			bossBar.root.Visible, bestText.Visible = share ~= nil, share == nil

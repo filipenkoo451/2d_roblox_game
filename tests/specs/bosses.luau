@@ -171,4 +171,39 @@ return function()
 		assert(biggest > atWaveOne * 20, `the boss hit for {biggest}, about wave 1 strength ({atWaveOne})`)
 		noErrors(world)
 	end)
+
+	test("a lost Secret Key fight gives the key back, a won one spends it (BUG-053)", function()
+		local world, m = Player.server()
+		local player = Player.join(world, "Keyholder")
+		local data = m.Data.getData(player)
+		world.advance(3)
+		data.counters.secretKeys = 1
+		world.send(player, "CombatEvent", "UseSecretKey", "Goldenroot")
+		world.advance(1)
+		equal(data.counters.secretKeys, 0, "keys during the fight")
+		world.advance(30)
+		equal(#world.eventsOf("SecretBossEscaped"), 1, "fights lost")
+		equal(data.counters.secretKeys, 1, "keys after losing")
+
+		data.level = 200
+		for _, dragon in data.dragons do
+			dragon.level = 200
+		end
+		world.advance(10)
+		world.send(player, "CombatEvent", "UseSecretKey", "Goldenroot")
+		world.advance(60)
+		equal(#world.eventsOf("SecretBossBeaten"), 1, "fights won")
+		equal(data.counters.secretKeys, 0, "keys after winning")
+		noErrors(world)
+	end)
+
+	test("Boss Rush follows the player's best wave, never below a boss's own world (BUG-054)", function()
+		local world = Player.server()
+		local Waves = world.module("ReplicatedStorage", "Shared", "Config", "Waves")
+		local Bosses = world.module("ReplicatedStorage", "Shared", "Config", "Bosses")
+		local first, second = Bosses.RushOrder[1], Bosses.RushOrder[2]
+		equal(Waves.rushCurve(first, 1, 2, 101), 90, "first boss at World 3 wave 1")
+		equal(Waves.rushCurve(second, 2, 2, 101), 100, "second boss keeps its own world's strength")
+		equal(Waves.rushCurve(second, 2, 2, 145), 135, "last boss 10 waves below the best")
+	end)
 end
