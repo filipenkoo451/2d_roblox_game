@@ -90,6 +90,7 @@ type Enemy = {
 }
 type State = {
 	data: any, -- the live save
+	goldMultiplier: number?, -- pass Gold bonus (VIP), read at every wave start
 	time: number,
 	speed: number,
 	auto: boolean,
@@ -170,6 +171,26 @@ local function maxSpeed(player: Player, data: any): number
 		end
 	end
 	return 2
+end
+
+-- Pass Gold bonus (VIP: +10%), read again at every wave, so a pass bought mid-session
+-- counts from the next wave.
+local function goldMultiplier(player: Player?): number
+	if not player then
+		return 1
+	end
+	if monetization == nil then
+		local folder = script.Parent:FindFirstChild("Monetization")
+		local module = folder and folder:FindFirstChild("MonetizationService")
+		monetization = if module then (require :: any)(module) else false
+	end
+	if monetization then
+		local ok, value = pcall(monetization.passEffect, player, "goldMultiplier", 1)
+		if ok and type(value) == "number" and value >= 1 then
+			return value
+		end
+	end
+	return 1
 end
 
 local function sendControls(player: Player, state: State)
@@ -345,6 +366,7 @@ local function startWave(player: Player, state: State)
 		special.endsAt = enemies[1].arriveAt + WorldBoss.FIGHT_SECONDS
 	end
 	buildTeam(state)
+	state.goldMultiplier = goldMultiplier(player)
 	state.restUntil = nil
 	publishStats(player, state)
 	remote:FireClient(player, "WaveStart", {
@@ -471,7 +493,7 @@ local function checkKill(player: Player, state: State, enemy: Enemy)
 		DailyService.progress(player, "boss", 1)
 	end
 	local curve = state.curve or curveWave(data)
-	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold)
+	local gold = math.floor(Config.enemyGold(curve, enemy.kind) * (1 + (state.goldFind or 0)) * PetService.buffs(data).Gold * (state.goldMultiplier or 1))
 	data.gold += gold
 	addXp(player, state, Config.enemyXp(curve, enemy.kind))
 	local drops: { any } = Roster.rollKillDrops(player, data.world or 1, enemy.info.tier)
@@ -1063,7 +1085,7 @@ local function waveCleared(player: Player, state: State, now: number)
 	end
 	local world = data.world or 1
 	local cleared = data.wave
-	local bonus = math.floor(Config.waveBonusGold(curveWave(data)) * PetService.buffs(data).Gold)
+	local bonus = math.floor(Config.waveBonusGold(curveWave(data)) * PetService.buffs(data).Gold * (state.goldMultiplier or 1))
 	data.gold += bonus
 	if state.bossId and state.enemies[1] and state.enemies[1].info.tier == "Tutorial" then
 		data.counters.tutorialBossDone = true

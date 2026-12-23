@@ -3,6 +3,7 @@
 -- Combat runs in its own script and waits for each player's save.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Server = ServerScriptService:WaitForChild("Server")
@@ -246,6 +247,22 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 		return MonetizationService.passEffect(player, "extraNests", 0)
 	end)
 	earnedGems = MonetizationService.addEarnedGems
+	-- VIP: offline earnings for 10 hours instead of 8, and +10% Gold offline too. The pass
+	-- check gets up to 10 seconds; after that the player loads with the plain numbers.
+	DataService.setOfflinePerks(function(player)
+		local ready = false
+		task.spawn(function()
+			ready = MonetizationService.waitForPasses(player)
+		end)
+		local deadline = os.clock() + 10
+		while not ready and player.Parent and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		return {
+			capHours = MonetizationService.passEffect(player, "offlineCapHours", Config.Offline.capHours),
+			goldMultiplier = MonetizationService.passEffect(player, "goldMultiplier", 1),
+		}
+	end)
 	Roster.setAutoHatch(function(player)
 		return MonetizationService.passEffect(player, "autoHatch", false) == true
 	end)

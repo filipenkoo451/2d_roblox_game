@@ -259,6 +259,13 @@ Requests (`CollectionRequest`):
 - The battle view plays all squad dragons from one shared Heartbeat loop. `idle` loops all the time (wing beats, breathing); `walk` plays only while the squad walks between waves, and fliers without a walk row keep their idle loop. Each dragon starts at a different point of its loop (`SpriteAnim.phaseOf`). Body and flash always show the same frame; the aura stays a still. Pause stops the frames; 2x and 3x don't speed them up. The 2 px breathing bob stays on top.
 - `tests/specs/anim.luau` checks the frame maths with a made-up 4 x 2 sheet, and that every real sheet's frames fit in a 1024 px image.
 
+## VIP pass perks
+
+- **Offline:** `DataService.setOfflinePerks` (wired in Main) reads `passEffect(player, "offlineCapHours", 8)` and `passEffect(player, "goldMultiplier", 1)` after `waitForPasses` (at most 10 s), before the load's UpdateAsync, which never waits. VIP: 10 hours instead of 8, and offline Gold x1.1.
+- **Fights:** enemy Gold and the wave bonus are multiplied by `goldMultiplier`, read again at every wave start (a pass bought mid-session counts from the next wave).
+- **Chat tag:** `src/client/Controllers/ChatTags.client.luau` puts a gold `[VIP]` before the name of players whose `Pass_VIP` attribute is true (TextChatService).
+- `tests/specs/vip.luau`: VIP offline Gold is 1.375x and XP 1.25x a plain player's after 12 hours; 1.1x Gold after 4 hours; wave bonus 1.1x.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
