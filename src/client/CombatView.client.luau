@@ -173,13 +173,24 @@ type Member = {
 	height: number,
 	bob: Tween?,
 	shadow: Frame?, -- under a flying dragon
+	hidden: boolean?, -- a surprise still to come: not drawn yet
 }
 local squad: { Member } = {}
+
+-- A new dragon whose hatch scene is still to come (the Mythic gift): it joins the battle
+-- only at the first wave after the scene, so the surprise isn't spoiled (GUI item 31).
+local function isSurprise(id: string): boolean
+	local ok, result = pcall(function()
+		local app = Hud.app()
+		return app and app.isSurprise and app.isSurprise(id)
+	end)
+	return ok and result == true
+end
 
 local function squadKey(team): string
 	local parts = {}
 	for _, d in team do
-		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage))
+		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage) .. (if isSurprise(d.id) then ":surprise" else ""))
 	end
 	return table.concat(parts, "|")
 end
@@ -206,14 +217,21 @@ layoutSquad = function()
 	if screen.X <= 0 or screen.Y <= 0 or #squad == 0 then
 		return
 	end
-	local ids = {}
-	for i, member in squad do
-		ids[i] = member.id
+	-- Only the dragons on screen take a place (a surprise dragon waits off stage).
+	local ids, shown = {}, {}
+	for _, member in squad do
+		if not member.hidden then
+			table.insert(ids, member.id)
+			table.insert(shown, member)
+		end
+	end
+	if #shown == 0 then
+		return
 	end
 	local spots = SquadLayout.layout(screen.X, screen.Y, ids, function(i: number, squeeze: number): (number, number)
-		return sizeMember(squad[i], squeeze)
+		return sizeMember(shown[i], squeeze)
 	end)
-	for i, member in squad do
+	for i, member in shown do
 		local spot = spots[i]
 		local groundY = spot.ground
 		member.x, member.y, member.height = spot.x, spot.y, spot.height
@@ -279,11 +297,14 @@ local function rebuildSquad(team)
 		sprite.AnchorPoint = Vector2.new(0.5, 1)
 		local grow = d.size or 1 -- evolution stage: bigger as the dragon grows up
 		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE * grow)
+		local hidden = isSurprise(d.id)
+		sprite.Visible = not hidden
 		sprite.Parent = stage
 		if image then
 			breathe(image, 1.1)
 		end
 		squad[i] = {
+			hidden = hidden,
 			uid = d.uid,
 			id = d.id,
 			sprite = sprite,
