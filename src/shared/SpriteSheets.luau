@@ -121,6 +121,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://73805552833684",
 		size = 192,
 		bust = Vector2.new(150, 122), -- head centre in the frame, for close-up portraits
+		flies = true, -- Filip 2026-12-23: wings spread, it flies
 	},
 	Borealyx = {
 		image = "rbxassetid://120023193403679",
@@ -175,6 +176,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://109157890767991",
 		size = 192,
 		bust = Vector2.new(150, 140), -- head centre in the frame, for close-up portraits
+		flies = true, -- Filip 2026-12-23: wings spread, it flies
 	},
 	Vulkarra = {
 		image = "rbxassetid://114209390483754",
