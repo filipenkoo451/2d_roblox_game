@@ -156,6 +156,24 @@ end
 
 local PROGRESS_PUSH_SECONDS = 10
 local lastProgressPush: { [Player]: number } = {}
+game:GetService("Players").PlayerRemoving:Connect(function(player)
+	lastProgressPush[player] = nil
+end)
+
+-- Quest bars only need the quest part, not the whole State (which holds the gear bag,
+-- the Codex and more): Main wires this to a small "Daily" push. Without it, the full
+-- State goes out as before.
+local sendDaily: ((Player, any) -> ())? = nil
+function DailyService.setDailySender(fn: (Player, any) -> ())
+	sendDaily = fn
+end
+local function pushProgress(player: Player, data)
+	if sendDaily then
+		sendDaily(player, DailyService.snapshot(player, data))
+	else
+		push(player)
+	end
+end
 
 -- Counts game events towards today's quests. kind: kill, wave, ultimate, hatch, boss.
 function DailyService.progress(player: Player, kind: string, amount: number?)
@@ -172,7 +190,7 @@ function DailyService.progress(player: Player, kind: string, amount: number?)
 				quest.progress = math.min(quest.goal, quest.progress + (amount or 1))
 				changed = true
 				if quest.progress >= quest.goal then
-					push(player) -- a quest just finished: show its Claim button now
+					pushProgress(player, data) -- a quest just finished: show its Claim button now
 				end
 			end
 		end
@@ -183,7 +201,7 @@ function DailyService.progress(player: Player, kind: string, amount: number?)
 		local now = os.clock()
 		if now - (lastProgressPush[player] or 0) >= PROGRESS_PUSH_SECONDS then
 			lastProgressPush[player] = now
-			push(player)
+			pushProgress(player, data)
 		end
 	end
 end

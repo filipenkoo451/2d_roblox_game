@@ -622,6 +622,13 @@ end
 collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "State" then
 		apply(data)
+	elseif kind == "Daily" then
+		-- Quest progress only: patch the quest screens without rebuilding everything.
+		if latest then
+			latest.daily = data.daily
+			latest.now = data.now
+			Hud.patch({ daily = dailyPart(latest) })
+		end
 	elseif kind == "WorldBossBoard" then
 		if latest and latest.worldBoss then
 			latest.worldBoss.board = data.board

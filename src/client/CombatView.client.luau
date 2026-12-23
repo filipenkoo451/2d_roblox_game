@@ -88,7 +88,9 @@ local flash = make("Frame", {
 
 -- Real sprites are drawn at a whole-number scale so every art pixel stays square.
 -- A 128 px frame is SquadLayout.IMAGE_HEIGHT of the screen height (its dragon fills ~99 px).
-local imageSprites: { [GuiObject]: number } = {} -- sprite -> height factor
+-- sprite -> height factor. Weak keys, and entries are dropped when an enemy goes, so the
+-- table doesn't keep every enemy of a long session alive.
+local imageSprites: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- `squeeze` (squad only, 1 = none) takes the normal scale down in quarter steps when a
 -- big squad doesn't fit (BUG-049). The normal scale itself is never below 1x.
 local function fitImage(sprite: GuiObject, factor: number, squeeze: number?)
@@ -363,8 +365,17 @@ local function shake(strength: number, duration: number)
 	end)
 end
 
+-- Pop-up numbers on screen at once. At 3x speed with big squads the hits come faster than
+-- the eye can read; past this many, small numbers are skipped (big ones always show), so a
+-- long session never builds up hundreds of text labels.
+local MAX_POPS = 24
+local livePops = 0
 local function popText(text: string, color: Color3, position: UDim2, scale: number?)
 	local s = scale or 1
+	if livePops >= MAX_POPS and s <= 1 then
+		return
+	end
+	livePops += 1
 	local pop = label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = position,
@@ -380,6 +391,7 @@ local function popText(text: string, color: Color3, position: UDim2, scale: numb
 		TextStrokeTransparency = 1,
 	}):Play()
 	task.delay(0.8, function()
+		livePops -= 1
 		pop:Destroy()
 	end)
 end
@@ -464,6 +476,7 @@ end
 
 local function clearEnemies()
 	for _, view in enemyViews do
+		imageSprites[view.frame] = nil
 		view.frame:Destroy()
 	end
 	table.clear(enemyViews)
@@ -775,6 +788,7 @@ function handlers.EnemyDied(data)
 			GroupTransparency = 1,
 		}):Play()
 		task.delay(0.3, function()
+			imageSprites[view.frame] = nil
 			view.frame:Destroy()
 		end)
 	end
