@@ -151,18 +151,19 @@ local function build(ctx: Context.Context, content: Frame)
 		local ordered: { Types.Dragon } = {}
 		for _, uid in state.team do
 			local dragon = ctx.findDragon(uid)
-			if dragon then
+			if dragon and not ctx.isSurprise(dragon) then
 				table.insert(ordered, dragon)
 			end
 		end
+		local inSquadNow = #ordered
 		for _, dragon in dragons do
-			if not table.find(state.team, dragon.uid) then
+			if not table.find(state.team, dragon.uid) and not ctx.isSurprise(dragon) then
 				table.insert(ordered, dragon)
 			end
 		end
 		grid.set(ordered)
-		squadText.Text = "SQUAD " .. #state.team .. "/" .. state.teamSize
-		countText.Text = #state.dragons .. (if #state.dragons == 1 then " DRAGON" else " DRAGONS")
+		squadText.Text = "SQUAD " .. inSquadNow .. "/" .. state.teamSize
+		countText.Text = #ordered .. (if #ordered == 1 then " DRAGON" else " DRAGONS")
 
 		local all = state.levelAll
 		if levelAll and all then

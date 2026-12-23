@@ -12,6 +12,7 @@ local Format = require(UI:WaitForChild("Format"))
 local Parts = require(UI:WaitForChild("Parts"))
 
 local C = Theme.Colors
+local CLOSE = 4 -- levels under what a secret boss needs that a lucky squad can still win from
 local BLACK = Color3.new(0, 0, 0)
 
 local SECRET_ORDER: { string } = {}
@@ -94,7 +95,41 @@ local function build(ctx: Context.Context, content: Frame)
 	local secretSide = kit:image(content, "card", 350, 122, 220, 118)
 	kit:image(secretSide, "shard", 8, 7, 20, 20)
 	local shardBar = kit:bar(secretSide, 34, 9, 178, 16, C.pink, true)
-	local secretInfo = kit:text(secretSide, "", 8, 34, 204, 33, { color = C.muted, wrap = true })
+	local secretInfo = kit:text(secretSide, "", 8, 30, 204, 22, { color = C.muted, wrap = true })
+	local levelText = kit:text(secretSide, "", 8, 59, 204, 9, { align = "center" })
+	-- The squad's level: the average of its dragons.
+	local function squadLevel(): number
+		local sum, count = 0, 0
+		for _, uid in state.team do
+			local dragon = ctx.findDragon(uid)
+			if dragon then
+				sum += dragon.level
+				count += 1
+			end
+		end
+		return if count > 0 then sum // count else 1
+	end
+	local function useKey(id: string)
+		ctx.act("useSecretKey", id)
+		ctx.toggle("Bosses")
+	end
+	-- A key is rare, so a fight the squad would most likely lose needs a second tap.
+	local function warn(id: string, needed: number, have: number)
+		local body, close = ctx.dialog("THIS BOSS IS TOO STRONG!", 340, 190)
+		local face = kit:image(body, "slot", 0, 2, 96, 96, C.bad)
+		kit:setBoss(kit:image(face, "swords", 4, 4, 88, 88), id)
+		kit:text(body, string.upper(Bosses.List[id].name), 106, 4, 214, 9, { outline = true })
+		kit:text(body, "RIGHT FOR", 106, 24, 100, 9, { color = C.muted })
+		kit:text(body, "LEVEL " .. needed, 206, 24, 112, 9, { align = "right", color = C.gold })
+		kit:text(body, "YOUR SQUAD", 106, 38, 100, 9, { color = C.muted })
+		kit:text(body, "LEVEL " .. have, 206, 38, 112, 9, { align = "right", color = C.bad })
+		kit:text(body, "IT WILL MOST LIKELY BEAT YOU IN SECONDS.", 106, 58, 214, 34, { wrap = true, top = true })
+		kit:button(body, 0, 108, 158, 34, { color = C.green, text = "NOT YET", onTap = close })
+		kit:button(body, 166, 108, 158, 34, { color = C.red, text = "FIGHT ANYWAY", onTap = function()
+			close()
+			useKey(id)
+		end })
+	end
 	local hatch = kit:button(secretSide, 8, 74, 100, 36, {
 		color = C.pink,
 		text = "HATCH",
@@ -106,8 +141,13 @@ local function build(ctx: Context.Context, content: Frame)
 		color = C.amber,
 		text = "USE KEY",
 		onTap = function()
-			ctx.act("useSecretKey", SECRET_ORDER[selected.Secret])
-			ctx.toggle("Bosses")
+			local id = SECRET_ORDER[selected.Secret]
+			local needed, have = Theme.SecretBossLevel[Bosses.List[id].world], squadLevel()
+			if have < needed - CLOSE then
+				warn(id, needed, have)
+			else
+				useKey(id)
+			end
 		end,
 	})
 
@@ -209,7 +249,11 @@ local function build(ctx: Context.Context, content: Frame)
 			(shardBar.label :: TextLabel).Text = have .. "/" .. secret.needed
 			secretInfo.Text = if not met
 				then "TRAVEL TO WORLD " .. index .. " TO HUNT THIS BOSS."
-				else `{Waves.SECRET_CHANCE}% CHANCE AFTER EVERY WAVE FROM {Waves.SECRET_FROM_WAVE}. {secret.needed} SHARDS HATCH ITS DRAGON.`
+				else `APPEARS FROM WAVE {Waves.SECRET_FROM_WAVE}: {Waves.SECRET_CHANCE}% AFTER EACH WAVE.`
+			local needed, level = Theme.SecretBossLevel[boss.world], squadLevel()
+			levelText.Visible = met
+			levelText.Text = if level >= needed then `LEVEL {needed}: YOU ARE READY!` else `NEEDS LEVEL {needed}, YOU: {level}`
+			levelText.TextColor3 = if level >= needed then C.good elseif level >= needed - CLOSE then C.gold else C.bad
 			hatch.setEnabled(have >= secret.needed)
 			key.setEnabled(met and secret.keys > 0)
 		end
@@ -217,7 +261,7 @@ local function build(ctx: Context.Context, content: Frame)
 	refresh()
 	ctx.onTick(refreshStock)
 	return function(changed: Context.Changed?)
-		if not changed or changed.rush or changed.secret or changed.worlds or changed.wave then
+		if not changed or changed.rush or changed.secret or changed.worlds or changed.wave or changed.dragons or changed.team then
 			refresh()
 		end
 	end

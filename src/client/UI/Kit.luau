@@ -12,6 +12,9 @@ local Bosses = require(Shared:WaitForChild("Config"):WaitForChild("Bosses"))
 local EnemySheetsModule = Shared:FindFirstChild("EnemySheets")
 local EnemySheets: { [string]: any }? = if EnemySheetsModule then (require :: any)(EnemySheetsModule) else nil
 local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
+-- Drawn icons on their own sheet; until it is uploaded the atlas has simpler ones.
+local IconsModule = Shared:WaitForChild("Config"):FindFirstChild("Icons")
+local Icons: { SHEET: string, Frames: { [string]: Vector2 } }? = if IconsModule then (require :: any)(IconsModule) else nil
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
 local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
@@ -95,11 +98,30 @@ function Kit.box(self: Kit, parent: Instance, x: number, y: number, w: number, h
 	}, props), parent)
 end
 
+local ITEM_FRAME = 64
+
+local function showPart(target: any, sheet: string, offset: Vector2, size: Vector2)
+	target.BackgroundTransparency = 1
+	target.Image = sheet
+	target.ImageRectOffset = offset
+	target.ImageRectSize = size
+	target.ImageColor3 = C.white
+	target.ScaleType = Enum.ScaleType.Stretch
+	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
+	target.ResampleMode = if target.Size.X.Offset >= size.X then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+end
+
 -- Points an ImageLabel or ImageButton at an atlas sprite.
 function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 	local entry = Atlas[name]
 	assert(entry, "No UI sprite called " .. name)
 	local color = tint or C.white
+	local frame = if Icons and Icons.SHEET ~= "" then Icons.Frames[name] else nil
+	if Icons and frame then
+		showPart(target, Icons.SHEET, frame, Vector2.new(ITEM_FRAME, ITEM_FRAME))
+		target.ImageColor3 = color
+		return
+	end
 	if Theme.ATLAS_IMAGE == "" then
 		-- Not uploaded yet: frames become flat boxes, icons stay empty.
 		target.BackgroundTransparency = if entry.slice then 0 else 1
@@ -118,19 +140,6 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 	else
 		target.ScaleType = Enum.ScaleType.Stretch
 	end
-end
-
-local ITEM_FRAME = 64
-
-local function showPart(target: any, sheet: string, offset: Vector2, size: Vector2)
-	target.BackgroundTransparency = 1
-	target.Image = sheet
-	target.ImageRectOffset = offset
-	target.ImageRectSize = size
-	target.ImageColor3 = C.white
-	target.ScaleType = Enum.ScaleType.Stretch
-	-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
-	target.ResampleMode = if target.Size.X.Offset >= size.X then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 end
 
 -- Points an image at one item picture, or at an atlas icon while the sheet isn't uploaded.
@@ -207,6 +216,7 @@ function Kit.image(self: Kit, parent: Instance, name: string, x: number, y: numb
 		BorderSizePixel = 0,
 		Position = self:at(0, x, 0, y),
 		Size = self:size(w, h),
+		ImageTransparency = Theme.SeeThrough[name] or 0,
 	}, props), nil)
 	self:setSprite(image, name, tint)
 	image.Parent = parent
