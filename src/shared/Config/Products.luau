@@ -1,8 +1,8 @@
 --!strict
 -- Everything sold for Robux. Owned by Monetization. See docs/design/monetization/plan.md.
 --
--- id = 0 is a placeholder: the product does not exist on Roblox yet, can't be prompted
--- and never matches a receipt. Real ids go in only after Filip approves creating them.
+-- The ids belong to the game Dragon Hatchers (universe 10793338159), created 2026-12-23.
+-- id = 0 means "not for sale": it can't be prompted and never matches a receipt.
 -- robux is the planned price. UI must show the live price from
 -- MarketplaceService:GetProductInfoAsync, because Roblox can change it by region.
 
@@ -24,16 +24,16 @@ export type Pass = {
 local Products = {}
 
 Products.DeveloperProducts = {
-	Gems400 = { id = 0, robux = 99, name = "Pouch of Gems", gems = 400 },
-	Gems900 = { id = 0, robux = 199, name = "Sack of Gems", gems = 900 },
-	Gems2000 = { id = 0, robux = 399, name = "Chest of Gems", gems = 2000 },
-	Gems5500 = { id = 0, robux = 999, name = "Dragon Hoard", gems = 5500 },
-	Gems12000 = { id = 0, robux = 1999, name = "Royal Vault", gems = 12000 },
+	Gems400 = { id = 3750569357, robux = 99, name = "Pouch of Gems", gems = 400 },
+	Gems900 = { id = 3750569717, robux = 199, name = "Sack of Gems", gems = 900 },
+	Gems2000 = { id = 3750569838, robux = 399, name = "Chest of Gems", gems = 2000 },
+	Gems5500 = { id = 3750569983, robux = 999, name = "Dragon Hoard", gems = 5500 },
+	Gems12000 = { id = 3750570115, robux = 1999, name = "Royal Vault", gems = 12000 },
 
-	Hatch30m = { id = 0, robux = 9, name = "Instant Hatch (up to 30 min)", hatchTier = "Up30m" },
-	Hatch2h = { id = 0, robux = 19, name = "Instant Hatch (up to 2 h)", hatchTier = "Up2h" },
-	Hatch6h = { id = 0, robux = 39, name = "Instant Hatch (up to 6 h)", hatchTier = "Up6h" },
-	Hatch12h = { id = 0, robux = 69, name = "Instant Hatch (up to 12 h)", hatchTier = "Up12h" },
+	Hatch30m = { id = 3750570437, robux = 9, name = "Instant Hatch (up to 30 min)", hatchTier = "Up30m" },
+	Hatch2h = { id = 3750570581, robux = 19, name = "Instant Hatch (up to 2 h)", hatchTier = "Up2h" },
+	Hatch6h = { id = 3750570715, robux = 39, name = "Instant Hatch (up to 6 h)", hatchTier = "Up6h" },
+	Hatch12h = { id = 3750570862, robux = 69, name = "Instant Hatch (up to 12 h)", hatchTier = "Up12h" },
 } :: { [string]: Product }
 
 -- Cheapest first. A skip works on any egg with this much time left or less.
@@ -46,31 +46,31 @@ Products.HatchTiers = {
 
 Products.Passes = {
 	VIP = {
-		id = 0,
+		id = 2130331850,
 		robux = 399,
 		name = "VIP",
 		description = "10 hours of offline earnings instead of 8, +10% Gold, and a VIP chat tag.",
 	},
 	ExtraNest = {
-		id = 0,
+		id = 2132107866,
 		robux = 249,
 		name = "Extra Nest",
 		description = "One more nest in your Hatchery, so one more egg can hatch at a time.",
 	},
 	AutoHatch = {
-		id = 0,
+		id = 2129049682,
 		robux = 199,
 		name = "Auto-Hatch",
 		description = "Eggs from your bag go into free nests on their own.",
 	},
 	Speed3x = {
-		id = 0,
+		id = 2130697843,
 		robux = 99,
 		name = "3x Speed Early",
 		description = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.",
 	},
 	StarterPack = {
-		id = 0,
+		id = 2128939245,
 		robux = 199,
 		name = "Starter Pack",
 		description = "The Epic dragon Sunpetal and 500 Gems. One per player.",
