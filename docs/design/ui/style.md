@@ -20,3 +20,9 @@ After any atlas change: upload `ui_atlas.png` and put the new id in `UiTheme.ATL
 - `UiTheme.SeeThrough` sets how much of the world shines through windows, cards and plates; `UiTheme.WINDOW_SHADE` how dark the world gets behind an open window. Text and icons stay solid.
 - Menu tiles: a 32 px icon centered right above its label. On low screens it stands out over the top edge.
 - `UiTheme.SecretBossLevel` is measured: `player-sim` with a secret boss fight every two minutes, three regular players for 80 days (2026-12-22). Below it by more than 4 levels a squad practically never wins.
+
+## Numbers and room around text
+
+- Every number goes through `Format.short`: at most 6 letters (`15.2QA`, then `1.2E45`), `INF` for infinite and `0` for broken values. `tests/specs/format.luau` checks it.
+- A label that shows a live number gets `fit = true`: if it still gets too long, the text shrinks inside its box. Bars do this by themselves.
+- A bar with text is at least 14 units high, so the outlined letters fill about two thirds of it. The font only looks right at 8 units (or 16), so make the box bigger instead of the text smaller.

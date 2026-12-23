@@ -60,45 +60,45 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 
 	-- Top row: level, wave, currencies ---------------------------------------------
 	local rightW = 178
-	local levelW = 120
+	local levelW = 124
 	local waveW = math.min(190, W - topLeft - levelW - rightW - 16)
-	local levelPlate = kit:image(root, "plate", topLeft, 3, levelW, 36)
-	local levelText = kit:text(levelPlate, "", 8, 7, 104, 9, { color = C.gold })
-	local xpBar = kit:bar(levelPlate, 7, 18, levelW - 14, 12, C.xp, true)
+	local levelPlate = kit:image(root, "plate", topLeft, 3, levelW, 40)
+	local levelText = kit:text(levelPlate, "", 8, 8, 108, 9, { color = C.gold, fit = true })
+	local xpBar = kit:bar(levelPlate, 7, 20, levelW - 14, 14, C.xp, true)
 
 	local waveX = math.max(topLeft + levelW + 6, (W - waveW) / 2)
 	if waveX + waveW > W - rightW - 8 then
 		waveX = topLeft + levelW + 6
 	end
-	local wavePlate = kit:image(root, "plate", waveX, 3, waveW, 36)
-	local waveText = kit:text(wavePlate, "", 4, 5, waveW - 8, 17, { size = 2, align = "center", color = C.gold, outline = true })
-	local bestText = kit:text(wavePlate, "", 6, 23, waveW - 12, 8, { align = "center", color = C.muted })
+	local wavePlate = kit:image(root, "plate", waveX, 3, waveW, 40)
+	local waveText = kit:text(wavePlate, "", 4, 6, waveW - 8, 17, { size = 2, align = "center", color = C.gold, outline = true, fit = true })
+	local bestText = kit:text(wavePlate, "", 6, 26, waveW - 12, 8, { align = "center", color = C.muted, fit = true })
 	-- A boss's health takes the place of that line: up here nothing ever covers it.
-	local bossBar = kit:bar(wavePlate, 8, 21, waveW - 16, 11, C.bad, true)
+	local bossBar = kit:bar(wavePlate, 8, 23, waveW - 16, 13, C.bad, true)
 	bossBar.root.Visible = false
 
-	local moneyPlate = kit:image(root, "plate", 0, 0, rightW, 36, nil, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 3) })
-	kit:image(moneyPlate, "coin", 6, 10, 16, 16)
-	local goldText = kit:text(moneyPlate, "", 24, 14, 46, 9, { color = C.gold })
-	kit:image(moneyPlate, "gem", 69, 10, 16, 16)
-	local gemText = kit:text(moneyPlate, "", 87, 14, 48, 9, { color = C.gem })
-	local plus = kit:button(moneyPlate, 0, 0, 36, 28, {
+	local moneyPlate = kit:image(root, "plate", 0, 0, rightW, 40, nil, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 3) })
+	kit:image(moneyPlate, "coin", 5, 12, 15, 15)
+	local goldText = kit:text(moneyPlate, "", 22, 16, 48, 9, { color = C.gold, fit = true }) -- room for 6 letters
+	kit:image(moneyPlate, "gem", 73, 12, 15, 15)
+	local gemText = kit:text(moneyPlate, "", 90, 16, 46, 9, { color = C.gem, fit = true })
+	local plus = kit:button(moneyPlate, 0, 0, 36, 32, {
 		color = C.green,
 		onTap = function()
 			ctx.open("Shop", "Gems")
 		end,
 	}, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 4), Name = "BuyGems" })
-	kit:icon(plus.root, "plus", 14, 8)
+	kit:icon(plus.root, "plus", 14, 10)
 
 	-- Battle controls ----------------------------------------------------------------
 	local controlX = waveX + waveW / 2 - 95
-	local pause = kit:button(root, controlX, 41, 62, 34, {
+	local pause = kit:button(root, controlX, 45, 62, 34, {
 		text = "PAUSE",
 		onTap = function()
 			ctx.act("setPaused", not state.controls.paused)
 		end,
 	})
-	local speed = kit:button(root, controlX + 64, 41, 62, 34, {
+	local speed = kit:button(root, controlX + 64, 45, 62, 34, {
 		text = "1X",
 		icon = "fast",
 		color = C.blue,
@@ -106,7 +106,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.act("setSpeed")
 		end,
 	})
-	local auto = kit:button(root, controlX + 128, 41, 62, 34, {
+	local auto = kit:button(root, controlX + 128, 45, 62, 34, {
 		text = "AUTO",
 		color = C.green,
 		onTap = function()
@@ -114,7 +114,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end,
 	})
 
-	local settings = kit:button(root, controlX + 192, 41, 34, 34, {
+	local settings = kit:button(root, controlX + 192, 45, 34, 34, {
 		onTap = function()
 			ctx.open("Settings")
 		end,
@@ -122,21 +122,21 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	kit:image(settings.root, "cog", 7, 5, 20, 20)
 
 	-- Right side: squad power, players, world boss -------------------------------------
-	local side = kit:box(root, 0, 0, 130, 122, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
+	local side = kit:box(root, 0, 0, 130, 128, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 45) })
 	local powerPlate = kit:image(side, "card", 0, 0, 130, 20, nil, SMALL_PLATE)
 	kit:image(powerPlate, "swords", 3, 2, 16, 16)
-	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right" })
+	local powerText = kit:text(powerPlate, "", 22, 6, 102, 9, { color = C.orange, align = "right", fit = true })
 	local socialPlate = kit:image(side, "card", 0, 22, 130, 20, nil, SMALL_PLATE)
 	local onlineText = kit:text(socialPlate, "", 7, 6, 116, 9, { color = C.white })
-	local bossPlate = kit:tap(side, "button", 0, 44, 130, 26, C.red, function()
+	local bossPlate = kit:tap(side, "button", 0, 44, 130, 32, C.red, function()
 		ctx.toggle("WorldBoss")
 	end, { Name = "WorldBoss" })
 	local bossDot = kit:icon(bossPlate, "dot", 122, -2)
-	kit:text(bossPlate, "WORLD BOSS", 0, 3, 130, 8, { align = "center", outline = true })
-	local bossText = kit:text(bossPlate, "", 0, 12, 130, 8, { align = "center", color = C.gold })
+	kit:text(bossPlate, "WORLD BOSS", 0, 5, 130, 8, { align = "center", outline = true })
+	local bossText = kit:text(bossPlate, "", 0, 16, 130, 8, { align = "center", color = C.gold })
 
 	-- Menu tiles -----------------------------------------------------------------------
-	local tileTop = math.max(topBottom, 42)
+	local tileTop = math.max(topBottom, 45)
 	local step = math.min(50, math.floor((H - tileTop - 4) / #MENU))
 	local tiles: { [string]: { root: ImageButton, dot: ImageLabel, mark: ImageLabel } } = {}
 	local tileY: { [string]: number } = {}
@@ -156,10 +156,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		tiles[id] = { root = tile, dot = dot, mark = mark }
 	end
 	-- Two more menus under the world boss; each hides until the server runs it.
-	addTile(side, "Quests", "QUEST", "scroll", C.teal, 39, 72)
-	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 72)
-	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 72)
-	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 72)
+	addTile(side, "Quests", "QUEST", "scroll", C.teal, 39, 78)
+	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 78)
+	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 78)
+	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 78)
 	for i, item in MENU do
 		tileY[item.id] = tileTop + (i - 1) * step
 		addTile(root, item.id, item.label, item.icon, item.color, 3, tileY[item.id])
@@ -182,10 +182,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.act("ultimate", i)
 		end, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, cardsX + (i - 1) * (cardW + 3), 1, -4) })
 		local picture, draw = kit:dragon(card, 5, 16, 35, "bust")
-		local name = kit:text(card, "", 6, 6, cardW - 10, 9)
-		local level = kit:text(card, "", 44, 18, 54, 8, { color = C.gold })
-		local hp = kit:bar(card, 43, 28, 56, 11, C.hp, true)
-		local energy = kit:bar(card, 43, 41, 56, 8, C.energy)
+		local name = kit:text(card, "", 6, 5, cardW - 10, 9)
+		local level = kit:text(card, "", 44, 16, 54, 8, { color = C.gold, fit = true })
+		local hp = kit:bar(card, 43, 26, 56, 14, C.hp, true)
+		local energy = kit:bar(card, 43, 42, 56, 8, C.energy)
 		local dim = kit:box(card, 4, 4, cardW - 8, cardH - 8, { BackgroundTransparency = 0.45, BackgroundColor3 = C.ink, Visible = false })
 		local ready = kit:image(card, "select", -2, -2, cardW + 4, cardH + 4)
 		ready.Visible = false
@@ -480,7 +480,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	ctx.onTick(function()
 		local boss = state.worldBoss
 		bossPlate.Visible = boss ~= nil and (opened("WorldBoss") or boss.canFight and boss.here and opened("Summon"))
-		local y = if bossPlate.Visible then 72 else 44
+		local y = if bossPlate.Visible then 78 else 44
 		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
 		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
 		-- The books fill the next row, or move up while neither of those two is open yet.
