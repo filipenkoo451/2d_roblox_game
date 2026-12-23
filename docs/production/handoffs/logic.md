@@ -236,6 +236,7 @@ Requests (`CollectionRequest`):
 ## Squad formation (`src/shared/SquadLayout.luau`)
 
 - The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; front and back rows alternate and each post further back stands a little higher (depth); dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
+- A dragon for which `Hud.app().isSurprise(id)` is true (the Mythic gift before its hatch scene) is not drawn and takes no place; it joins at the first `WaveStart` after the scene (GUI item 31).
 - Effects, heal rings and pop-up numbers use each dragon's real spot (the squad member's `x`, `y` and `height`).
 - `tests/specs/formation.luau` checks the four biggest dragons of every world on phone and PC sizes.
 ## After a loss: the retry note
