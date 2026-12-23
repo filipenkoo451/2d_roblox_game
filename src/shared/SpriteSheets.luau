@@ -10,11 +10,14 @@
 
 local EnemySheets = require(script.Parent:WaitForChild("EnemySheets"))
 
-export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2?, flies: boolean? }
+export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2?, flies: boolean?, frames: { [string]: { Vector2 } }?, fps: number? }
 
 -- flies = true: the picture shows the dragon in the air (no feet on the ground), so the
 -- squad layout can raise it above the ground dragons. Left out = stands on the ground.
 -- bust = head centre in frame px, for portraits and for keeping heads uncovered.
+-- frames (animated dragons): lists of cells in the sheet, e.g. idle = { (0,0), (1,0), ... } and
+-- walk = { (0,1), (1,1), (0,1), (2,1) }. A cell's ImageRectOffset is cell * size; the flash sheet
+-- uses the same grid. Left out = a still dragon. fps = frames per second (default 8).
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
 		image = "rbxassetid://107351735440021",
