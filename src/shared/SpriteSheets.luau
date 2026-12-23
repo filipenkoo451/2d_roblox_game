@@ -20,9 +20,11 @@ export type Sheet = { image: string, flash: string?, aura: string?, size: number
 -- uses the same grid. Left out = a still dragon. fps = frames per second (default 8).
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
-		image = "rbxassetid://107351735440021",
-		flash = "rbxassetid://136679504415735",
+		image = "rbxassetid://117577580578673", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://124144773524251",
 		size = 128, -- px, square frame
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Frostnip = {
 		image = "rbxassetid://79827137690831",
@@ -74,11 +76,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(157, 55), -- head centre in the frame, for close-up portraits
 	},
 	Goldenroot = {
-		image = "rbxassetid://70879873256142",
-		flash = "rbxassetid://94092956780931",
+		image = "rbxassetid://126741728053565", -- sheet: 4 x 2 frames
+		flash = "rbxassetid://104085980549949",
 		aura = "rbxassetid://72691825502743",
 		size = 192,
 		bust = Vector2.new(160, 75), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Pyrecrest = {
 		image = "rbxassetid://97409975279476",
@@ -388,12 +392,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(143, 90), -- head centre in the frame, for close-up portraits
 	},
 	Empyrix = {
-		image = "rbxassetid://129308301707865",
-		flash = "rbxassetid://137679650298347",
-		aura = "rbxassetid://80660035097495",
+		image = "rbxassetid://86928183885961", -- sheet: 4 x 2 frames, wing beat in row 1
+		flash = "rbxassetid://118765545958256",
+		aura = "rbxassetid://120154818762939",
 		size = 192,
-		bust = Vector2.new(133, 63), -- head centre in the frame, for close-up portraits
+		bust = Vector2.new(133, 59), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vector2.new(3, 0) } },
+		fps = 8,
 	},
 	Lumenara = {
 		image = "rbxassetid://113936167326760",
