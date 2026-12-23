@@ -16,7 +16,7 @@ local Popups = {}
 
 function Popups.dragonOdds(ctx: Context.Context)
 	local kit, summon = ctx.kit, ctx.store.state.summon
-	local body = ctx.dialog("CHANCE OF EVERY DRAGON", 460, 250)
+	local body = ctx.dialog("ALL ODDS", 460, 250)
 	kit:text(body, "EACH", 292, 0, 64, 10, { align = "right", color = C.muted })
 	kit:text(body, "10TH*", 366, 0, 68, 10, { align = "right", color = C.muted })
 	local grid = kit:grid(body, 0, 13, 444, 166, 438, 15, function(cell)
@@ -33,7 +33,15 @@ function Popups.dragonOdds(ctx: Context.Context)
 			tenth.Text = if entry.tenth then Format.chance(entry.tenth) else ""
 		end
 	end)
-	grid.set(summon.dragonOdds)
+	-- Whole rarities first, then every dragon in them.
+	local rows: { Types.DragonOdds } = {}
+	for i, entry in summon.odds do
+		table.insert(rows, { id = entry.rarity, name = "Any " .. entry.rarity, art = "", element = "", rarity = entry.rarity, chance = entry.chance, tenth = summon.tenthOdds[i].chance })
+	end
+	for _, entry in summon.dragonOdds do
+		table.insert(rows, entry)
+	end
+	grid.set(rows)
 	kit:text(body, "*" .. Parts.tenthRule(summon.tenthOdds), 4, 184, 436, 22, { color = C.muted, wrap = true })
 end
 

@@ -118,8 +118,8 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 			local lift = SquadLayout.FLY_LIFT + (if (n - 1) % 2 == 1 then SquadLayout.FLY_BACK_EXTRA else 0)
 			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
 		end
-		local first, last = order[1], order[count]
-		local least, most, sumLeast, sumMost = {}, {}, 0, 0
+		local first = order[1]
+		local least, most = {}, {}
 		for n = 2, count do
 			local right, me = order[n - 1], order[n]
 			local reach = if flying[right] ~= flying[me] then SquadLayout.REACH_FLY else SquadLayout.REACH_GROUND
@@ -135,20 +135,31 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 				end
 			end
 			most[n] = math.max(least[n], (widths[right] + widths[me]) / 2 * SquadLayout.SPREAD)
-			sumLeast += least[n]
-			sumMost += most[n]
 		end
-		local room = (SquadLayout.FRONT_RIGHT - widths[first] / 2) - (leftLimit + widths[last] / 2)
-		if sumLeast <= room or squeeze <= SquadLayout.MIN_SQUEEZE then
-			local t = if sumMost > sumLeast then math.clamp((room - sumLeast) / (sumMost - sumLeast), 0, 1) else 1
-			local fitIn = if sumLeast > room and sumLeast > 0 then math.max(0, room) / sumLeast else 1
-			xs[first] = SquadLayout.FRONT_RIGHT - widths[first] / 2
+		-- How far each dragon may be from the front one before its left edge is under the
+		-- menus, and how far the gaps put it (the tightest and the most spread out).
+		local front = SquadLayout.FRONT_RIGHT - widths[first] / 2
+		local fits, spread, fitIn = true, 1, 1
+		local dLeast, dMost = 0, 0
+		for n = 2, count do
+			dLeast += least[n]
+			dMost += most[n]
+			local cap = front - leftLimit - widths[order[n]] / 2
+			if dLeast > cap then
+				fits = false
+				fitIn = math.min(fitIn, math.max(0, cap) / dLeast)
+			elseif dMost > dLeast then
+				spread = math.min(spread, (cap - dLeast) / (dMost - dLeast))
+			end
+		end
+		if fits or squeeze <= SquadLayout.MIN_SQUEEZE then
+			spread = if fits then math.clamp(spread, 0, 1) else 0
+			xs[first] = front
 			for n = 2, count do
-				xs[order[n]] = xs[order[n - 1]] - (least[n] + (most[n] - least[n]) * t) * fitIn
+				xs[order[n]] = xs[order[n - 1]] - (least[n] + (most[n] - least[n]) * spread) * (if fits then 1 else fitIn)
 			end
 			break
-		end
-		squeeze -= 0.25
+		end		squeeze -= 0.25
 	end
 	for n, i in order do
 		spots[i] = {

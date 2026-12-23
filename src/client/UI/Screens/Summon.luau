@@ -84,21 +84,18 @@ local function buildAltar(ctx: Context.Context, root: Frame): Refresh
 	kit:text(exchange.root, "CHOOSE A", 0, 7, 128, 9, { align = "center", outline = true })
 	kit:text(exchange.root, "MYTHIC", 0, 18, 128, 9, { align = "center", outline = true })
 
-	-- Odds and pity.
+	-- Every rarity's chance stays in sight. The 10th summon and single dragons are one tap away.
 	local middle = kit:image(root, "card", 150, 0, 220, 240)
-	kit:text(middle, "CHANCE", 12, 8, 60, 9, { color = C.gold })
-	kit:text(middle, "EACH", 84, 8, 60, 9, { align = "right", color = C.gold })
-	kit:text(middle, "10TH*", 148, 8, 60, 9, { align = "right", color = C.gold })
-	local drawOdds = Parts.odds(kit, middle, 8, 20, 204, 16)
-	local rule = kit:text(middle, "", 10, 134, 204, 34, { color = C.muted, wrap = true })
+	kit:text(middle, "YOUR CHANCES", 0, 9, 220, 9, { align = "center", color = C.gold })
+	local drawOdds = Parts.odds(kit, middle, 10, 24, 200, 18)
 	local function promise(y: number, rarity: string): TextLabel
-		kit:text(middle, "SURE " .. string.upper(rarity) .. " WITHIN", 10, y, 172, 9, { color = Theme.Rarity[rarity] })
-		return kit:text(middle, "", 172, y, 38, 9, { align = "right" })
+		kit:text(middle, "SURE " .. string.upper(rarity) .. " IN", 12, y, 160, 9, { color = Theme.Rarity[rarity] })
+		return kit:text(middle, "", 168, y, 40, 9, { align = "right" })
 	end
-	local legendaryText = promise(172, "Legendary")
-	local mythicText = promise(186, "Mythic")
-	kit:button(middle, 8, 202, 204, 32, {
-		text = "EVERY DRAGON'S CHANCE",
+	local legendaryText = promise(162, "Legendary")
+	local mythicText = promise(177, "Mythic")
+	kit:button(middle, 8, 196, 204, 36, {
+		text = "ALL ODDS",
 		onTap = function()
 			Popups.dragonOdds(ctx)
 		end,
@@ -130,8 +127,7 @@ local function buildAltar(ctx: Context.Context, root: Frame): Refresh
 		local summon = state.summon
 		local free = summon.free > 0
 		local gems = summon.balance or state.player.gems
-		drawOdds(summon.odds, summon.tenthOdds)
-		rule.Text = "*" .. Parts.tenthRule(summon.tenthOdds)
+		drawOdds(summon.odds)
 		bannerText.Text = string.upper(summon.banner)
 		legendaryText.Text = tostring(summon.legendaryIn)
 		mythicText.Text = tostring(summon.mythicIn)
@@ -146,10 +142,10 @@ local function buildAltar(ctx: Context.Context, root: Frame): Refresh
 		freeText.Text = if free then summon.free .. " LEFT TODAY" else ""
 		setTen(Format.short(summon.costTen))
 		ten.setEnabled(gems >= summon.costTen)
-		guarantee.Text = "X10 ALWAYS HAS " .. Parts.a(summon.tenGuarantee) .. " OR BETTER"
+		guarantee.Text = "X10: " .. Parts.a(summon.tenGuarantee) .. " OR BETTER"
 		noteText.Text = if summon.balance
 			then "ONLY GEMS YOU EARN BY PLAYING WORK HERE. YOU HAVE " .. Format.short(summon.balance) .. " OF THEM."
-			else "COPIES OF A DRAGON YOU OWN BECOME STARS. EVERY SUMMON GIVES 1 STAR DUST."
+			else "COPIES MAKE YOUR DRAGONS STRONGER"
 		noteText.TextColor3 = if summon.balance then C.orange else C.muted
 	end
 end

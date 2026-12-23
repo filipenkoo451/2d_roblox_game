@@ -90,7 +90,7 @@ local function build(ctx: Context.Context, content: Frame)
 	for i = 1, #Pets.SLOT_WAVES do
 		bonus[i] = kit:text(top, "", 152, 7 + i * 11, 180, 9, { color = C.good })
 	end
-	local bonusHint = kit:text(top, "BRING A PET TO MAKE ALL DRAGONS STRONGER", 152, 7, 184, 40, { color = C.muted, wrap = true })
+	local bonusHint = kit:text(top, "BRING A PET TO MAKE ALL DRAGONS STRONGER", 154, 9, 176, 36, { color = C.muted, wrap = true })
 
 	-- Every pet there is; the ones not found yet are shadows -------------------------------
 	local grid = kit:grid(content, 0, 58, 340, 182, 53, 58, function(cell)

@@ -103,11 +103,19 @@ local DEVICES = {
 }
 local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Codex", "Ranks", "Quests", "Settings" }
 
-local function mount(device)
+local NEWCOMER = { wave = { world = 1, worldName = "", wave = 1, best = 1, boss = false }, worlds = { { id = 1, name = "", element = "Nature", unlocked = true, best = 1 } }, eggs = {}, nests = { { unlocked = true } }, gear = {}, pets = {}, petSlots = 0, team = { "d1" }, fighting = { "d1" }, worldBoss = { here = false, endsAt = 0, nextAt = 2700, bossId = "Grumblemill", canFight = false, board = {} }, rush = { tickets = 1, lineup = 0, best = 0 }, tutorial = { step = 2, id = "Fight", done = false, altarOpen = false } }
+
+-- `newcomer` starts on wave 1 with one dragon and nothing else.
+local function mount(device, newcomer)
 	local world = FakeUi.new(".", device.size, device.bar, overrides)
 	local ui = world.client.UI
 	local Store, Sample, App = world.load(ui.Store), world.load(ui.Sample), world.load(ui.App)
 	local store = Store.new(Sample.state(0))
+	if newcomer then
+		for key, value in NEWCOMER do
+			store.state[key] = value
+		end
+	end
 	local app
 	local actions = Sample.actions(store, function()
 		return world.services.Players.LocalPlayer:GetServerTimeNow()
@@ -170,7 +178,7 @@ end
 for _, device in DEVICES do
 	local world, app, store = mount(device)
 	save(world, device, "hud")
-	app.showSkill("Lava Rend", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), "Blazehorn", "Fire")
+	app.showSkill("Crownfire Inferno", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), store.state.dragons[1].art, "Fire")
 	app.showWave("Wave cleared! +120 gold")
 	world.advance(0.6)
 	save(world, device, "banner")
@@ -248,6 +256,22 @@ for _, device in DEVICES do
 	world.advance(1)
 	save(world, device, "secret_warning")
 	world.advance(3)
+	-- Beating a world's boss, and the squad that has to repeat a wave after a loss.
+	store:patch({ retry = { wave = 20, level = 7, boss = true } })
+	save(world, device, "retry")
+	store:patch({ retry = false })
+	assert(world.gui.GameUi.Hud.Retry.props.Visible == false, "the retry button should go")
+	save(world, device, "retry_over")
+	app.showVictory(1, { gold = 48200, gems = 100, egg = "Epic" })
+	world.advance(2)
+	save(world, device, "victory")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	world.advance(1.2)
+	app.showVictory(6, { gold = 48200 })
+	world.advance(2)
+	save(world, device, "victory_long")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	world.advance(1.2)
 	app.open("Worlds")
 	app.showWorld(2)
 	assert(not world.gui.GameUi:FindFirstChild("Window"), "arriving should close the map")
@@ -345,6 +369,10 @@ for _, device in DEVICES do
 	tap(world, "OFF")
 	app.close()
 	guide("LevelUp")
+	save(world, device, "guide_egg_first") -- an egg still waits, so that comes first
+	local eggs = store.state.eggs
+	store:patch({ eggs = {} })
+	guide("LevelUp")
 	app.open("Dragons")
 	world.advance(0.6)
 	save(world, device, "guide_level")
@@ -375,7 +403,7 @@ for _, device in DEVICES do
 	save(world, device, "guide_banner")
 	world.advance(1.2)
 	assert(hintShows(), "the hint should come back after the banner")
-	store:patch({ tutorial = { step = 7, done = true, altarOpen = true } })
+	store:patch({ eggs = eggs, tutorial = { step = 7, done = true, altarOpen = true } })
 	local function reveal()
 		return world.gui.GameUi:FindFirstChild("Reveal")
 	end
@@ -387,14 +415,14 @@ for _, device in DEVICES do
 	world.advance(1.2)
 	save(world, device, "present_open")
 	reveal().events.Activated:Fire()
-	world.advance(0.5)
+	world.advance(1.5)
 	reveal().events.Activated:Fire()
 	world.advance(1.15)
 	save(world, device, "present_burst")
 	world.advance(1.5)
 	save(world, device, "present_mythic")
 	reveal().events.Activated:Fire()
-	world.advance(0.1)
+	world.advance(1.1)
 	app.showWelcome("+12.4K", "7H 32M", "+3.10K XP", 4)
 	world.advance(0.5)
 	save(world, device, "welcome_xp")
@@ -403,7 +431,7 @@ for _, device in DEVICES do
 	app.open("Shop", "Gems")
 	save(world, device, "gems")
 	app.open("Summon")
-	tap(world, "EVERY DRAGON'S CHANCE")
+	tap(world, "ALL ODDS")
 	save(world, device, "odds")
 	app.open("Summon")
 	local player = table.clone(store.state.player)
@@ -428,6 +456,7 @@ for _, device in DEVICES do
 	world.advance(4)
 	save(world, device, "summon_copy")
 	world.gui.GameUi.Reveal:Destroy()
+	world.advance(1.1)
 	app.showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary", element = "Fire", isNew = true })
 	world.advance(1.95)
 	save(world, device, "peek")
@@ -438,23 +467,70 @@ end
 -- Smoke test: tap everything on every screen, then check closing gives every instance back.
 do
 	local world, app, store = mount(DEVICES[1])
+	local function shown(name)
+		return world.gui.GameUi:FindFirstChild(name)
+	end
+	-- The login gift opens by itself once, after a wave and when nothing else is going on.
 	app.setSpecialFight(true)
-	store:patch({ daily = store.state.daily })
-	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should wait for a special boss fight")
-	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
+	app.waveCleared(false)
+	world.advance(1)
+	assert(not shown("Window"), "the login gift should wait for a special boss fight")
 	app.setSpecialFight(false)
-	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should wait for a scene, too")
-	world.gui.GameUi.Reveal:Destroy()
-	world.advance(0.2)
-	assert(world.gui.GameUi:FindFirstChild("Window"), "a waiting login gift should open by itself")
+	app.waveCleared(true)
+	world.advance(1)
+	assert(not shown("Window"), "the login gift shouldn't open right before a boss")
+	app.waveCleared(false)
 	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
-	assert(not world.gui.GameUi:FindFirstChild("Window"), "a gift shouldn't open on top of the login gift")
+	world.advance(1)
+	assert(not shown("Window"), "the login gift should wait for a scene, too")
 	world.gui.GameUi.Reveal:Destroy()
-	world.advance(0.2)
-	assert(world.gui.GameUi:FindFirstChild("Window"), "the login gift should come back after the scene")
+	world.advance(1.2)
+	app.waveCleared(false)
+	world.advance(1)
+	assert(shown("Window"), "a waiting login gift should open by itself")
+	shown("Window").children[1].events.Activated:Fire()
+	assert(shown("Window"), "a tap beside the login gift shouldn't close it")
+	-- Scenes wait for an open window, and for each other.
+	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
+	app.showGift("Your first gear!", "COMMON SADDLE", { icon = "Saddle", rarity = "Common", text = "" })
+	world.advance(3)
+	assert(not shown("Reveal"), "a gift shouldn't open on top of a window")
+	app.showPet("StormWyvern", true)
+	assert(shown("Reveal"), "what the player asked for shows right away")
+	world.gui.GameUi.Reveal:Destroy()
 	app.close()
-	store:patch({ daily = store.state.daily })
-	assert(not world.gui.GameUi:FindFirstChild("Window"), "the login gift should open only once")
+	world.advance(1.2)
+	assert(shown("Reveal"), "the gift should come once the window is closed")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(0.5)
+	assert(not shown("Reveal"), "there should be a pause between two scenes")
+	world.advance(0.7)
+	assert(shown("Reveal"), "the second gift never came")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(1.2)
+	app.waveCleared(false)
+	world.advance(1)
+	assert(not shown("Window"), "the login gift should open only once")
+	-- A new dragon has no card, and no message names it, until its egg opened.
+	local function cardOf(name)
+		for _, button in buttons(world.gui, {}) do
+			for _, child in button.children do
+				if child.props.Text == name then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local newest = store.state.dragons[1]
+	assert(cardOf(string.upper(newest.name)), "the squad has cards")
+	app.showHatch({ name = newest.name, art = newest.art, rarity = newest.rarity, element = newest.element, isNew = true })
+	app.toast(newest.name .. " joins your squad")
+	store:patch({ dragons = store.state.dragons })
+	assert(not cardOf(string.upper(newest.name)), "the card gives the new dragon away")
+	world.gui.GameUi.Reveal:Destroy()
+	assert(cardOf(string.upper(newest.name)), "the card should come back after the scene")
+	world.advance(3)
 	local before = world.instances()
 	for _ = 1, 10 do
 		for _, screen in SCREENS do
@@ -488,6 +564,39 @@ do
 	assert(#world.gui.children == 0, "destroy left something behind")
 	assert((world.sounds.Tap or 0) > 50 and world.sounds.Upgrade, "taps should be heard")
 	print(taps .. " taps without an error, no leaks")
+end
+
+do
+	-- A brand new player sees only the menus that have something to do.
+	local world, _, store = mount(DEVICES[1], true)
+	local _, _, rich = mount(DEVICES[1])
+	local old = rich.state
+	world.advance(0.3)
+	save(world, DEVICES[1], "first_minute")
+	local hudFrame = world.gui.GameUi.Hud
+	assert(not hudFrame.Pets.props.Visible and hudFrame.Dragons.props.Visible, "menus should open one by one")
+	store:patch({ gear = old.gear })
+	world.advance(0.3)
+	assert(hudFrame.Gear.props.Visible, "the first gear should open the gear menu")
+	save(world, DEVICES[1], "first_gear")
+	world.advance(1)
+	-- Shown again twice at once: it still ends at its full size, and stays when the gear is gone.
+	local full = hudFrame.Dragons.props.Size
+	store:patch({ gear = {}, eggs = old.eggs })
+	store:patch({ eggs = {} })
+	world.advance(1)
+	for _, id in { "Gear", "Eggs" } do
+		assert(hudFrame[id].props.Visible, "a menu that opened should stay open")
+		assert(hudFrame[id].props.Size == full, `the {id} button stayed small`)
+	end
+	local kit = world.load(world.client.UI.Kit).new(1)
+	kit:pop(hudFrame.Gear, 0.4)
+	kit:pop(hudFrame.Gear, 0.4)
+	world.advance(1)
+	assert(hudFrame.Gear.props.Size == full, "two pops at once left the button small")
+	store:patch({ tutorial = { step = 6, id = "NestThief", done = false, altarOpen = true } })
+	world.advance(0.3)
+	save(world, DEVICES[1], "altar_opens")
 end
 
 -- The live connection, with nothing but the server's attributes.
@@ -575,7 +684,7 @@ do
 	world.advance(7) -- opens by itself
 	save(world, device, "live_gift")
 	reveal().events.Activated:Fire()
-	world.advance(4.5)
+	world.advance(5.5)
 	save(world, device, "live_gift_hatch")
 	reveal():Destroy()
 	world.advance(1)
@@ -664,7 +773,7 @@ do
 	world.advance(0.5)
 	save(world, device, "welcome")
 	world.gui.GameUi.Reveal:Destroy()
-	world.advance(1)
+	world.advance(1.1)
 	assert(world.gui.GameUi:FindFirstChild("Reveal"), "the second reveal never came")
 	world.advance(14)
 	assert(not world.gui.GameUi:FindFirstChild("Reveal"), "an unwatched hatch should close itself, and a common copy shouldn't show")

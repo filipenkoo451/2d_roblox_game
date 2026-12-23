@@ -95,6 +95,7 @@ The squad changes take effect at the next wave.
 - **Tutorial step `LevelUp`** (`Tap TEAM and level up your dragons with Gold!`) sits between `FirstGear` and `MiniBoss`. It opens as soon as a first level is affordable, even if earlier steps are still open, and closes on any `LevelDragon` or `LevelAll`. It is skipped for anyone who already bought a level. Old saves move over (`counters.tutorialVersion = 2`): finished players stay finished, and anyone before the wave 10 gift who never bought a level lands on it.
 - **The tutorial Mythic** starts at the player's level and joins the squad: in a free spot, or in place of the weakest member (lowest power). The only Guardian or the only Mystic is never replaced.
 - **First levels:** XP for levels 1 to 3 is `CombatConfig.EarlyXp` (0.23, 0.3, 0.5) of the curve, and levels 4 to 9 cost a bit more, so the total to level 10 is unchanged. Level 2 comes at about wave 5, so the first Gold level opens there. The `LevelUp` hint names the blocker: Gold, or the player level.
+- **Tutorial, version 3 (playtest 2026-12-22):** every step stays until it is really done; `counters.tutorialDone` records them. Order: Starter, Fight, FirstEgg, LevelUp, FirstGear, MiniBoss, NestThief. A step whose gift hasn't come yet (egg, saddle), or LevelUp before a level is affordable, waits, and the next open step shows instead; `tutorial.step` is 0 while nothing is open. LevelUp comes before FirstGear, and FirstGear shows again after it. The Fight step is closed only by a tapped ultimate (or after wave 6): while Starter or Fight is open, auto does not fire ultimates. Gift scenes (`Gift`) are sent at least 4 s apart. Old saves keep every step before their old place as done, except LevelUp unless the tutorial was finished or the wave 10 gift was had.
 - **Tutorial eggs:** a Common egg after wave 5. Beating the wave 15 tutorial boss gives the world 1 Mythic as an instant hatch, once.
 - **Egg skips** go through monetization (`QuoteHatchSkip` / `SkipHatch`). `egg uid` is the same id.
 
@@ -237,6 +238,18 @@ Requests (`CollectionRequest`):
 - The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; front and back rows alternate and each post further back stands a little higher (depth); dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
 - Effects, heal rings and pop-up numbers use each dragon's real spot (the squad member's `x`, `y` and `height`).
 - `tests/specs/formation.luau` checks the four biggest dragons of every world on phone and PC sizes.
+## After a loss: the retry note
+
+- When the whole squad faints, it drops back one wave and replays it until the next player level, then tries again. `TeamDown` now has `{ wave, lostWave, retryAtLevel }`.
+- While that lasts, `Controls.retry = { wave, atLevel, boss }` (the lost wave, the level it tries again at, and whether that wave is a boss). It is nil again once the squad moves on, buys a dragon level, travels or picks a starter. The battle view patches it into the HUD as `retry = { wave, level, boss }`, and `false` when it is over (GUI item 29).
+- "Try now": `CombatEvent` `RetryNow` (`Hud.actions.retryWave()`, also `retryNow()`) goes back to the lost wave at once. Ignored during special fights.
+
+## Beating a world boss
+
+- The first clear of a world pays `CombatConfig.WorldClear.gems[world]` earned Gems, once (`counters.worldRewards`, recorded in the same step). Worlds 1 to 8 pay 100, 100, 100, 100, 150, 150, 200, 300 (balance chat). The last world (8) has no next world: its boss pays once too, the squad stays in World 8, and the events say `finalWorld = true` with no `nextWorld`. Saves that beat a world before this change get nothing for it. The next world's first wave waits `pauseSeconds` (6 s), so its banner and the victory scene never cover a fight.
+- `CombatEvent` `WorldCleared { cleared, nextWorld?, finalWorld?, bossId, rewards = { gems?, egg? }, pauseSeconds }` (real seconds). The battle view calls `Hud.app().showWorldCleared(data)` if the GUI has it, otherwise a toast. `WaveCleared` also carries `worldCleared` and, when beating the boss paid something, `rewards = { gems, egg }` (GUI item 30).
+- No wave egg drops in World 1 before the "Your first egg" gift. Boss eggs still drop.
+- On phones (screens under 500 points tall) enemies stand 0.055 apart instead of 0.065, so the right-hand menus don't cover the last one.
 
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 

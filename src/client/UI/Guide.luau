@@ -12,7 +12,7 @@ local COMING = "KEEP FIGHTING. A GIFT IS ON ITS WAY!"
 local Guide = {}
 
 -- Where an arrow can point: `x`, `y` is the hint's corner beside it, in art pixels.
-export type Spot = { root: GuiObject, w: number, h: number, side: "right" | "top", x: number, y: number }
+export type Spot = { root: GuiObject, w: number, h: number, side: "right" | "top", x: number, y: number, rest: boolean? } -- rest: the hint stays at its resting place
 export type Spots = {
 	menu: (id: string) -> Spot?,
 	readyCard: () -> Spot?, -- the first dragon whose ultimate is ready
@@ -82,11 +82,38 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 			end
 			shown, label = upper, kit:text(plate, upper, 10, 10, inner + 2, h - 14, { wrap = true, top = true })
 		end
-		local x = if spot then spot.x else spots.restX
-		local y = if not spot then spots.restY elseif spot.side == "top" then spot.y - h else spot.y
+		local x = if spot and not spot.rest then spot.x else spots.restX
+		local y = if not spot or spot.rest then spots.restY elseif spot.side == "top" then spot.y - h else spot.y
 		plate.Position = kit:at(0, x, 0, y)
 		inTheWay = y < spots.bannerBottom
 		showPlate()
+	end
+
+	-- An egg or a piece of gear that nobody used yet comes before anything a later step asks for.
+	local function unfinished(): (string?, Spot?)
+		local freeNest = false
+		for _, nest in state.nests do
+			freeNest = freeNest or nest.unlocked and not nest.egg
+		end
+		if freeNest and #state.eggs > 0 and not state.autoNest then
+			return "PUT YOUR EGG IN A NEST!", spots.menu("Eggs")
+		end
+		for _, gear in state.gear do
+			if gear.wornBy then
+				return nil, nil
+			end
+		end
+		for _, gear in state.gear do
+			for i, def in Theme.GearSlots do
+				for _, uid in state.team do
+					local dragon = ctx.findDragon(uid)
+					if def.id == gear.slot and dragon and i <= dragon.gearSlots then
+						return "PUT GEAR ON A DRAGON TO MAKE IT STRONGER!", spots.menu("Gear")
+					end
+				end
+			end
+		end
+		return nil, nil
 	end
 
 	-- What to do now: the hint, and what to tap for it.
@@ -112,6 +139,10 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 				return "PUT GEAR ON A DRAGON TO MAKE IT STRONGER!", spots.menu("Gear")
 			end
 			return COMING, nil
+		end
+		local text, spot = unfinished()
+		if text then
+			return text, spot
 		elseif step.id == "LevelUp" then
 			if state.levelAll and state.levelAll.levels > 0 then
 				return "LEVEL UP YOUR DRAGONS!", spots.menu("Dragons")

@@ -44,6 +44,7 @@ local GROUND_Y = 0.70
 local DRAGON_SIZE = 0.16
 local FRONT_X = 0.53 -- where the first enemy stops
 local ENEMY_GAP = 0.065
+local PHONE_ENEMY_GAP = 0.055 -- phones: a bit closer, so the right-hand menus never cover the last enemy
 
 -- Squad formation: see Shared/SquadLayout (posts by role, fliers above, heads kept clear).
 local BODY_WIDTH = SquadLayout.BODY_WIDTH
@@ -445,6 +446,10 @@ local function clearEnemies()
 	table.clear(enemyViews)
 end
 
+local function enemyGap(): number
+	return if gui.AbsoluteSize.Y > 0 and gui.AbsoluteSize.Y < 500 then PHONE_ENEMY_GAP else ENEMY_GAP
+end
+
 local function spawnEnemy(info: any)
 	local isBoss = info.tier ~= nil
 	local size = if isBoss then TIER_SIZE[info.tier] or 0.2 else (ROLE_LOOK[info.role] or ROLE_LOOK.Grunt).size
@@ -475,7 +480,7 @@ local function spawnEnemy(info: any)
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, math.max(topPad, 0.05), 0),
 		-- Mob bars are narrower than the space between mobs, so neighbours never merge.
-		Size = if isBoss then UDim2.new(0.6, 0, 0, 7) else UDim2.fromOffset(math.max(8, math.floor(stage.AbsoluteSize.X * ENEMY_GAP * 0.8)), 7),
+		Size = if isBoss then UDim2.new(0.6, 0, 0, 7) else UDim2.fromOffset(math.max(8, math.floor(stage.AbsoluteSize.X * enemyGap() * 0.8)), 7),
 		BackgroundColor3 = Color3.fromRGB(24, 20, 37), -- dark edge
 		BorderSizePixel = 0,
 		ZIndex = 2,
@@ -484,7 +489,7 @@ local function spawnEnemy(info: any)
 	}, frame)
 	local hpBar = make("Frame", { Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 2 }, barBack)
 
-	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * ENEMY_GAP
+	local stopX = FRONT_X + (if isBoss then 0.1 else 0) + (info.id - 1) * enemyGap()
 	local view: EnemyView = { frame = frame, bar = hpBar, size = size * (1 - topPad), element = info.element, role = info.role, tier = info.tier }
 	enemyViews[info.id] = view
 	-- The server sends real seconds at the current speed; keep game seconds.
@@ -850,12 +855,31 @@ end
 function handlers.WaveCleared(data)
 	SoundPlayer.play(if data.worldCleared then "WorldCleared" else "WaveCleared")
 	if data.worldCleared then
-		Hud.showWaveText("WORLD CLEARED! On to world " .. tostring(data.world), GOLD)
+		-- (The GUI's victory scene shows the world cleared and its reward.)
 	else
 		Hud.showWaveText("WAVE CLEARED!  +" .. shortNumber(data.gold) .. " Gold", GOLD)
 	end
 	marching = true
 	Background.setMarching(not paused)
+end
+
+-- Beating a world boss: the GUI's victory scene if it has one (with the reward), else a line.
+function handlers.WorldCleared(data)
+	local shown = pcall(function()
+		Hud.app().showWorldCleared(data) -- { cleared, nextWorld, bossId, rewards = { gems?, egg? }, pauseSeconds }
+	end)
+	if not shown then
+		local parts = {}
+		if data.rewards.gems then
+			table.insert(parts, "+" .. tostring(data.rewards.gems) .. " GEMS")
+		end
+		if data.rewards.egg then
+			table.insert(parts, string.upper(data.rewards.egg) .. " EGG")
+		end
+		if #parts > 0 then
+			Hud.showToast("World " .. tostring(data.cleared) .. " cleared! " .. table.concat(parts, " + "))
+		end
+	end
 end
 
 function handlers.TeamDown(data)
@@ -921,6 +945,10 @@ end
 
 function handlers.Controls(data)
 	Hud.setControls(data)
+	-- The retry note by the wave plate (GUI item 29): { wave, level, boss } while the
+	-- squad replays an easier wave after a loss, false once that is over.
+	local retry = data.retry
+	Hud.patch({ retry = if retry then { wave = retry.wave, level = retry.atLevel, boss = retry.boss } else false } :: any)
 	local changed = data.speed ~= gameSpeed or data.paused ~= paused
 	if changed then
 		for _, view in enemyViews do

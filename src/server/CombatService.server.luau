@@ -102,6 +102,7 @@ type State = {
 	goldFind: number?,
 	restUntil: number?,
 	farmUntilLevel: number?,
+	retryWave: number?, -- the wave lost on, while farming the one before it
 	pendingUltimates: { [number]: boolean }?,
 }
 
@@ -177,6 +178,16 @@ local function sendControls(player: Player, state: State)
 		auto = state.auto,
 		paused = state.paused,
 		maxSpeed = maxSpeed(player, state.data), -- the speed button cycles 1x up to this
+		-- After a loss: the squad replays the wave before `wave` until the player reaches
+		-- `atLevel`, then tries again. `boss` says whether that wave is a boss. nil = not
+		-- farming. The HUD shows it by the wave plate with a "Try now" button (RetryNow).
+		retry = if state.farmUntilLevel and state.retryWave
+			then {
+				wave = state.retryWave,
+				atLevel = state.farmUntilLevel,
+				boss = Waves.bossFor(state.data.world or 1, state.retryWave, not state.data.counters.tutorialBossDone) ~= nil,
+			}
+			else nil,
 	})
 end
 
@@ -428,7 +439,10 @@ local function onDragonsLevelled(player: Player, changes: any)
 		end
 		applyStats(d, stats)
 	end
-	state.farmUntilLevel = nil
+	if state.farmUntilLevel then
+		state.farmUntilLevel, state.retryWave = nil, nil
+		sendControls(player, state) -- stronger now: the next cleared wave goes on
+	end
 	publishStats(player, state)
 	remote:FireClient(player, "DragonLevel", { changes = changes, team = teamSnapshot(state) })
 	for _, change in changes do
@@ -490,7 +504,8 @@ local stunCheck: (any, number) -> boolean = function()
 	return false
 end
 
-local function useUltimate(player: Player, state: State, index: number): boolean
+-- `manual`: the player tapped it (the tutorial teaches that), not auto.
+local function useUltimate(player: Player, state: State, index: number, manual: boolean?): boolean
 	local dragon = state.team[index]
 	if not dragon or dragon.hp <= 0 or dragon.energy < Config.ENERGY_MAX then
 		return false
@@ -532,7 +547,7 @@ local function useUltimate(player: Player, state: State, index: number): boolean
 	end
 
 	DailyService.progress(player, "ultimate", 1)
-	TutorialService.ultimateUsed(player)
+	TutorialService.ultimateUsed(player, manual)
 	remote:FireClient(player, "Ultimate", {
 		dragon = index,
 		name = ultimate.name,
@@ -1056,25 +1071,63 @@ local function waveCleared(player: Player, state: State, now: number)
 	TutorialService.waveCleared(player, world, cleared, if state.bossId and state.enemies[1] then state.enemies[1].info.tier else nil)
 	DailyService.progress(player, "wave", 1)
 
-	local worldCleared = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world < #Config.Curve.WORLD_HOURS
-		and world >= (data.worldsOpened or 1)
-	if worldCleared then
-		-- Beating the world boss opens the next world and moves the squad there.
-		data.worldsOpened = world + 1
-		data.world = world + 1
-		data.wave = 1
+	-- Beating this world's boss: it opens the next world, except in the last world, which
+	-- has none. Either way the first clear pays its reward once.
+	local bossBeaten = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world >= (data.worldsOpened or 1)
+	local lastWorld = world >= #Config.Curve.WORLD_HOURS
+	local worldCleared = bossBeaten and not lastWorld
+	data.counters.worldRewards = data.counters.worldRewards or {}
+	local finalCleared = bossBeaten and lastWorld and not data.counters.worldRewards[tostring(world)]
+	local worldReward = nil
+	if worldCleared or finalCleared then
+		if worldCleared then
+			data.worldsOpened = world + 1
+			data.world = world + 1
+			data.wave = 1
+		end
+		-- The first clear of each world pays a small reward, once (recorded first).
+		local key = tostring(world)
+		if not data.counters.worldRewards[key] then
+			data.counters.worldRewards[key] = true
+			local reward = Config.WorldClear
+			local gems = reward.gems[world] or 0
+			worldReward = {}
+			if gems > 0 then
+				if monetization == nil then
+					maxSpeed(player, data) -- loads the monetization module
+				end
+				local paid = false
+				if monetization then
+					local ok, result = pcall(monetization.addEarnedGems, player, gems, "WorldCleared")
+					paid = ok and result == true
+				end
+				if paid then
+					worldReward.gems = gems
+				end
+			end
+			if reward.egg and Roster.giveEgg(player, reward.egg, math.min(world + 1, #Config.Curve.WORLD_HOURS), "WorldClear") then
+				worldReward.egg = reward.egg
+			end
+		end
 		task.defer(Roster.push, player) -- the world map and HUD show the new world
+	end
+	if worldCleared then
+		-- (the squad already moved to the new world's wave 1)
 	elseif state.farmUntilLevel and data.level < state.farmUntilLevel then
 		-- After a loss, farm the last cleared wave until the next level-up, then retry
 		-- (instead of fainting on the same wave again and again).
 	else
-		state.farmUntilLevel = nil
+		if state.farmUntilLevel then
+			state.farmUntilLevel, state.retryWave = nil, nil
+			sendControls(player, state) -- the retry note goes away
+		end
 		data.wave += 1
 	end
 	local key = tostring(data.world)
 	data.bestByWorld[key] = math.max(data.bestByWorld[key] or 0, data.wave)
 	data.bestWave = math.max(data.bestWave, curveWave(data))
-	state.restUntil = now + Config.WAVE_BREAK
+	-- A new world waits for its victory scene and banner before the first wave.
+	state.restUntil = now + (if worldCleared or finalCleared then Config.WorldClear.pauseSeconds else Config.WAVE_BREAK)
 	-- A hidden giant may appear after any wave past 40 (design doc section 10).
 	local secretId = Bosses.forWorld(world, "Secret")
 	if not worldCleared and not state.bossId and cleared >= Waves.SECRET_FROM_WAVE - 1 and secretId
@@ -1087,8 +1140,22 @@ local function waveCleared(player: Player, state: State, now: number)
 		gold = bonus,
 		nextWave = data.wave,
 		world = data.world,
-		worldCleared = worldCleared or nil,
+		worldCleared = (worldCleared or finalCleared) or nil,
+		finalWorld = finalCleared or nil, -- the last world's boss: there is no next world
+		rewards = worldReward, -- { gems?, egg? } when beating a world boss paid something (first clear)
 	})
+	if worldCleared or finalCleared then
+		-- For the victory scene: the world beaten, the one opened (nil after the last), and
+		-- what it paid.
+		remote:FireClient(player, "WorldCleared", {
+			cleared = world,
+			nextWorld = if finalCleared then nil else world + 1,
+			finalWorld = finalCleared or nil,
+			bossId = state.bossId,
+			rewards = worldReward or {}, -- { gems?, egg? } on the first clear only
+			pauseSeconds = Config.WorldClear.pauseSeconds / state.speed,
+		})
+	end
 end
 
 local function step(player: Player, state: State)
@@ -1111,7 +1178,7 @@ local function step(player: Player, state: State)
 			local d = state.team[i]
 			if not d or d.hp <= 0 or d.energy < Config.ENERGY_MAX then
 				state.pendingUltimates[i] = nil
-			elseif useUltimate(player, state, i) then
+			elseif useUltimate(player, state, i, true) then
 				state.pendingUltimates[i] = nil
 			end
 		end
@@ -1157,7 +1224,7 @@ local function step(player: Player, state: State)
 		end
 		local interval = d.interval / (1 - (d.slow or 0))
 		if d.hp > 0 and not stunned and now + EPSILON >= d.nextAttack then
-			if state.auto and d.energy >= Config.ENERGY_MAX and useUltimate(player, state, i) then
+			if state.auto and d.energy >= Config.ENERGY_MAX and not TutorialService.holdAutoUltimate(player) and useUltimate(player, state, i) then
 				d.nextAttack = nextDue(d.nextAttack, interval, now)
 			else
 				local target = firstTarget(state)
@@ -1235,11 +1302,14 @@ local function step(player: Player, state: State)
 		publishStats(player, state)
 	elseif #aliveSlots(state) == 0 then
 		-- Whole squad fainted: drop back one wave, level up a bit, try again.
+		local lost = state.data.wave
 		state.data.wave = math.max(1, state.data.wave - 1)
 		state.farmUntilLevel = state.data.level + 1
+		state.retryWave = lost
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
-		remote:FireClient(player, "TeamDown", { wave = state.data.wave })
+		remote:FireClient(player, "TeamDown", { wave = state.data.wave, lostWave = lost, retryAtLevel = state.farmUntilLevel })
+		sendControls(player, state)
 	elseif not anyAlive then
 		waveCleared(player, state, now)
 	end
@@ -1307,6 +1377,14 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 			-- Past the player's top speed, the speed button wraps back to 1x.
 			state.speed = if value <= maxSpeed(player, state.data) then value else 1
 		end
+	elseif kind == "RetryNow" then
+		-- "Try now" from the retry note: back to the lost wave at once.
+		if state.farmUntilLevel and state.retryWave and not state.special then
+			state.data.wave = state.retryWave
+			state.farmUntilLevel, state.retryWave = nil, nil
+			state.restUntil = state.time
+			remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
+		end
 	elseif kind == "SetAuto" then
 		if typeof(value) == "boolean" then
 			state.auto = value
@@ -1328,7 +1406,7 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 		if typeof(value) == "number" and state.team[value] and not state.paused then
 			-- Fire now if possible; otherwise remember the tap and fire as soon as
 			-- there is something to hit, so a quick second tap is never lost.
-			if state.restUntil or not useUltimate(player, state, value) then
+			if state.restUntil or not useUltimate(player, state, value, true) then
 				local dragon = state.team[value]
 				if dragon.hp > 0 and dragon.energy >= Config.ENERGY_MAX then
 					state.pendingUltimates = state.pendingUltimates or {};
@@ -1355,7 +1433,7 @@ end)
 Roster.onStarterChosen(function(player: Player)
 	local state = states[player]
 	if state then
-		state.farmUntilLevel = nil -- a new world or starter starts fresh (BUG-026)
+		state.farmUntilLevel, state.retryWave = nil, nil -- a new world or starter starts fresh (BUG-026)
 		state.restUntil = state.time
 		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
 	end
