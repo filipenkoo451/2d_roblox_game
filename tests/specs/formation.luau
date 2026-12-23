@@ -80,6 +80,15 @@ return function()
 						end
 						assert(hidden / total <= 0.3, `{squad[i]} is {math.floor(hidden / total * 100)}% hidden, {where}`)
 					end
+					-- A dragon on the ground never stands with its feet above a ground dragon
+					-- it is drawn over (it would look as if it hovered in front of it).
+					if not spot.flies then
+						for j, other in spots do
+							if other.z < spot.z and not other.flies and math.abs(spot.x - other.x) < (spot.width + other.width) / 2 then
+								assert(spot.y >= other.y - 1e-6, `{squad[i]}'s feet are above {squad[j]}'s, though it is drawn in front, {where}`)
+							end
+						end
+					end
 					-- No dragon drawn over this one covers its head.
 					local bx, by = Layout.bust(squad[i])
 					if bx and by then
