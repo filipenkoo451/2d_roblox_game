@@ -2,6 +2,7 @@
 -- The odds players see must be the odds the server rolls, and the enemy tables must be complete.
 
 local FakeRoblox = require("../lib/FakeRoblox")
+local Player = require("../lib/Player")
 local Suite = require("../lib/Suite")
 local test, near = Suite.test, Suite.near
 
@@ -67,6 +68,26 @@ return function()
 						end
 					end
 				end
+			end
+		end
+	end)
+
+	test("gear drops come in the slots the Codex shows, in World 1 and World 2", function()
+		local server, m = Player.server()
+		local player = Player.join(server, "Looter")
+		local data = m.Data.getData(player)
+		local Gear = server.module("ReplicatedStorage", "Shared", "Config", "Gear")
+		local TOTAL = 7000
+		for number = 1, 2 do
+			local seen: { [string]: number } = {}
+			for _ = 1, TOTAL do
+				data.gear = {}
+				local uid = m.Gear.give(player, "Common", "Wave", nil, number)
+				local slot = data.gear[uid].slot
+				seen[slot] = (seen[slot] or 0) + 1
+			end
+			for _, slot in Gear.SlotOrder do
+				near((seen[slot] or 0) / TOTAL, Gear.slotChance(number, slot), 0.03, `World {number} {slot}`)
 			end
 		end
 	end)
