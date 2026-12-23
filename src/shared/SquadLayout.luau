@@ -30,7 +30,8 @@ SquadLayout.PHONE_LEFT_LIMIT = 0.06
 SquadLayout.BODY_WIDTH = 0.78 -- a dragon's body is about this share of its frame wide
 SquadLayout.IMAGE_HEIGHT = 0.21 -- a 128 px frame is this share of the screen height
 SquadLayout.POST = { Guardian = 1, Striker = 2, Breath = 2, Mystic = 3 } :: { [string]: number }
-SquadLayout.ROWS = { 0.75, 0.67 } -- front and back rows (feet), alternating
+SquadLayout.ROWS = { 0.76, 0.71 } -- front and back rows (feet), alternating
+SquadLayout.DEPTH_STEP = 0.02 -- each post further back stands this much higher (depth)
 SquadLayout.FLY_LIFT = 0.12 -- how far above its row a flying dragon hovers
 SquadLayout.FLY_BACK_EXTRA = 0.1 -- fliers in the back row hover this much higher still
 SquadLayout.FLY_TOP = 0.17 -- a flier's top never goes above this (the wave plate)
@@ -113,7 +114,7 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 			widths[i], heights[i] = sizeAt(i, squeeze)
 		end
 		for n, i in order do
-			grounds[i] = SquadLayout.ROWS[(n - 1) % 2 + 1]
+			grounds[i] = SquadLayout.ROWS[(n - 1) % 2 + 1] - SquadLayout.DEPTH_STEP * (n - 1)
 			local lift = SquadLayout.FLY_LIFT + (if (n - 1) % 2 == 1 then SquadLayout.FLY_BACK_EXTRA else 0)
 			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
 		end
