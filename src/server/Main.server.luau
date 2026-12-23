@@ -205,6 +205,10 @@ end, function(player, amount, source)
 end)
 
 DailyService.setEggRoom(Roster.hasEggRoom)
+-- Quest progress goes out as a small "Daily" push instead of the whole State.
+DailyService.setDailySender(function(player, daily)
+	Roster.notify(player, "Daily", { now = os.time(), daily = daily })
+end)
 
 -- The Codex: collection per world in every State push; Gems through monetization.
 Roster.addSnapshotPart("codex", function(_player, data)
