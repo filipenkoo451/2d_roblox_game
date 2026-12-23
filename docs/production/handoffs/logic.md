@@ -253,6 +253,12 @@ Requests (`CollectionRequest`):
 - No wave egg drops in World 1 before the "Your first egg" gift. Boss eggs still drop.
 - On phones (screens under 500 points tall) enemies stand 0.055 apart instead of 0.065, so the right-hand menus don't cover the last one.
 
+## Moving dragons: drawn frames (`src/shared/SpriteAnim.luau`)
+
+- Uses the dragon chat's layout (handoffs/dragons.md, PR 155): `frames = { idle = { cells }, walk = { cells } }` and `fps` (default 8) in a SpriteSheets entry. A frame's `ImageRectOffset` is `(offset or 0) + cell * size`; cell (0, 0) is the still picture, so portraits and `bust` keep working. A sheet without `frames` looks exactly as before.
+- The battle view plays all squad dragons from one shared Heartbeat loop. `idle` loops all the time (wing beats, breathing); `walk` plays only while the squad walks between waves, and fliers without a walk row keep their idle loop. Each dragon starts at a different point of its loop (`SpriteAnim.phaseOf`). Body and flash always show the same frame; the aura stays a still. Pause stops the frames; 2x and 3x don't speed them up. The 2 px breathing bob stays on top.
+- `tests/specs/anim.luau` checks the frame maths with a made-up 4 x 2 sheet, and that every real sheet's frames fit in a 1024 px image.
+
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
 | Kind | Data |
