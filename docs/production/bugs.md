@@ -42,7 +42,7 @@ None right now.
   - At phone size most minutes had 0 to 2 frames over 33 ms (up to 61 ms). At PC size nearly every minute stayed at 20 to 23 ms, with single frames of 114 ms (switching the screen size) and 84 ms.
   - Not explained: for about a minute, at minute 62, FPS dropped to about 20 (worst frame 72 ms), then went back to 60. The same fight had run 28 minutes at 60 before, and memory and objects didn't change, so something else on the PC is likely, but that is a guess. Watch for it in Filip's own check.
   - Opening Team and Gear 11 times and Codex 10 times, 10 trips between Worlds 5 and 7 and a 10-minute pause each left the object count where it was. Paused: 0.4 KB/s. The first opening of the menus costs a few frames of up to 58 ms.
-  - Not covered: the world boss (its timer wasn't up in the hour) and a real phone. No errors in the output.
+  - Not covered: a real phone. The world boss timer wasn't up in the hour; a boss fight in a later short session (phone size, level 100 squad, won in under 40 s) ran at 60 FPS, worst frame 20 ms, with a flat object count. No errors in the output.
 - **2026-12-23, Studio at phone size, PRs 150, 152, 154 and 156:** quest progress updates live in the open Quests window; the Secret Bosses hint fits for open and locked worlds; Prismoth is fully visible in World 5; dragons without drawn frames look as before. Nullhound was still hard to see on World 8's dark ground (outline in PR 159).
 
 ## Fixed

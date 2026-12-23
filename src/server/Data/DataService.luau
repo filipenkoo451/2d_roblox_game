@@ -54,14 +54,28 @@ local function keyFor(player: Player): string
 	return "player_" .. player.UserId
 end
 
+-- Pass perks for offline earnings (VIP: 10 hours instead of 8, +10% Gold). Read before
+-- the load, because the UpdateAsync below must not wait. Main wires `offlinePerks` to
+-- monetization; without it everyone gets the plain numbers.
+export type OfflinePerks = { capHours: number, goldMultiplier: number }
+local function plainPerks(): OfflinePerks
+	return { capHours = Config.Offline.capHours, goldMultiplier = 1 }
+end
+local offlinePerks: (Player) -> OfflinePerks = function(_player)
+	return plainPerks()
+end
+function DataService.setOfflinePerks(fn: (Player) -> OfflinePerks)
+	offlinePerks = fn
+end
+
 -- Offline gold, computed from durable progress. Pure: called inside UpdateAsync.
-local function offlineGold(data: any, now: number): number
+local function offlineGold(data: any, now: number, perks: OfflinePerks): number
 	local away = now - (data.lastSeen or now)
 	local cfg = Config.Offline
 	if away < cfg.minSeconds or data.lastSeen == 0 then
 		return 0
 	end
-	local seconds = math.min(away, cfg.capHours * 3600)
+	local seconds = math.min(away, perks.capHours * 3600)
 	-- Pets' Gold buff counts offline too (data only: this runs inside UpdateAsync).
 	local equipped: { Pets.Equipped } = {}
 	for _, id in data.petTeam or {} do
@@ -71,18 +85,18 @@ local function offlineGold(data: any, now: number): number
 		end
 	end
 	local petGold = (Pets.teamBuffs(equipped) :: any).Gold
-	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)) * petGold)
+	return math.floor(seconds * Config.offlineGoldPerSecond(Config.curveWave(data.world or 1, data.wave)) * petGold * perks.goldMultiplier)
 end
 
 -- Offline XP at the same rate and cap as offline gold, with the level-ups it pays for,
 -- up to the level cap. Pure: called inside UpdateAsync. Returns xp and levels gained.
-local function offlineXp(data: any, now: number): (number, number)
+local function offlineXp(data: any, now: number, perks: OfflinePerks): (number, number)
 	local away = now - (data.lastSeen or now)
 	local cfg = Config.Offline
 	if away < cfg.minSeconds or data.lastSeen == 0 then
 		return 0, 0
 	end
-	local seconds = math.min(away, cfg.capHours * 3600)
+	local seconds = math.min(away, perks.capHours * 3600)
 	local xp = math.floor(seconds * Config.offlineXpPerSecond(Config.curveWave(data.world or 1, data.wave)))
 	local cap = Config.levelCap(data.worldsOpened or 1)
 	local levels = 0
@@ -98,7 +112,8 @@ local function offlineXp(data: any, now: number): (number, number)
 	return xp, levels
 end
 
-local function loadOnce(player: Player): (boolean, any)
+local function loadOnce(player: Player, perks: OfflinePerks?): (boolean, any)
+	local myPerks = perks or plainPerks()
 	local jobId = game.JobId
 	local now = os.time()
 	local result: any
@@ -111,9 +126,9 @@ local function loadOnce(player: Player): (boolean, any)
 				return nil -- cancel: another live server owns this save
 			end
 			local data: any = Schema.migrate(record.data)
-			local gold = offlineGold(data, now)
+			local gold = offlineGold(data, now, myPerks)
 			data.gold += gold
-			local xp, levels = offlineXp(data, now)
+			local xp, levels = offlineXp(data, now, myPerks)
 			data.pendingOffline = { gold = gold, xp = xp, levels = levels, seconds = now - data.lastSeen }
 			data.lastSeen = now
 			record.data = data
@@ -224,8 +239,11 @@ local function onPlayerAdded(player: Player)
 	local data
 	if store then
 		local locked = false
+		-- Pass perks first (this may wait a little for the pass check), never inside the load.
+		local okPerks, perks = pcall(offlinePerks, player)
+		local loadPerks = if okPerks and type(perks) == "table" then perks else plainPerks()
 		for attempt = 1, LOAD_RETRIES do
-			local ok, result = loadOnce(player)
+			local ok, result = loadOnce(player, loadPerks)
 			locked = ok and result == "locked"
 			if not player.Parent then
 				if ok and type(result) == "table" then

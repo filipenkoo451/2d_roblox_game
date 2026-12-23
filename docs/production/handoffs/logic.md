@@ -236,7 +236,7 @@ Requests (`CollectionRequest`):
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
 ## Squad formation (`src/shared/SquadLayout.luau`)
 
-- The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; front and back rows alternate and each post further back stands a little higher (depth); dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. Small dragons (under 0.8 of the squad's tallest) are drawn in front of the big ones, which then keep clear of the small one's body and their own heads stay clear of it. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
+- The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; each post further left stands a little nearer (feet 0.02 lower), so the dragon drawn on top is always the nearer one; small dragons on the ground stand nearest of all; dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. Small dragons (under 0.8 of the squad's tallest) are drawn in front of the big ones, which then keep clear of the small one's body and their own heads stay clear of it. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
 - A dragon for which `Hud.app().isSurprise(id)` is true (the Mythic gift before its hatch scene) is not drawn and takes no place; it joins at the first `WaveStart` after the scene (GUI item 31).
 - Effects, heal rings and pop-up numbers use each dragon's real spot (the squad member's `x`, `y` and `height`).
 - `tests/specs/formation.luau` checks the four biggest dragons of every world on phone and PC sizes.
@@ -258,6 +258,13 @@ Requests (`CollectionRequest`):
 - Uses the dragon chat's layout (handoffs/dragons.md, PR 155): `frames = { idle = { cells }, walk = { cells } }` and `fps` (default 8) in a SpriteSheets entry. A frame's `ImageRectOffset` is `(offset or 0) + cell * size`; cell (0, 0) is the still picture, so portraits and `bust` keep working. A sheet without `frames` looks exactly as before.
 - The battle view plays all squad dragons from one shared Heartbeat loop. `idle` loops all the time (wing beats, breathing); `walk` plays only while the squad walks between waves, and fliers without a walk row keep their idle loop. Each dragon starts at a different point of its loop (`SpriteAnim.phaseOf`). Body and flash always show the same frame; the aura stays a still. Pause stops the frames; 2x and 3x don't speed them up. The 2 px breathing bob stays on top.
 - `tests/specs/anim.luau` checks the frame maths with a made-up 4 x 2 sheet, and that every real sheet's frames fit in a 1024 px image.
+
+## VIP pass perks
+
+- **Offline:** `DataService.setOfflinePerks` (wired in Main) reads `passEffect(player, "offlineCapHours", 8)` and `passEffect(player, "goldMultiplier", 1)` after `waitForPasses` (at most 10 s), before the load's UpdateAsync, which never waits. VIP: 10 hours instead of 8, and offline Gold x1.1.
+- **Fights:** enemy Gold and the wave bonus are multiplied by `goldMultiplier`, read again at every wave start (a pass bought mid-session counts from the next wave).
+- **Chat tag:** `src/client/Controllers/ChatTags.client.luau` puts a gold `[VIP]` before the name of players whose `Pass_VIP` attribute is true (TextChatService).
+- `tests/specs/vip.luau`: VIP offline Gold is 1.375x and XP 1.25x a plain player's after 12 hours; 1.1x Gold after 4 hours; wave bonus 1.1x.
 
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
