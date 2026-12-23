@@ -1,6 +1,6 @@
 # Products on Roblox
 
-Created on December 23 in the private game Dragon Hatchers (universe 10793338159, owned by the group Fixo Studios), at the prices Filip approved on December 22. Managed Pricing is off everywhere, so the prices stay as listed. Icons are in `product-icons/` (built by `build_icons.py` there), named after the key; they still have to be uploaded.
+Created on December 23 in the private game Dragon Hatchers (universe 10793338159, owned by the group Fixo Studios), at the prices Filip approved on December 22. Managed Pricing is off everywhere, so the prices stay as listed. Icons are in `product-icons/` (built by `build_icons.py` there), named after the key, and were uploaded the same day through the Creator Dashboard (128 px, 32 colors, enlarged to 512).
 
 ## Passes
 
