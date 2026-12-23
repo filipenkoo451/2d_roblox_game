@@ -159,7 +159,8 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 				xs[order[n]] = xs[order[n - 1]] - (least[n] + (most[n] - least[n]) * spread) * (if fits then 1 else fitIn)
 			end
 			break
-		end		squeeze -= 0.25
+		end
+		squeeze -= 0.25
 	end
 	for n, i in order do
 		spots[i] = {
