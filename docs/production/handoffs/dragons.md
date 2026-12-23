@@ -27,6 +27,8 @@ Not in the game until Filip says yes. This is the layout the dragon area will de
 - Every frame keeps the still sprite's canvas: same feet line, same head spot. `bust`, `offset` and `flashOffset` stay valid for every frame, and frame (1,1) is the current still picture.
 - **Row 1: idle / flying**, played in a loop at about 8 fps: frames 1 2 3 4. For fliers it's the wing beat (wings up, level, down, level). For ground dragons it's breathing and a small wing lift.
 - **Row 2: walking**, while the squad walks between waves, at about 8 fps: stand, left step, stand, right step. Fliers that don't touch the ground repeat row 1 here.
+- A flier with no walk frames may use row 2 for more wing-beat drawings (up to 8 cells) and list them in any play order, e.g. Empyrix: up, raised, level, down, level, raised (cells (0,0) (1,0) (2,0) (3,0) (2,0) (0,1)). The level in-between keeps the beat from jumping from high to low in one frame.
+- Soft glows inside a frame use partly see-through pixels; the flash sheet leaves out anything below 250 alpha.
 - If a dragon isn't animated yet, its sheet is just the still at (1,1) and the playback shows that frame only.
 
 **Flash and aura**
