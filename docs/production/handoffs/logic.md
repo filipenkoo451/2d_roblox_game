@@ -233,6 +233,11 @@ Requests (`CollectionRequest`):
   - Slow and Weaken are capped at `EFFECT_MAX_AMOUNT`.
   - Event: `Effect { dragon, kind, seconds }`.
 - **Boss skills:** optional `start` (seconds after arriving before the first use) and `windUp` (sends `BossWarn { id, name, target, seconds }`, then the skill lands). Without them, behaviour is unchanged.
+## Squad formation (`src/shared/SquadLayout.luau`)
+
+- The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; front and back rows alternate and each post further back stands a little higher (depth); dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
+- Effects, heal rings and pop-up numbers use each dragon's real spot (the squad member's `x`, `y` and `height`).
+- `tests/specs/formation.luau` checks the four biggest dragons of every world on phone and PC sizes.
 ## After a loss: the retry note
 
 - When the whole squad faints, it drops back one wave and replays it until the next player level, then tries again. `TeamDown` now has `{ wave, lostWave, retryAtLevel }`.
