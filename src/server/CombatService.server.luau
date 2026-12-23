@@ -1071,16 +1071,21 @@ local function waveCleared(player: Player, state: State, now: number)
 	TutorialService.waveCleared(player, world, cleared, if state.bossId and state.enemies[1] then state.enemies[1].info.tier else nil)
 	DailyService.progress(player, "wave", 1)
 
-	local worldCleared = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world < #Config.Curve.WORLD_HOURS
-		and world >= (data.worldsOpened or 1)
+	-- Beating this world's boss: it opens the next world, except in the last world, which
+	-- has none. Either way the first clear pays its reward once.
+	local bossBeaten = cleared % Waves.PER_WORLD == 0 and state.bossId ~= nil and world >= (data.worldsOpened or 1)
+	local lastWorld = world >= #Config.Curve.WORLD_HOURS
+	local worldCleared = bossBeaten and not lastWorld
+	data.counters.worldRewards = data.counters.worldRewards or {}
+	local finalCleared = bossBeaten and lastWorld and not data.counters.worldRewards[tostring(world)]
 	local worldReward = nil
-	if worldCleared then
-		-- Beating the world boss opens the next world and moves the squad there.
-		data.worldsOpened = world + 1
-		data.world = world + 1
-		data.wave = 1
+	if worldCleared or finalCleared then
+		if worldCleared then
+			data.worldsOpened = world + 1
+			data.world = world + 1
+			data.wave = 1
+		end
 		-- The first clear of each world pays a small reward, once (recorded first).
-		data.counters.worldRewards = data.counters.worldRewards or {}
 		local key = tostring(world)
 		if not data.counters.worldRewards[key] then
 			data.counters.worldRewards[key] = true
@@ -1100,11 +1105,14 @@ local function waveCleared(player: Player, state: State, now: number)
 					worldReward.gems = gems
 				end
 			end
-			if reward.egg and Roster.giveEgg(player, reward.egg, world + 1, "WorldClear") then
+			if reward.egg and Roster.giveEgg(player, reward.egg, math.min(world + 1, #Config.Curve.WORLD_HOURS), "WorldClear") then
 				worldReward.egg = reward.egg
 			end
 		end
 		task.defer(Roster.push, player) -- the world map and HUD show the new world
+	end
+	if worldCleared then
+		-- (the squad already moved to the new world's wave 1)
 	elseif state.farmUntilLevel and data.level < state.farmUntilLevel then
 		-- After a loss, farm the last cleared wave until the next level-up, then retry
 		-- (instead of fainting on the same wave again and again).
@@ -1119,7 +1127,7 @@ local function waveCleared(player: Player, state: State, now: number)
 	data.bestByWorld[key] = math.max(data.bestByWorld[key] or 0, data.wave)
 	data.bestWave = math.max(data.bestWave, curveWave(data))
 	-- A new world waits for its victory scene and banner before the first wave.
-	state.restUntil = now + (if worldCleared then Config.WorldClear.pauseSeconds else Config.WAVE_BREAK)
+	state.restUntil = now + (if worldCleared or finalCleared then Config.WorldClear.pauseSeconds else Config.WAVE_BREAK)
 	-- A hidden giant may appear after any wave past 40 (design doc section 10).
 	local secretId = Bosses.forWorld(world, "Secret")
 	if not worldCleared and not state.bossId and cleared >= Waves.SECRET_FROM_WAVE - 1 and secretId
@@ -1132,14 +1140,17 @@ local function waveCleared(player: Player, state: State, now: number)
 		gold = bonus,
 		nextWave = data.wave,
 		world = data.world,
-		worldCleared = worldCleared or nil,
+		worldCleared = (worldCleared or finalCleared) or nil,
+		finalWorld = finalCleared or nil, -- the last world's boss: there is no next world
 		rewards = worldReward, -- { gems?, egg? } when beating a world boss paid something (first clear)
 	})
-	if worldCleared then
-		-- For the victory scene: the world beaten, the one opened, and what it paid.
+	if worldCleared or finalCleared then
+		-- For the victory scene: the world beaten, the one opened (nil after the last), and
+		-- what it paid.
 		remote:FireClient(player, "WorldCleared", {
 			cleared = world,
-			nextWorld = world + 1,
+			nextWorld = if finalCleared then nil else world + 1,
+			finalWorld = finalCleared or nil,
 			bossId = state.bossId,
 			rewards = worldReward or {}, -- { gems?, egg? } on the first clear only
 			pauseSeconds = Config.WorldClear.pauseSeconds / state.speed,
