@@ -84,7 +84,7 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_wispling.png` | Wispling (Uncommon, Shadow) | 85 x 85 px |
 | `dragon_riftpup.png` | Riftpup (Uncommon, Shadow) | 104 x 79 px |
 | `dragon_starveil.png` | Starveil (Rare, Shadow) | 104 x 97 px |
-| `dragon_nullhound.png` | Nullhound (Epic, Shadow) | 124 x 74 px |
+| `dragon_nullhound.png` | Nullhound (Epic, Shadow) | 126 x 75 px |
 | `dragon_eclipsarch.png` | Eclipsarch (Legendary, Shadow), 192 frame | 181 x 166 px |
 | `dragon_constellith.png` | Constellith (Mythic, Shadow), 192 frame | 185 x 162 px |
 | `dragon_oblivyx.png` | Oblivyx (Secret, Shadow), 192 frame | 182 x 153 px |

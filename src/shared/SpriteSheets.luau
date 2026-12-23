@@ -437,9 +437,9 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Nullhound = {
-		image = "rbxassetid://99942375882647",
-		flash = "rbxassetid://102242073495009",
-		aura = "rbxassetid://73341028645148",
+		image = "rbxassetid://101544114021677",
+		flash = "rbxassetid://125985044579291",
+		aura = "rbxassetid://95310962819638",
 		size = 128,
 		bust = Vector2.new(117, 82), -- head centre in the frame, for close-up portraits
 	},

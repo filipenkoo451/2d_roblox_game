@@ -47,6 +47,10 @@ return function()
 				local where = `world {w} on a {name} ({table.concat(squad, ", ")})`
 				assert(squeeze >= Layout.MIN_SQUEEZE, `drawn at {squeeze}x, {where}`)
 				local left = if H < Layout.PHONE_HEIGHT then Layout.PHONE_LEFT_LIMIT else Layout.LEFT_LIMIT
+				local tallest = 0
+				for _, spot in spots do
+					tallest = math.max(tallest, spot.height)
+				end
 				for i, spot in spots do
 					assert(spot.x + spot.width / 2 <= Layout.FRONT_RIGHT + 1e-6, `{squad[i]} reaches into the ground effects, {where}`)
 					assert(spot.x - spot.width / 2 >= left - 1e-6, `{squad[i]} is under the menus, {where}`)
@@ -55,6 +59,26 @@ return function()
 						if spot.post < other.post then
 							assert(spot.x > other.x, `{squad[i]} should stand in front of {squad[j]}, {where}`)
 						end
+					end
+					-- A small dragon in a big squad shows a good part of its body: at most 30%
+					-- of its body box lies under dragons drawn over it.
+					if spot.height < tallest * 0.8 then
+						local hidden, total = 0, 0
+						for gx = -2, 2 do
+							for gy = 0, 4 do
+								local px = spot.x + gx / 5 * spot.width
+								local py = spot.y - (gy + 0.5) / 5 * spot.height * 0.85
+								total += 1
+								for _, other in spots do
+									if other.z > spot.z and math.abs(px - other.x) < other.width / 2
+										and py > other.y - other.height * 0.85 and py < other.y then
+										hidden += 1
+										break
+									end
+								end
+							end
+						end
+						assert(hidden / total <= 0.3, `{squad[i]} is {math.floor(hidden / total * 100)}% hidden, {where}`)
 					end
 					-- No dragon drawn over this one covers its head.
 					local bx, by = Layout.bust(squad[i])

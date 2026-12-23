@@ -43,6 +43,9 @@ SquadLayout.HEAD_MARGIN = 0.12 -- clear room kept around a head, as a share of i
 -- doesn't fit even then, the gaps close up evenly (wings and tails overlap; the stagger
 -- in height keeps the heads apart).
 SquadLayout.MIN_SQUEEZE = 0.75
+-- A dragon shorter than this share of the squad's tallest counts as small: it is drawn in
+-- front of the big ones, so a good part of it always shows.
+SquadLayout.SMALL_SHARE = 0.8
 
 -- Whether a dragon flies (SpriteSheets `flies`, set by the dragon chat per dragon).
 function SquadLayout.flies(id: string): boolean
@@ -83,7 +86,8 @@ export type Spot = {
 	width: number, -- the body's width (screen width share)
 	height: number, -- the frame's height (screen height share)
 	flies: boolean,
-	z: number, -- draw order: higher is on top (further left)
+	z: number, -- draw order: higher is on top (further left; small dragons above big ones)
+	small: boolean, -- clearly smaller than the biggest in the squad
 	post: number, -- 1 = front
 }
 
@@ -114,7 +118,7 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 		flying[i] = SquadLayout.flies(id)
 	end
 	local leftLimit = if screenY < SquadLayout.PHONE_HEIGHT then SquadLayout.PHONE_LEFT_LIMIT else SquadLayout.LEFT_LIMIT
-	local widths, heights, xs, ys, grounds = {}, {}, {}, {}, {}
+	local widths, heights, xs, ys, grounds, small = {}, {}, {}, {}, {}, {}
 	local squeeze = 1
 	for _ = 1, 10 do
 		for i = 1, count do
@@ -126,19 +130,36 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
 		end
 		local first = order[1]
+		-- Small dragons in a squad of big ones are drawn in front, so they stay in view.
+		local tallest = 0
+		for i = 1, count do
+			tallest = math.max(tallest, heights[i])
+		end
+		for i = 1, count do
+			small[i] = heights[i] < tallest * SquadLayout.SMALL_SHARE
+		end
 		local least, most = {}, {}
 		for n = 2, count do
 			local right, me = order[n - 1], order[n]
 			local reach = if flying[right] ~= flying[me] then SquadLayout.REACH_FLY else SquadLayout.REACH_GROUND
 			least[n] = math.max(widths[me] / 2 - widths[right] * (0.5 - reach), widths[right] * 0.15)
-			-- Keep clear of the neighbour's real head, if it is low enough for me to reach.
-			local bustX, bustY = SquadLayout.bust(ids[right])
+			-- The one drawn on top must keep clear of the other's real head, if that head is
+			-- low enough to reach. Normally that is me (further left); a small right-hand
+			-- neighbour is drawn over me instead.
+			local over, under = me, right
+			if small[right] and not small[me] then
+				over, under = right, me
+			end
+			local bustX, bustY = SquadLayout.bust(ids[under])
 			if bustX and bustY then
-				local headY = ys[right] - heights[right] * (1 - bustY)
-				local myTop = ys[me] - heights[me] * 0.85
-				if headY > myTop - heights[right] * SquadLayout.HEAD_MARGIN then
-					local frame = heights[right] * screenY / screenX -- the frame's width on screen
-					least[n] = math.max(least[n], widths[me] / 2 - (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN)
+				local headY = ys[under] - heights[under] * (1 - bustY)
+				local overTop = ys[over] - heights[over] * 0.85
+				if headY > overTop - heights[under] * SquadLayout.HEAD_MARGIN then
+					local frame = heights[under] * screenY / screenX -- the frame's width on screen
+					local need = if under == right
+						then widths[me] / 2 - (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
+						else widths[right] / 2 + (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
+					least[n] = math.max(least[n], need)
 				end
 			end
 			most[n] = math.max(least[n], (widths[right] + widths[me]) / 2 * SquadLayout.SPREAD)
@@ -177,7 +198,8 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 			width = widths[i],
 			height = heights[i],
 			flies = flying[i],
-			z = 10 + n,
+			z = 10 + n + (if small[i] then 10 else 0),
+			small = small[i],
 			post = postOf(i),
 		}
 	end

@@ -26,6 +26,24 @@ None right now.
 - **2026-12-22, Studio at phone size, PRs 105, 110, 111 and 112:** a fight with four mobs, bosses 30, 40 and 50, a lost Boss Rush, a world boss fight to the end, the squad choice and a Secret hatch. The boss bar disappears after a win and a loss. No errors. Found BUG-048 to BUG-051. After the fix the world boss bar went from 98% to 80% without a jump. The text for a summoned copy was only seen in the GUI preview.
 - **2026-12-22, `tests/sim/newplayer` with PR 105, 8 runs per starter at 1x:** middle time to pass wave 10 is 1.1 min for Emberling, 2.5 for Frostnip and 1.9 for Sproutwing, slowest 2.7. Without a single tap on "level up all", Sproutwing needs 9.4 min and one of 8 was still below wave 15 after 20.
 - **2026-12-22, Studio at phone and PC size, PRs 113 and 115:** starters stay at full size on a phone, four big dragons at levels 60 and 100 are all visible, and heals land on the right dragon. The login gift stayed closed through a world boss fight and opened after the reward and gift scenes. No errors.
+- **2026-12-23, one-hour session (plan: `long-session-check.md`), PR 150, Filip's PC, 65 minutes at 3x in World 7:** Solmane, Dawnfeather, Pegasyr and Empyrix at level 306 repeating wave 29, 30 minutes at phone size, then 34 at 1920 x 1080. Memory is Studio's own total, so a real phone uses far less.
+
+  | | Minute 2 | Minute 18 | Minute 33 (PC size) | Minute 61 | Minute 65 |
+  |---|---|---|---|---|---|
+  | Average FPS | 60 | 60 | 60 | 60 | 60 |
+  | Worst frame in that minute | 39 ms | 27 ms | 30 ms | 21 ms | 20 ms |
+  | Memory, whole Studio | 2208 MB | 2165 MB | 2159 MB | 2088 MB | 2101 MB |
+  | Lua memory, whole Studio | 814 MB | 822 MB | 801 MB | 835 MB | 861 MB |
+  | Instances, whole game | 63085 | 63111 | 63108 | 63113 | 63101 |
+  | Instances in the interface | 502 | 512 | 507 | 510 | 498 |
+  | Received | 3.3 KB/s | 4.0 KB/s | 4.0 KB/s | 13.2 KB/s | 3.8 KB/s |
+
+  - Object counts are flat. Total memory did not grow. Lua memory went up and down and drifted up by about 40 MB in the hour; it includes Studio's own scripts, so this can't say whose it is. Worth a look in the published game.
+  - At phone size most minutes had 0 to 2 frames over 33 ms (up to 61 ms). At PC size nearly every minute stayed at 20 to 23 ms, with single frames of 114 ms (switching the screen size) and 84 ms.
+  - Not explained: for about a minute, at minute 62, FPS dropped to about 20 (worst frame 72 ms), then went back to 60. The same fight had run 28 minutes at 60 before, and memory and objects didn't change, so something else on the PC is likely, but that is a guess. Watch for it in Filip's own check.
+  - Opening Team and Gear 11 times and Codex 10 times, 10 trips between Worlds 5 and 7 and a 10-minute pause each left the object count where it was. Paused: 0.4 KB/s. The first opening of the menus costs a few frames of up to 58 ms.
+  - Not covered: the world boss (its timer wasn't up in the hour) and a real phone. No errors in the output.
+- **2026-12-23, Studio at phone size, PRs 150, 152, 154 and 156:** quest progress updates live in the open Quests window; the Secret Bosses hint fits for open and locked worlds; Prismoth is fully visible in World 5; dragons without drawn frames look as before. Nullhound was still hard to see on World 8's dark ground (outline in PR 159).
 
 ## Fixed
 
