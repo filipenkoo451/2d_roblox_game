@@ -4,7 +4,7 @@
 
 local Icons = {}
 
-Icons.SHEET = ""
+Icons.SHEET = "rbxassetid://119047263135636"
 Icons.FRAME = Vector2.new(64, 64)
 
 -- Top left corner of each icon in the sheet. Same names as in the UI atlas.
