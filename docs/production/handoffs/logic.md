@@ -210,6 +210,7 @@ Requests (`CollectionRequest`):
 - **Save:** `login = { lastDay, claims }` and `daily = { day, quests = { { id, goal, progress, claimed } }, allClaimed }`.
 - `State` adds `daily = { resetsAt, login = { canClaim, day, claimedToday, calendar }, quests = { { id, text, goal, progress, done, claimed, reward } }, allDone = { reward, claimed } }`.
 - **Weekly quests:** 3 a week from `Daily.WeeklyPool`, with the same kinds and bigger goals. Weeks start Monday 00:00 UTC. They are rolled per player and week, and counted from the same events. `ClaimWeeklyQuest { questId }` pays each once (15 to 20 Gems with Gold minutes, or a Rare egg). `ClaimWeeklyBonus` pays `Daily.WeeklyAllDoneReward` (50 Gems, an Epic egg and a Secret Key) once all three are claimed. Save: `weekly = { week, quests, allClaimed }`. State: `daily.weekly = { resetsAt, quests, allDone }`, with the same shapes as the daily ones. `state.eggsFull` (and the HUD's `eggsFull`) is true while the egg bag has no room, so egg rewards would be refused with `EggsFull`.
+- **Progress pushes:** quest progress goes out as `CollectionEvent` `Daily { now, daily }` (at most every 10 s, and when a quest finishes) instead of the whole State; the controller patches only `daily`.
 - **HUD:** `Controllers/Collection` patches `daily` (with `resetsAt` on the UI clock) and fills `claimLogin`, `claimQuest(questId)` `claimDailyBonus`, `claimWeeklyQuest(questId)` and `claimWeeklyBonus`. The GUI chat's field names can replace this shape.
 ## Skills, roles and enemy effects (`CombatService`, numbers in `CombatConfig`)
 
