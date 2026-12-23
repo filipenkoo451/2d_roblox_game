@@ -392,13 +392,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(143, 90), -- head centre in the frame, for close-up portraits
 	},
 	Empyrix = {
-		image = "rbxassetid://86928183885961", -- sheet: 4 x 2 frames, wing beat in row 1
+		image = "rbxassetid://86928183885961", -- sheet: 4 x 2 cells, 6-step wing beat (5 drawings; ids pending re-upload)
 		flash = "rbxassetid://118765545958256",
 		aura = "rbxassetid://120154818762939",
 		size = 192,
 		bust = Vector2.new(133, 59), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
-		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vector2.new(3, 0) } },
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vector2.new(3, 0), Vector2.new(2, 0), Vector2.new(0, 1) } },
 		fps = 8,
 	},
 	Lumenara = {
