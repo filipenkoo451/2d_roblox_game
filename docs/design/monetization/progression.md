@@ -99,9 +99,9 @@ These runs are from December 23, with all eight worlds' dragons, the World 1 gea
 
 - **Keep secret bosses rare.** At the old 0.5% a wave, a regular player beat 3 to 4 a day once they became beatable, hatched the first Secret dragon after as little as 11 days, and finished on day 44 to 67.
 - **Boss Rush is not a farm.** A full win pays at most about 2 minutes of normal Gold and 4 minutes of XP, once a day.
-- **Luck moves the result by about two weeks either way.** An early Mythic dragon is the biggest reason (regular run 3).
+- **Luck moves the result by about two weeks either way.** Run 3 was the fastest and got a Mythic dragon with a star early, which is probably why.
 - An older run where 3 friends were always online (+30% damage) finished about 11 days sooner. It wasn't repeated with these numbers.
-- **Accounts end up richer than design doc 17.3 says:** 3 to 4 Legendary dragons with 5 stars and mostly Legendary gear at +8 to +10. The timeline already includes that power.
+- **Accounts end up richer than design doc 17.3 says:** usually 1 Legendary with 5 stars, a Mythic or two, and Epics with 5 stars, with Legendary, Mythic and Epic gear at about +7 to +13. The timeline already includes that power.
 - To make the whole game slower or faster, change `KILLS_PER_HOUR`: 10% more makes it about 10% longer. For one world, change its `WORLD_HOURS`.
 
 ### Limits
