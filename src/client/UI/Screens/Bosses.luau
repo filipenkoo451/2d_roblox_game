@@ -93,9 +93,12 @@ local function build(ctx: Context.Context, content: Frame)
 
 	-- Secret boss side --------------------------------------------------------------------------
 	local secretSide = kit:image(content, "card", 350, 122, 220, 118)
-	kit:image(secretSide, "shard", 8, 7, 20, 20)
-	local shardBar = kit:bar(secretSide, 34, 9, 178, 16, C.pink, true)
-	local secretInfo = kit:text(secretSide, "", 8, 30, 204, 22, { color = C.muted, wrap = true })
+	kit:image(secretSide, "shard", 8, 5, 20, 20)
+	local shardBar = kit:bar(secretSide, 34, 7, 178, 15, C.pink, true)
+	-- Players spread their keys over all bosses and then never fill one bar.
+	local fragmentHint = kit:text(secretSide, "FRAGMENTS ARE PER BOSS. USE ALL KEYS ON ONE BOSS.", 8, 25, 204, 22, { wrap = true, top = true })
+	local secretInfo = kit:text(secretSide, "", 8, 47, 204, 9, { color = C.muted })
+	local lockedInfo = kit:text(secretSide, "", 8, 30, 204, 22, { color = C.muted, wrap = true })
 	local levelText = kit:text(secretSide, "", 8, 59, 204, 9, { align = "center" })
 	-- The squad's level: the average of its dragons.
 	local function squadLevel(): number
@@ -247,9 +250,9 @@ local function build(ctx: Context.Context, content: Frame)
 			local have = fragments(id)
 			shardBar.set(math.min(1, have / secret.needed));
 			(shardBar.label :: TextLabel).Text = have .. "/" .. secret.needed
-			secretInfo.Text = if not met
-				then "TRAVEL TO WORLD " .. index .. " TO HUNT THIS BOSS."
-				else `APPEARS FROM WAVE {Waves.SECRET_FROM_WAVE}: {Waves.SECRET_CHANCE}% AFTER EACH WAVE.`
+			fragmentHint.Visible, secretInfo.Visible, lockedInfo.Visible = met, met, not met
+			lockedInfo.Text = "TRAVEL TO WORLD " .. index .. " TO HUNT THIS BOSS."
+			secretInfo.Text = `WAVE {Waves.SECRET_FROM_WAVE}+: {Waves.SECRET_CHANCE}% EACH WAVE`
 			local needed, level = Theme.SecretBossLevel[boss.world], squadLevel()
 			levelText.Visible = met
 			levelText.Text = if level >= needed then `LEVEL {needed}: YOU ARE READY!` else `NEEDS LEVEL {needed}, YOU: {level}`
