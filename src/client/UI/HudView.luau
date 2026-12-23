@@ -119,7 +119,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.open("Settings")
 		end,
 	}, { Name = "Settings" })
-	kit:image(settings.root, "cog", 7, 4, 20, 20)
+	kit:image(settings.root, "cog", 7, 5, 20, 20)
 
 	-- Right side: squad power, players, world boss -------------------------------------
 	local side = kit:box(root, 0, 0, 130, 122, { AnchorPoint = Vector2.new(1, 0), Position = kit:at(1, -4, 0, 42) })
@@ -144,8 +144,12 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local tile = kit:tap(parent, "tile", x, y, 44, step - 2, color, function()
 			ctx.toggle(id)
 		end, { Name = id })
-		kit:image(tile, icon, 6, step - 47, 32, 32) -- right above its label; on low screens it stands out at the top
-		kit:text(tile, label, 0, step - 13, 45, 9, { align = "center", outline = true }, { ZIndex = 2 }) -- above the mark of the open menu
+		-- Icon and label are one group with the same room above and below. The icon gets smaller on low screens.
+		local size = math.min(28, step - 22)
+		local top = math.floor((step - 4 - size - 9) / 2) + 1
+		local nudge = Theme.IconNudge[icon] or Vector2.zero
+		kit:image(tile, icon, (44 - size) / 2 + nudge.X, top + nudge.Y, size, size)
+		kit:text(tile, label, 0, top + size + 1, 44, 8, { size = 0.875, align = "center", outline = true }, { ZIndex = 2 }) -- above the mark of the open menu
 		local mark = kit:image(tile, "select", -1, -1, 46, step)
 		mark.Visible = false
 		local dot = kit:icon(tile, "dot", 37, -2)
@@ -205,8 +209,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.toggle("Summon")
 		end,
 	}, { AnchorPoint = Vector2.new(1, 1), Position = kit:at(1, -4, 1, -4), Name = "Summon" })
-	local summonOrb = kit:image(summon.root, "orb", 36, 2, 32, 32)
-	kit:text(summon.root, "SUMMON", 0, 37, summonW, 10, { align = "center", outline = true })
+	local summonOrb = kit:image(summon.root, "orb", 37, 4, 30, 30)
+	kit:text(summon.root, "SUMMON", 0, 36, summonW, 10, { align = "center", outline = true })
 	-- Until the first boss is beaten the button is there, but locked. A tap shows what is coming.
 	local summonLock = kit:box(summon.root, 0, 0, summonW, cardH, { Visible = false })
 	kit:icon(summonLock, "lock", 47, 8, 1)

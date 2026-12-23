@@ -44,6 +44,11 @@ UiTheme.Colors = {
 -- How much of the world shines through the frames (0 is solid). Text and icons always stay solid.
 -- `card` is higher because it lies on top of a panel, which already hides most of the world.
 UiTheme.SeeThrough = { panel = 0.14, card = 0.3, plate = 0.1 } :: { [string]: number }
+-- Some pictures look off-center although their frame is centered. Art pixels to move them on a menu tile.
+UiTheme.IconNudge = {
+	dragon = Vector2.new(-1, 0), -- the snout pulls it to the right
+} :: { [string]: Vector2 }
+
 UiTheme.WINDOW_SHADE = 0.55 -- the dark layer behind an open window; 1 is none
 
 UiTheme.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
