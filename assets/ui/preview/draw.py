@@ -14,7 +14,7 @@ OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ATLAS = Image.open(os.path.join(HERE, "..", "ui_atlas.png")).convert("RGBA")
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -81,7 +81,7 @@ def sprite(node, w, h, s):
             cw, ch = round(w * part), round(h * part)
             left, top = (im.width - cw) // 2, (im.height - ch) // 2
             im = im.crop((left, top, left + cw, top + ch))
-        im = im.resize((w, h), Image.NEAREST)
+        im = im.resize((w, h), Image.BILINEAR if node.get("ResampleMode") == "Default" else Image.NEAREST)
     return tint(im, node.get("ImageColor3"), node.get("ImageTransparency", 0))
 
 
@@ -164,14 +164,18 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
 
 
 def backdrop(w, h):
-    """A plain meadow, so the HUD is judged over something bright like the real game."""
+    """The first world with a squad and a boss, so everything is judged over the real, bright art."""
     im = Image.new("RGBA", (w, h), (112, 172, 240, 255))
-    im.paste((86, 150, 84, 255), (0, int(h * .5), w, h))
-    im.paste((150, 105, 65, 255), (0, int(h * .7), w, h))
+    for ref in ("world1_far", "world1_near"):
+        layer = load(ref)
+        wide = max(w, round(layer.width * h / layer.height))
+        im.alpha_composite(layer.resize((wide, h), Image.NEAREST).crop((0, 0, w, h)))
     p = max(1, round(h / 338))
     for i, (d, fx) in enumerate((("sproutwing", .17), ("blazehorn", .25), ("ember", .34), ("hearthscale", .43))):
         s = load("dragon:" + d).resize((128 * p, 128 * p), Image.NEAREST)
         im.alpha_composite(s, (int(w * fx) - 32 * p, int(h * (.70 + .05 * (i % 2))) - 128 * p))
+    boss = load("enemy:boss_grumblemill").resize((256 * p, 256 * p), Image.NEAREST)
+    im.alpha_composite(boss, (int(w * .7) - 128 * p, int(h * .78) - 256 * p))
     return im
 
 

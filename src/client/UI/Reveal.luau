@@ -408,10 +408,12 @@ local function tidy(rewards: { Types.Reward }): { Types.Reward }
 	return out
 end
 
--- The first win against a world's boss: the squad walks into the next world.
+-- The first win against a world's boss: the squad walks into the next world. After
+-- the last world there is none, so the squad stands in the freed one and the story ends.
 function Reveal.victory(kit: Kit.Kit, gui: ScreenGui, id: number, squad: { { art: string, element: string } }, rewards: { Types.Reward }): GuiObject
 	local layer, allowClose = backdrop(kit, gui)
-	local world, following = Worlds.get(id), Worlds.get(id + 1)
+	local last = id >= #Worlds.List
+	local world, following = Worlds.get(id), Worlds.get(if last then id else id + 1)
 	local bossId = Bosses.forWorld(id, "World")
 	local color = following.accent:Lerp(C.white, 0.35)
 	local function line(text: string, y: number, size: number, tint: Color3): TextLabel
@@ -436,7 +438,7 @@ function Reveal.victory(kit: Kit.Kit, gui: ScreenGui, id: number, squad: { { art
 		TweenService:Create(picture, TweenInfo.new(0.9 + i * 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = kit:at(0, x, 1, -2) }):Play()
 	end
 
-	line("New world: " .. following.name, 42, 2, color)
+	line(if last then "All 8 worlds are free!" else "New world: " .. following.name, 42, 2, if last then C.gold else color)
 	kit:text(layer, string.upper(world.victory), 0, 0, 470, 24, { align = "center", color = C.white, wrap = true, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 67) })
 	-- What the win paid, side by side.
 	local list = tidy(rewards)
@@ -452,6 +454,17 @@ function Reveal.victory(kit: Kit.Kit, gui: ScreenGui, id: number, squad: { { art
 	end
 	flash(kit, layer, C.white, 0.5)
 	burst(kit, layer, -26, C.gold, 30)
+	if last then
+		task.spawn(function() -- the finale gets fireworks in the colors of every world
+			for i, other in Worlds.List do
+				task.wait(0.35)
+				if not layer.Parent then
+					return
+				end
+				burst(kit, layer, if i % 2 == 0 then -70 else 10, other.accent:Lerp(C.white, 0.3), 14)
+			end
+		end)
+	end
 	task.delay(1.2, function()
 		if layer.Parent then
 			allowClose()

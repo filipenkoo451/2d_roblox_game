@@ -18,6 +18,7 @@ export type Context = {
 	now: () -> number, -- server time
 	onTick: (() -> ()) -> (), -- runs now and then 4 times a second while the owner is on screen
 	findDragon: (uid: string?) -> Types.Dragon?,
+	isSurprise: (dragon: Types.Dragon) -> boolean, -- its hatch scene is still to come, so don't show it yet
 	-- Small window on top of this one. Returns its content frame and a close function.
 	dialog: (title: string, w: number, h: number) -> (Frame, () -> ()),
 	arg: any?, -- what open() was called with

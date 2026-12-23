@@ -273,7 +273,7 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	if count(data.gear) >= Gear.MAX_STORED then
 		return nil
 	end
-	local item = GearService.roll(rarity, slot)
+	local item = GearService.roll(rarity, slot or (if world then Gear.pickSlot(world, math.random()) else nil))
 	item.source = source
 	-- The world set this piece belongs to (set bonuses).
 	local w = Worlds.List[world or 1]

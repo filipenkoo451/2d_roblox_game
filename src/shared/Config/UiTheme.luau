@@ -22,24 +22,34 @@ UiTheme.Colors = {
 	ink = Color3.fromRGB(18, 11, 36),
 	white = Color3.fromRGB(255, 255, 255),
 	muted = Color3.fromRGB(178, 164, 220),
-	gold = Color3.fromRGB(255, 210, 84),
-	gem = Color3.fromRGB(112, 226, 255),
-	good = Color3.fromRGB(112, 232, 128),
-	bad = Color3.fromRGB(255, 104, 112),
-	hp = Color3.fromRGB(86, 214, 96),
-	hpLow = Color3.fromRGB(240, 70, 80),
-	energy = Color3.fromRGB(80, 184, 255),
-	xp = Color3.fromRGB(166, 112, 255),
-	purple = Color3.fromRGB(134, 92, 226),
-	blue = Color3.fromRGB(74, 146, 236),
-	green = Color3.fromRGB(66, 186, 96),
-	orange = Color3.fromRGB(240, 146, 58),
-	red = Color3.fromRGB(222, 68, 78),
-	pink = Color3.fromRGB(226, 74, 160),
-	teal = Color3.fromRGB(48, 178, 164),
-	amber = Color3.fromRGB(238, 178, 50),
+	gold = Color3.fromRGB(255, 200, 48),
+	gem = Color3.fromRGB(82, 219, 255),
+	good = Color3.fromRGB(94, 255, 116),
+	bad = Color3.fromRGB(255, 72, 82),
+	hp = Color3.fromRGB(68, 247, 82),
+	hpLow = Color3.fromRGB(255, 38, 50),
+	energy = Color3.fromRGB(44, 169, 255),
+	xp = Color3.fromRGB(147, 82, 255),
+	purple = Color3.fromRGB(130, 72, 255),
+	blue = Color3.fromRGB(44, 137, 255),
+	green = Color3.fromRGB(47, 215, 89),
+	orange = Color3.fromRGB(255, 135, 22),
+	red = Color3.fromRGB(255, 41, 56),
+	pink = Color3.fromRGB(255, 48, 166),
+	teal = Color3.fromRGB(24, 206, 187),
+	amber = Color3.fromRGB(255, 177, 12),
 	grey = Color3.fromRGB(116, 106, 150),
 }
+
+-- How much of the world shines through the frames (0 is solid). Text and icons always stay solid.
+-- `card` is higher because it lies on top of a panel, which already hides most of the world.
+UiTheme.SeeThrough = { panel = 0.14, card = 0.3, plate = 0.1 } :: { [string]: number }
+-- Some pictures look off-center although their frame is centered. Art pixels to move them on a menu tile.
+UiTheme.IconNudge = {
+	dragon = Vector2.new(-0.5, 0), -- the snout pulls it to the right
+} :: { [string]: Vector2 }
+
+UiTheme.WINDOW_SHADE = 0.55 -- the dark layer behind an open window; 1 is none
 
 UiTheme.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
 UiTheme.Rarity = {
@@ -51,6 +61,10 @@ UiTheme.Rarity = {
 	Mythic = Color3.fromRGB(255, 76, 84),
 	Secret = Color3.fromRGB(255, 128, 230), -- cycles through the rainbow where it is animated
 } :: { [string]: Color3 }
+
+-- The level a squad needs to beat the secret boss of each world about four times out of five.
+-- Measured with docs/design/monetization/player-sim; measure again when secret bosses change.
+UiTheme.SecretBossLevel = { 26, 73, 116, 160, 200, 246, 292, 341 }
 
 -- Damage ranks of the world boss.
 UiTheme.Rank = {

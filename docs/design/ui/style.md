@@ -14,3 +14,9 @@
 `assets/ui/draw_icons.py` draws the icons, `assets/ui/build_atlas.py` draws the frames and packs everything into `ui_atlas.png` plus `src/client/UI/Atlas.luau`. To swap in better art for an icon, replace its PNG in `assets/ui/icons/` and run `build_atlas.py`.
 
 After any atlas change: upload `ui_atlas.png` and put the new id in `UiTheme.ATLAS_IMAGE` in the same PR. The sprite positions and the image must match.
+
+## See-through frames and colors
+
+- `UiTheme.SeeThrough` sets how much of the world shines through windows, cards and plates; `UiTheme.WINDOW_SHADE` how dark the world gets behind an open window. Text and icons stay solid.
+- Menu tiles: a 32 px icon centered right above its label. On low screens it stands out over the top edge.
+- `UiTheme.SecretBossLevel` is measured: `player-sim` with a secret boss fight every two minutes, three regular players for 80 days (2026-12-22). Below it by more than 4 levels a squad practically never wins.

@@ -24,6 +24,11 @@ local overrides = {
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
+	Icons = function(icons)
+		if fs.isFile("assets/sprites/icons/icons.png") then
+			icons.SHEET = "icons"
+		end
+	end,
 	Arenas = function(arenas)
 		arenas.WorldBoss.far, arenas.WorldBoss.near = "arena_worldboss_far", "arena_worldboss_near"
 		arenas.Backdrops = { Altar = "backdrop_altar", RareHatch = "backdrop_rarehatch" }
@@ -179,6 +184,7 @@ for _, device in DEVICES do
 	local world, app, store = mount(device)
 	save(world, device, "hud")
 	app.showSkill("Crownfire Inferno", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), store.state.dragons[1].art, "Fire")
+	app.showSkill("Piercing Bite", "Ember", "Single", roblox.Color3.fromRGB(80, 140, 230), store.state.dragons[2].art, "Frost")
 	app.showWave("Wave cleared! +120 gold")
 	world.advance(0.6)
 	save(world, device, "banner")
@@ -251,6 +257,10 @@ for _, device in DEVICES do
 	world.gui.GameUi.Reveal.events.Activated:Fire()
 	app.open("Bosses", "Secret")
 	save(world, device, "secret_bosses")
+	tap(world, "USE KEY")
+	save(world, device, "secret_too_strong")
+	tap(world, "NOT YET")
+	assert(world.gui.GameUi:FindFirstChild("Window"), "the warning should lead back to the boss")
 	app.close()
 	app.showBoss({ id = "Goldenroot", name = "Goldenroot", title = "The Gilded Wyrm", tier = "Secret", element = "Nature" })
 	world.advance(1)
@@ -265,6 +275,11 @@ for _, device in DEVICES do
 	app.showVictory(1, { gold = 48200, gems = 100, egg = "Epic" })
 	world.advance(2)
 	save(world, device, "victory")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	world.advance(1.2)
+	app.showVictory(8, { gold = 9.1e18, gems = 500 })
+	world.advance(3)
+	save(world, device, "victory_last")
 	world.gui.GameUi.Reveal.events.Activated:Fire()
 	world.advance(1.2)
 	app.showVictory(6, { gold = 48200 })
@@ -702,6 +717,7 @@ do
 	local device = DEVICES[1]
 	local world = FakeUi.new(".", device.size, device.bar, {
 		UiTheme = overrides.UiTheme,
+		Icons = overrides.Icons,
 		Arenas = overrides.Arenas,
 		SpriteSheets = overrides.SpriteSheets,
 		Products = function(products)
