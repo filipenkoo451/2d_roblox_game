@@ -28,6 +28,27 @@ LeaderboardService.WATCHED_FOR = 600 -- a board nobody asked for this long isn't
 -- largest whole number a Luau number holds exactly.
 LeaderboardService.MAX_SCORE = 2 ^ 53
 
+-- World boss damage grows far past that (BUG-057), so that board stores a log-scaled
+-- whole number instead: floor(log10(1 + damage) x LOG_SCALE). Order is kept, and the
+-- damage comes back within about 1e-12 of the real one. 1e308 stores as 3.08e15 < 2^53.
+LeaderboardService.LOG_SCALE = 1e13
+local logBoards: { [string]: boolean } = { WorldBoss = true }
+
+local function encode(name: string, value: number): number
+	if logBoards[name] then
+		return math.floor(math.log10(1 + math.max(0, value)) * LeaderboardService.LOG_SCALE)
+	end
+	return math.clamp(value, 0, LeaderboardService.MAX_SCORE)
+end
+
+local function decode(name: string, stored: number): number
+	if logBoards[name] then
+		return math.floor(10 ^ (stored / LeaderboardService.LOG_SCALE) - 1 + 0.5)
+	end
+	return stored
+end
+LeaderboardService._encode, LeaderboardService._decode = encode, decode
+
 local PREFIX = if RunService:IsStudio() then "LB_v1_Studio_" else "LB_v1_"
 
 -- The boards: name -> how to read the player's score from the save (a whole number).
@@ -80,7 +101,7 @@ local function flush(player: Player)
 	local sent = written[player] or {}
 	written[player] = sent
 	for name, read in boards do
-		local value = math.clamp(read(data), 0, LeaderboardService.MAX_SCORE)
+		local value = encode(name, read(data))
 		if value > (sent[name] or 0) and budgetLeft() then
 			local ok = pcall(function()
 				stores[name]:SetAsync(tostring(player.UserId), value)
@@ -118,7 +139,7 @@ local function readBoard(name: string)
 	local entries = {}
 	for i, row in (pages :: any):GetCurrentPage() do
 		local userId = tonumber(row.key) or 0
-		entries[i] = { rank = i, userId = userId, name = nameOf(userId), value = row.value }
+		entries[i] = { rank = i, userId = userId, name = nameOf(userId), value = decode(name, row.value) }
 	end
 	cache[name] = { at = os.clock(), entries = entries }
 end

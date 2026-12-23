@@ -221,7 +221,7 @@ function Hud.showSkill(info: { name: string, by: string, target: string, color: 
 end
 
 function Hud.showToast(text: string)
-	Hud.app().toast(text)
+	Hud.app().toast(Format.shorten(text, 5))
 end
 
 return Hud

@@ -26,7 +26,7 @@ local C = Theme.Colors
 local BLACK = Color3.new(0, 0, 0)
 
 type Props = { [string]: any }
-export type TextOptions = { size: number?, align: string?, color: Color3?, outline: boolean?, wrap: boolean?, top: boolean? }
+export type TextOptions = { size: number?, align: string?, color: Color3?, outline: boolean?, wrap: boolean?, top: boolean?, fit: boolean? }
 export type Button = {
 	root: ImageButton,
 	label: TextLabel,
@@ -323,6 +323,13 @@ function Kit.text(self: Kit, parent: Instance, text: string, x: number, y: numbe
 				LineJoinMode = Enum.LineJoinMode.Miter,
 			}, label)
 		end
+		if o.fit then
+			-- For numbers: a text that got too long becomes smaller, so it never leaves its box.
+			label:GetPropertyChangedSignal("Text"):Connect(function()
+				local room = (w + 1) / (Theme.TEXT * size * math.max(1, #label.Text))
+				label.TextSize = math.max(1, math.floor(textSize * math.min(1, room)))
+			end)
+		end
 	end
 	label.Parent = parent
 	return label
@@ -414,13 +421,13 @@ function Kit.bar(self: Kit, parent: Instance, x: number, y: number, w: number, h
 	local root = self:image(parent, "bar_back", x, y, w, h)
 	local inner = self:box(root, 1, 1, w - 2, h - 2)
 	local fill = self:image(inner, "bar_fill", 0, 0, w - 2, h - 2, color)
-	local label = if withText then self:text(root, "", 0, 0, w, h + 1, { align = "center", outline = true }) else nil
+	local label = if withText then self:text(root, "", 0, 0, w, h + 1, { align = "center", outline = true, fit = true }) else nil
 	local current = color
 	return {
 		root = root,
 		label = label,
 		set = function(fraction: number, newColor: Color3?)
-			local f = math.clamp(fraction, 0, 1)
+			local f = if fraction ~= fraction then 0 else math.clamp(fraction, 0, 1) -- 0 / 0 is empty
 			fill.Size = UDim2.new(f, 0, 1, 0)
 			fill.Visible = f > 0
 			if newColor and newColor ~= current then

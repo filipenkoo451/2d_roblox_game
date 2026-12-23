@@ -209,7 +209,8 @@ local function build(ctx: Context.Context, content: Frame)
 		roleText.Text = string.upper(dragon.role)
 		setStars(dragon.stars)
 		slotsText.Text = dragon.gearSlots .. " GEAR SLOT" .. (if dragon.gearSlots == 1 then "" else "S")
-		levelText.Text = "LEVEL " .. dragon.level .. "/" .. math.max(dragon.level, math.min(dragon.maxLevel, state.player.level))
+		local levels = dragon.level .. "/" .. math.max(dragon.level, math.min(dragon.maxLevel, state.player.level))
+		levelText.Text = (if #levels > 6 then "LV" else "LEVEL ") .. levels
 		stageText.Text = string.upper(dragon.stage or "")
 		nextText.Text = if dragon.stage then "FULLY GROWN" else ""
 		if dragon.stage then

@@ -154,9 +154,9 @@ local function build(ctx: Context.Context, content: Frame)
 	local gearName = kit:text(detail, "", 56, 7, 250, 9, { outline = true })
 	local gearStat = kit:text(detail, "", 56, 19, 250, 9, { color = C.good })
 	local gearBonus = kit:text(detail, "", 56, 30, 250, 22, { color = C.muted, wrap = true, top = true })
-	local gearAbility = kit:text(detail, "", 6, 53, 302, 22, { color = C.gold, wrap = true, top = true })
+	local gearAbility = kit:text(detail, "", 6, 51, 302, 22, { color = C.gold, wrap = true, top = true })
 
-	local wear = kit:button(detail, 6, 77, 70, 28, {
+	local wear = kit:button(detail, 6, 73, 70, 33, {
 		color = C.green,
 		onTap = function()
 			local gear = findGear(selected)
@@ -167,18 +167,18 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end,
 	})
-	local equipPointer = kit:pointer(wear.root, 70, 28, "top")
-	local upgrade = kit:button(detail, 79, 77, 100, 28, {
+	local equipPointer = kit:pointer(wear.root, 70, 33, "top")
+	local upgrade = kit:button(detail, 79, 73, 100, 33, {
 		color = C.blue,
 		onTap = function()
 			ctx.act("upgradeGear", selected)
 		end,
 	})
-	local upgradeLabel = kit:text(upgrade.root, "UPGRADE", 0, 3, 100, 9, { align = "center", outline = true })
-	local upgradeGold = kit:image(upgrade.root, "coin", 4, 12, 10, 10)
-	local upgradeGoldText = kit:text(upgrade.root, "", 16, 13, 44, 9, { outline = true })
-	local upgradeEssence = kit:image(upgrade.root, "essence", 60, 12, 10, 10)
-	local upgradeEssenceText = kit:text(upgrade.root, "", 71, 13, 28, 9, { outline = true })
+	local upgradeLabel = kit:text(upgrade.root, "UPGRADE", 0, 4, 100, 9, { align = "center", outline = true })
+	local upgradeGold = kit:image(upgrade.root, "coin", 4, 15, 10, 10)
+	local upgradeGoldText = kit:text(upgrade.root, "", 16, 16, 44, 9, { outline = true, fit = true })
+	local upgradeEssence = kit:image(upgrade.root, "essence", 60, 15, 10, 10)
+	local upgradeEssenceText = kit:text(upgrade.root, "", 71, 16, 28, 9, { outline = true, fit = true })
 
 	-- Fusing and salvaging can't be undone, so they take a second tap.
 	local confirming: string? = nil
@@ -214,7 +214,7 @@ local function build(ctx: Context.Context, content: Frame)
 		return uids
 	end
 	local known: { [string]: boolean }? = nil -- pieces before a fuse, to spot the new one
-	local fuse = kit:button(detail, 182, 77, 58, 28, {
+	local fuse = kit:button(detail, 182, 73, 58, 33, {
 		color = C.amber,
 		onTap = function()
 			twoTaps("fuse", function()
@@ -231,9 +231,9 @@ local function build(ctx: Context.Context, content: Frame)
 			end)
 		end,
 	})
-	local fuseLabel = kit:text(fuse.root, "", 0, 3, 58, 9, { align = "center", outline = true })
-	local fuseCount = kit:text(fuse.root, "", 0, 13, 58, 9, { align = "center", outline = true })
-	local salvage = kit:button(detail, 243, 77, 65, 28, {
+	local fuseLabel = kit:text(fuse.root, "", 0, 4, 58, 9, { align = "center", outline = true })
+	local fuseCount = kit:text(fuse.root, "", 0, 16, 58, 9, { align = "center", outline = true })
+	local salvage = kit:button(detail, 243, 73, 65, 33, {
 		color = C.red,
 		onTap = function()
 			twoTaps("salvage", function()
@@ -242,8 +242,8 @@ local function build(ctx: Context.Context, content: Frame)
 			end)
 		end,
 	})
-	local salvageLabel = kit:text(salvage.root, "", 0, 3, 65, 9, { align = "center", outline = true })
-	local setSalvage = Parts.price(kit, salvage, "essence", 65, 12, 10)
+	local salvageLabel = kit:text(salvage.root, "", 0, 4, 65, 9, { align = "center", outline = true })
+	local setSalvage = Parts.price(kit, salvage, "essence", 65, 15, 10)
 
 	function refresh()
 		local dragon = ctx.findDragon(dragonUid) or state.dragons[1]

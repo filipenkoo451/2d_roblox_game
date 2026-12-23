@@ -39,8 +39,8 @@ local function build(ctx: Context.Context, content: Frame)
 	local function makeRow(parent: Instance, x: number, y: number, w: number, h: number, sprite: string, onClaim: () -> ()): Row
 		local root = kit:image(parent, sprite, x, y, w, h)
 		local top = (h - 32) / 2
-		local text = kit:text(root, "", 10, top + 3, 306, 9, { outline = true })
-		local bar = kit:bar(root, 10, top + 16, 306, 13, C.energy, true)
+		local text = kit:text(root, "", 10, top + 2, 306, 9, { outline = true })
+		local bar = kit:bar(root, 10, top + 17, 306, 14, C.energy, true)
 		local prizes = {}
 		for i = 1, 3 do
 			prizes[i] = {
