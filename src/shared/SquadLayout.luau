@@ -1,0 +1,167 @@
+--!strict
+-- Where the four squad dragons stand in the battle view (BUG-049, Filip's notes of
+-- 2026-12-22). Pure maths, so the battle view and the tests use the same rules:
+--
+-- * Posts by role: tanks in front (right, nearest the enemies), damage dealers behind
+--   them, healers at the back. Squad order breaks ties.
+-- * Front and back rows alternate, and dragons that fly (SpriteSheets `flies`) hover
+--   above their row.
+-- * Every dragon faces right. The dragon further left is drawn on top, and its right edge
+--   stays a head's width short of its right-hand neighbour's head (SpriteSheets `bust`),
+--   so no head is ever covered. Without a bust point, it reaches at most to the middle.
+-- * The front dragon's right edge stays left of FRONT_RIGHT (ground effects start there),
+--   the last one right of the menu column. Spare room spreads them out; if they don't
+--   fit, all four are drawn a quarter step smaller together (never below MIN_SQUEEZE),
+--   so rarer ones stay bigger.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
+local SpriteSheets = require(Shared:WaitForChild("SpriteSheets")) :: any
+
+local SquadLayout = {}
+
+SquadLayout.GROUND_Y = 0.70
+SquadLayout.FRONT_RIGHT = 0.46
+SquadLayout.LEFT_LIMIT = 0.08
+SquadLayout.PHONE_HEIGHT = 500 -- screens shorter than this (in points) count as phones
+SquadLayout.PHONE_LEFT_LIMIT = 0.06
+SquadLayout.BODY_WIDTH = 0.78 -- a dragon's body is about this share of its frame wide
+SquadLayout.IMAGE_HEIGHT = 0.21 -- a 128 px frame is this share of the screen height
+SquadLayout.POST = { Guardian = 1, Striker = 2, Breath = 2, Mystic = 3 } :: { [string]: number }
+SquadLayout.ROWS = { 0.75, 0.67 } -- front and back rows (feet), alternating
+SquadLayout.FLY_LIFT = 0.12 -- how far above its row a flying dragon hovers
+SquadLayout.FLY_BACK_EXTRA = 0.1 -- fliers in the back row hover this much higher still
+SquadLayout.FLY_TOP = 0.17 -- a flier's top never goes above this (the wave plate)
+SquadLayout.REACH_GROUND = 0.5 -- without a bust point: reach at most to the neighbour's middle
+SquadLayout.REACH_FLY = 0.25 -- (when only one of the two flies)
+SquadLayout.SPREAD = 0.85 -- with spare room, neighbours spread out until they barely touch
+SquadLayout.HEAD_MARGIN = 0.12 -- clear room kept around a head, as a share of its frame
+-- Never drawn smaller than this: big rare dragons must still look impressive. If a squad
+-- doesn't fit even then, the gaps close up evenly (wings and tails overlap; the stagger
+-- in height keeps the heads apart).
+SquadLayout.MIN_SQUEEZE = 0.75
+
+-- Whether a dragon flies (SpriteSheets `flies`, set by the dragon chat per dragon).
+function SquadLayout.flies(id: string): boolean
+	local sheet = SpriteSheets[id]
+	return sheet ~= nil and sheet.flies == true
+end
+
+-- Where a dragon's head is in its frame, as shares (0 = left or top edge), or nil.
+function SquadLayout.bust(id: string): (number?, number?)
+	local sheet = SpriteSheets[id]
+	if sheet and sheet.bust and sheet.size then
+		return sheet.bust.X / sheet.size, sheet.bust.Y / sheet.size
+	end
+	return nil, nil
+end
+
+-- The whole-number scale a 128 px frame is drawn at (pixels stay square), taken down in
+-- quarter steps by `squeeze` (1 = none) when a squad doesn't fit.
+function SquadLayout.imageScale(screenHeight: number, factor: number, squeeze: number?): number
+	local k = math.max(1, math.floor(screenHeight * SquadLayout.IMAGE_HEIGHT * factor / 128 + 0.5))
+	if squeeze and squeeze < 1 then
+		k = math.max(0.25, math.floor(k * squeeze * 4 + 0.5) / 4)
+	end
+	return k
+end
+
+export type Spot = {
+	x: number, -- centre, as a share of the screen width
+	y: number, -- feet, as a share of the screen height
+	ground: number, -- where its shadow lies (= y unless it flies)
+	width: number, -- the body's width (screen width share)
+	height: number, -- the frame's height (screen height share)
+	flies: boolean,
+	z: number, -- draw order: higher is on top (further left)
+	post: number, -- 1 = front
+}
+
+-- `ids` in squad order; `sizeAt(i, squeeze)` gives member i's body width and frame height
+-- as screen shares at that squeeze. Returns one Spot per member and the squeeze used.
+function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, sizeAt: (number, number) -> (number, number)): ({ Spot }, number)
+	local count = #ids
+	local spots: { Spot } = {}
+	if count == 0 or screenX <= 0 or screenY <= 0 then
+		return spots, 1
+	end
+	local function postOf(i: number): number
+		local def = Dragons.List[ids[i]]
+		return if def then SquadLayout.POST[def.role] or 2 else 2
+	end
+	local order = {}
+	for i = 1, count do
+		order[i] = i
+	end
+	table.sort(order, function(a, b)
+		if postOf(a) ~= postOf(b) then
+			return postOf(a) < postOf(b)
+		end
+		return a < b
+	end)
+	local flying = {}
+	for i, id in ids do
+		flying[i] = SquadLayout.flies(id)
+	end
+	local leftLimit = if screenY < SquadLayout.PHONE_HEIGHT then SquadLayout.PHONE_LEFT_LIMIT else SquadLayout.LEFT_LIMIT
+	local widths, heights, xs, ys, grounds = {}, {}, {}, {}, {}
+	local squeeze = 1
+	for _ = 1, 10 do
+		for i = 1, count do
+			widths[i], heights[i] = sizeAt(i, squeeze)
+		end
+		for n, i in order do
+			grounds[i] = SquadLayout.ROWS[(n - 1) % 2 + 1]
+			local lift = SquadLayout.FLY_LIFT + (if (n - 1) % 2 == 1 then SquadLayout.FLY_BACK_EXTRA else 0)
+			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
+		end
+		local first, last = order[1], order[count]
+		local least, most, sumLeast, sumMost = {}, {}, 0, 0
+		for n = 2, count do
+			local right, me = order[n - 1], order[n]
+			local reach = if flying[right] ~= flying[me] then SquadLayout.REACH_FLY else SquadLayout.REACH_GROUND
+			least[n] = math.max(widths[me] / 2 - widths[right] * (0.5 - reach), widths[right] * 0.15)
+			-- Keep clear of the neighbour's real head, if it is low enough for me to reach.
+			local bustX, bustY = SquadLayout.bust(ids[right])
+			if bustX and bustY then
+				local headY = ys[right] - heights[right] * (1 - bustY)
+				local myTop = ys[me] - heights[me] * 0.85
+				if headY > myTop - heights[right] * SquadLayout.HEAD_MARGIN then
+					local frame = heights[right] * screenY / screenX -- the frame's width on screen
+					least[n] = math.max(least[n], widths[me] / 2 - (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN)
+				end
+			end
+			most[n] = math.max(least[n], (widths[right] + widths[me]) / 2 * SquadLayout.SPREAD)
+			sumLeast += least[n]
+			sumMost += most[n]
+		end
+		local room = (SquadLayout.FRONT_RIGHT - widths[first] / 2) - (leftLimit + widths[last] / 2)
+		if sumLeast <= room or squeeze <= SquadLayout.MIN_SQUEEZE then
+			local t = if sumMost > sumLeast then math.clamp((room - sumLeast) / (sumMost - sumLeast), 0, 1) else 1
+			local fitIn = if sumLeast > room and sumLeast > 0 then math.max(0, room) / sumLeast else 1
+			xs[first] = SquadLayout.FRONT_RIGHT - widths[first] / 2
+			for n = 2, count do
+				xs[order[n]] = xs[order[n - 1]] - (least[n] + (most[n] - least[n]) * t) * fitIn
+			end
+			break
+		end
+		squeeze -= 0.25
+	end
+	for n, i in order do
+		spots[i] = {
+			x = xs[i],
+			y = ys[i],
+			ground = grounds[i],
+			width = widths[i],
+			height = heights[i],
+			flies = flying[i],
+			z = 10 + n,
+			post = postOf(i),
+		}
+	end
+	return spots, squeeze
+end
+
+return SquadLayout

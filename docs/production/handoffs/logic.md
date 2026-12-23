@@ -245,6 +245,11 @@ Requests (`CollectionRequest`):
 - `CombatEvent` `WorldCleared { cleared, nextWorld?, finalWorld?, bossId, rewards = { gems?, egg? }, pauseSeconds }` (real seconds). The battle view calls `Hud.app().showWorldCleared(data)` if the GUI has it, otherwise a toast. `WaveCleared` also carries `worldCleared` and, when beating the boss paid something, `rewards = { gems, egg }` (GUI item 30).
 - No wave egg drops in World 1 before the "Your first egg" gift. Boss eggs still drop.
 - On phones (screens under 500 points tall) enemies stand 0.055 apart instead of 0.065, so the right-hand menus don't cover the last one.
+## Squad formation (`src/shared/SquadLayout.luau`)
+
+- The battle view places the squad with `SquadLayout.layout`: tanks in front (right), damage dealers behind, healers at the back; front and back rows alternate; dragons with `SpriteSheets.flies` hover above their row (back-row fliers higher still) with a shadow. The dragon further left is drawn on top and keeps a head's width clear of its neighbour's `bust` point, so no head is covered. The front dragon stays left of x = 0.46 and the squad right of the menu column. Spare room spreads them out; otherwise all four shrink in quarter steps, never below 0.75x, and then the gaps close up evenly.
+- Effects, heal rings and pop-up numbers use each dragon's real spot (the squad member's `x`, `y` and `height`).
+- `tests/specs/formation.luau` checks the four biggest dragons of every world on phone and PC sizes.
 
 ## Combat events (`ReplicatedStorage.CombatEvent`, server to client)
 
