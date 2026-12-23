@@ -168,4 +168,22 @@ return function()
 		local board = ask(world, player, "GetLeaderboard", { board = "WorldBoss" }).leaderboard
 		equal(#board.entries, 1, "entries on the board")
 	end)
+
+	test("late-game players are still ranked by their real world boss damage (BUG-057)", function()
+		local world, m = Player.server()
+		local damage = { Good = 3e19, Best = 6e27, Weak = 4e16 }
+		local players = {}
+		for name, best in damage do
+			players[name] = starter(world, name)
+			m.Data.getData(players[name]).counters.wbBestDamage = best
+		end
+		world.advance(70)
+		local entries = ask(world, players.Good, "GetLeaderboard", { board = "WorldBoss" }).leaderboard.entries
+		equal(#entries, 3, "entries on the board")
+		for i, name in { "Best", "Good", "Weak" } do
+			equal(entries[i].name, name, `place {i}`)
+			near(entries[i].value / damage[name], 1, 0.01, `{name}'s damage on the board, as a share of the real one`)
+		end
+		noErrors(world)
+	end)
 end

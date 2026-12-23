@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
+local SquadLayout = require(Shared:WaitForChild("SquadLayout"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local Enemies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Enemies"))
@@ -45,24 +46,8 @@ local FRONT_X = 0.53 -- where the first enemy stops
 local ENEMY_GAP = 0.065
 local PHONE_ENEMY_GAP = 0.055 -- phones: a bit closer, so the right-hand menus never cover the last enemy
 
--- Squad layout (BUG-049): four dragons in two staggered rows, laid out from their real
--- drawn widths, so big Elders never hide each other. The front dragon's right edge stays
--- left of FRONT_RIGHT (ground effects start there), the last one right of LEFT_LIMIT (the
--- menu column). If they still don't fit, all four are drawn a step smaller together, so
--- rarer dragons stay clearly bigger.
-local FRONT_RIGHT = 0.46
-local LEFT_LIMIT = 0.08
-local ROW_Y = { GROUND_Y + 0.06, GROUND_Y - 0.01 } -- front row (nearer, lower), back row
--- Slots alternate rows (1 and 3 in front, 2 and 4 behind), so neighbours are staggered.
-local NEIGHBOUR_GAP = 0.65 -- neighbours (other row) may overlap 35% of their widths
--- Phones (screens shorter than PHONE_HEIGHT points) let dragons overlap a bit more and
--- use a little more of the left edge, so a big squad stays at 0.75x instead of 0.5x.
-local PHONE_HEIGHT = 500
-local PHONE_NEIGHBOUR_GAP = 0.45
-local PHONE_SAME_ROW_GAP = 0.75
-local PHONE_LEFT_LIMIT = 0.06
-local BODY_WIDTH = 0.78 -- a dragon's body is about this share of its frame wide
-local SAME_ROW_GAP = 0.9 -- two dragons in one row may overlap 10%
+-- Squad formation: see Shared/SquadLayout (posts by role, fliers above, heads kept clear).
+local BODY_WIDTH = SquadLayout.BODY_WIDTH
 
 -- Placeholder looks until each enemy's art is uploaded (SpriteSheets[sprite]).
 local ROLE_LOOK = {
@@ -102,8 +87,7 @@ local flash = make("Frame", {
 }, gui)
 
 -- Real sprites are drawn at a whole-number scale so every art pixel stays square.
--- A 128 px frame is 0.21 of the screen height (its dragon fills ~99 px of it).
-local IMAGE_HEIGHT = 0.21
+-- A 128 px frame is SquadLayout.IMAGE_HEIGHT of the screen height (its dragon fills ~99 px).
 local imageSprites: { [GuiObject]: number } = {} -- sprite -> height factor
 -- `squeeze` (squad only, 1 = none) takes the normal scale down in quarter steps when a
 -- big squad doesn't fit (BUG-049). The normal scale itself is never below 1x.
@@ -112,10 +96,7 @@ local function fitImage(sprite: GuiObject, factor: number, squeeze: number?)
 	local px = sprite:GetAttribute("PixelSize") :: number
 	local wide = sprite:GetAttribute("WidthFactor") :: number
 	-- One scale for every 128 px frame, so a 192 px dragon stands 1.5x taller.
-	local k = math.max(1, math.floor(screenH * IMAGE_HEIGHT * factor / 128 + 0.5))
-	if squeeze and squeeze < 1 then
-		k = math.max(0.25, math.floor(k * squeeze * 4 + 0.5) / 4)
-	end
+	local k = SquadLayout.imageScale(screenH, factor, squeeze)
 	sprite.Size = UDim2.fromOffset(px * k * wide, px * k)
 end
 local layoutSquad: () -> () = function() end -- set below, once the squad exists
@@ -136,9 +117,11 @@ local function breathe(sprite: CanvasGroup, period: number)
 	if not body then
 		return
 	end
-	local rest = body.Size
+	-- A gentle rise and fall by moving the picture, never by stretching it: pixel art
+	-- stretched by a few per cent gets uneven lines.
+	local rest = body.Position
 	TweenService:Create(body, TweenInfo.new(period, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-		Size = UDim2.new(rest.X.Scale * 1.03, 0, rest.Y.Scale * 0.96, 0),
+		Position = rest + UDim2.fromOffset(0, -2),
 	}):Play()
 end
 
@@ -191,13 +174,25 @@ type Member = {
 	y: number,
 	height: number,
 	bob: Tween?,
+	shadow: Frame?, -- under a flying dragon
+	hidden: boolean?, -- a surprise still to come: not drawn yet
 }
 local squad: { Member } = {}
+
+-- A new dragon whose hatch scene is still to come (the Mythic gift): it joins the battle
+-- only at the first wave after the scene, so the surprise isn't spoiled (GUI item 31).
+local function isSurprise(id: string): boolean
+	local ok, result = pcall(function()
+		local app = Hud.app()
+		return app and app.isSurprise and app.isSurprise(id)
+	end)
+	return ok and result == true
+end
 
 local function squadKey(team): string
 	local parts = {}
 	for _, d in team do
-		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage))
+		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage) .. (if isSurprise(d.id) then ":surprise" else ""))
 	end
 	return table.concat(parts, "|")
 end
@@ -218,72 +213,69 @@ local function sizeMember(member: Member, shrink: number): (number, number)
 	return h * BODY_WIDTH * screen.Y / screen.X, h -- placeholders are about square
 end
 
--- Places the squad (see FRONT_RIGHT above). Runs on every rebuild and screen resize.
+-- Places the squad (Shared/SquadLayout). Runs on every rebuild and screen resize.
 layoutSquad = function()
 	local screen = gui.AbsoluteSize
 	if screen.X <= 0 or screen.Y <= 0 or #squad == 0 then
 		return
 	end
-	local count = #squad
-	local widths, heights, xs = {}, {}, {}
-	for i, member in squad do
-		widths[i], heights[i] = sizeMember(member, 1)
-	end
-	-- Smaller dragons draw on top, so a big one never hides a small one.
-	local bySize = {}
-	for i = 1, count do
-		bySize[i] = i
-	end
-	table.sort(bySize, function(a, b)
-		if heights[a] ~= heights[b] then
-			return heights[a] < heights[b]
+	-- Only the dragons on screen take a place (a surprise dragon waits off stage).
+	local ids, shown = {}, {}
+	for _, member in squad do
+		if not member.hidden then
+			table.insert(ids, member.id)
+			table.insert(shown, member)
 		end
-		return a < b
+	end
+	if #shown == 0 then
+		return
+	end
+	local spots = SquadLayout.layout(screen.X, screen.Y, ids, function(i: number, squeeze: number): (number, number)
+		return sizeMember(shown[i], squeeze)
 	end)
-	local row, rank = {}, {}
-	for r, i in bySize do
-		row[i] = if i % 2 == 1 then 1 else 2
-		rank[i] = r
-	end
-	local shrink = 1
-	local phone = screen.Y < PHONE_HEIGHT
-	local neighbourGap = if phone then PHONE_NEIGHBOUR_GAP else NEIGHBOUR_GAP
-	local sameRowGap = if phone then PHONE_SAME_ROW_GAP else SAME_ROW_GAP
-	local leftLimit = if phone then PHONE_LEFT_LIMIT else LEFT_LIMIT
-	for _ = 1, 10 do
-		-- Front (slot 1) on the right, the rest to its left in squad order.
-		xs[1] = FRONT_RIGHT - widths[1] / 2
-		for i = 2, count do
-			xs[i] = xs[i - 1] - (widths[i - 1] + widths[i]) / 2 * neighbourGap
-			if i > 2 then -- and far enough from the one before it in the same row
-				xs[i] = math.min(xs[i], xs[i - 2] - (widths[i - 2] + widths[i]) / 2 * sameRowGap)
-			end
+	for i, member in shown do
+		local spot = spots[i]
+		local groundY = spot.ground
+		member.x, member.y, member.height = spot.x, spot.y, spot.height
+		-- Further left is drawn on top (it stays clear of its neighbour's head).
+		member.sprite.ZIndex = spot.z
+		local flyingNow = spot.flies
+		if member.shadow then
+			member.shadow:Destroy()
+			member.shadow = nil
 		end
-		if xs[count] - widths[count] / 2 >= leftLimit or shrink <= 0.25 then
-			break
+		if flyingNow then
+			local shadow = Instance.new("Frame")
+			shadow.Name = "Shadow"
+			shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+			shadow.Position = UDim2.fromScale(member.x, groundY - 0.005)
+			shadow.Size = UDim2.fromScale(spot.width * 0.6, 0.025)
+			shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+			shadow.BackgroundTransparency = 0.7
+			shadow.BorderSizePixel = 0
+			shadow.ZIndex = 9
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = shadow
+			shadow.Parent = stage
+			member.shadow = shadow
 		end
-		shrink -= 0.25 -- all four a quarter step smaller together, so rare ones stay bigger
-		for i, member in squad do
-			widths[i], heights[i] = sizeMember(member, shrink)
-		end
-	end
-	for i, member in squad do
-		member.x, member.y, member.height = xs[i], ROW_Y[row[i]], heights[i]
-		-- The smaller dragon on top; for equal sizes, the front row.
-		member.sprite.ZIndex = 20 - rank[i] * 2 + (if row[i] == 1 then 1 else 0)
 		if member.bob then
 			member.bob:Cancel()
 		end
 		member.sprite.Position = UDim2.fromScale(member.x, member.y)
+		-- Fliers bob higher and slower, like wing beats.
+		local lift = if flyingNow then 0.025 else 0.012
 		member.bob = TweenService:Create(
 			member.sprite,
-			TweenInfo.new(0.8 + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Position = UDim2.fromScale(member.x, member.y - 0.012) }
+			TweenInfo.new((if flyingNow then 1.3 else 0.8) + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromScale(member.x, member.y - lift) }
 		)
 		local bob = member.bob :: Tween
 		bob:Play()
 	end
 end
+
 local function rebuildSquad(team)
 	local key = squadKey(team)
 	if key == currentKey then
@@ -292,6 +284,9 @@ local function rebuildSquad(team)
 	currentKey = key
 	for _, member in squad do
 		member.sprite:Destroy()
+		if member.shadow then
+			member.shadow:Destroy()
+		end
 	end
 	table.clear(squad)
 	for i, d in team do
@@ -304,11 +299,14 @@ local function rebuildSquad(team)
 		sprite.AnchorPoint = Vector2.new(0.5, 1)
 		local grow = d.size or 1 -- evolution stage: bigger as the dragon grows up
 		sprite.Size = UDim2.fromScale(1, DRAGON_SIZE * grow)
+		local hidden = isSurprise(d.id)
+		sprite.Visible = not hidden
 		sprite.Parent = stage
 		if image then
 			breathe(image, 1.1)
 		end
 		squad[i] = {
+			hidden = hidden,
 			uid = d.uid,
 			id = d.id,
 			sprite = sprite,

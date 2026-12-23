@@ -23,7 +23,7 @@ Waves.PER_WORLD = 50
 Waves.ELITE_EVERY = 10
 Waves.TUTORIAL_BOSS_WAVE = 15 -- world 1, first run only
 Waves.SECRET_FROM_WAVE = 41
-Waves.SECRET_CHANCE = 0.5 -- percent, rolled after each cleared wave
+Waves.SECRET_CHANCE = 0.1 -- percent, rolled after each cleared wave
 
 Waves.RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } :: { Rarity }
 

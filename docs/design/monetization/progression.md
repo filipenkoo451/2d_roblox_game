@@ -83,23 +83,30 @@ The Codex must show the drop chance of the player's world.
 | Player | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Regular, target | 1 | 2 | 5 | 14 | 28 | 42 | 56 | 77 |
-| Regular, random run 1 | 1 | 3 | 5 | 15 | 30 | 44 | 57 | 79 |
-| Regular, random run 2 | 1 | 3 | 6 | 16 | 33 | 47 | 59 | 78 |
-| Regular, always with 3 friends (+30% damage) | 1 | 2 | 5 | 11 | 25 | 37 | 49 | 67 |
+| Regular, random run 1 | 1 | 3 | 6 | 14 | 32 | 51 | 73 | 88 |
+| Regular, random run 2 | 1 | 3 | 5 | 15 | 33 | 50 | 61 | 73 |
+| Regular, random run 3 | 1 | 3 | 5 | 13 | 25 | 34 | 44 | 55 |
+| Regular, random run 4 | 2 | 3 | 5 | 10 | 26 | 44 | 56 | 72 |
+| Regular, spends all earned Gems on summons | 1 | 3 | 5 | 14 | 35 | 53 | 62 | 73 |
 | Casual, target | 2 | 5 | 14 | 28 | 49 | 70 | 98 | 120 to 150 |
-| Casual, one run | 3 | 6 | 11 | 28 | 54 | 81 | 108 | 149 |
+| Casual, random run 1 | 2 | 5 | 10 | 23 | 52 | 79 | 111 | 136 |
+| Casual, random run 2 | 3 | 5 | 10 | 22 | 53 | 80 | 98 | 128 |
 | Hardcore, target | 1 | 1 | 3 | 7 | 14 | 21 | 28 | 35 to 42 |
-| Hardcore, one run (before the Codex rewards) | 1 | 2 | 3 | 7 | 14 | 20 | 26 | 39 |
+| Hardcore, random run 1 | 1 | 2 | 2 | 7 | 16 | 23 | 28 | 35 |
+| Hardcore, random run 2 | 1 | 2 | 3 | 7 | 17 | 26 | 37 | 46 |
 
-- **Luck moves the result by about a week either way.** Other regular runs with almost the same numbers ended between day 73 and day 87.
-- **Accounts end up richer than design doc 17.3 says:** 3 to 4 Legendary dragons with 5 stars and mostly Legendary gear at +8 to +10. The timeline already includes that power.
+These runs are from December 23, with all eight worlds' dragons, the World 1 gear weights, the Codex, weekly quests, the world clear Gems, and the new secret boss and Boss Rush numbers. They need `Waves.SECRET_CHANCE = 0.1`.
+
+- **Keep secret bosses rare.** At the old 0.5% a wave, a regular player beat 3 to 4 a day once they became beatable, hatched the first Secret dragon after as little as 11 days, and finished on day 44 to 67.
+- **Boss Rush is not a farm.** A full win pays at most about 2 minutes of normal Gold and 4 minutes of XP, once a day.
+- **Luck moves the result by about two weeks either way.** Run 3 was the fastest and got a Mythic dragon with a star early, which is probably why.
+- An older run where 3 friends were always online (+30% damage) finished about 11 days sooner. It wasn't repeated with these numbers.
+- **Accounts end up richer than design doc 17.3 says:** usually 1 Legendary with 5 stars, a Mythic or two, and Epics with 5 stars, with Legendary, Mythic and Epic gear at about +7 to +13. The timeline already includes that power.
 - To make the whole game slower or faster, change `KILLS_PER_HOUR`: 10% more makes it about 10% longer. For one world, change its `WORLD_HOURS`.
 
 ### Limits
 
-- Worlds without their own dragons borrowed world 1's. Run it again when the last rosters arrive.
-- Codex rewards were handed out one world late instead of being earned piece by piece.
-- The Summon Altar and Robux purchases aren't in it. Both make players faster.
+- Robux purchases aren't in it. They make players faster. The Summon Altar is only in the run that names it.
 - It is a simulation, not a play-test.
 
 ## First test: levels only

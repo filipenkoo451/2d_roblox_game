@@ -227,7 +227,7 @@ All odds shown in the game are the real odds used by the server. There are no hi
 - **Legendary pity:** at most 80 summons without a Legendary or better; the 80th is a guaranteed Legendary. The counter resets when you get one.
 - **Mythic pity:** at most 300 summons without a Mythic or better; the 300th is a guaranteed Mythic.
 - **Star Dust:** every summon gives 1 Star Dust. 600 Star Dust buys any Mythic of your choice from the current banner.
-- **Secret dragons** are 0.02% on the altar, but the main way to get one is **fragments**: each Secret Boss win drops fragments, and 100 fragments hatch that Secret dragon. A dedicated player gets one in about 3 to 4 weeks. So the number on the altar says "very rare", and players really do get them through play, honestly.
+- **Secret dragons** are 0.02% on the altar, but the main way to get one is **fragments**: each Secret Boss win drops fragments, and 100 fragments hatch that Secret dragon. That takes about 25 wins against the same boss. A dedicated player who finishes every daily and weekly quest and uses all their Secret Keys on one boss gets there in about 3 to 4 weeks. A player who switches bosses with each new world usually finishes the last world before hatching one. So the number on the altar says "very rare", and players really do get them through play, honestly.
 - Pity counters are shown on the Summon screen ("Legendary in 23 or fewer").
 
 ### 8.3 Wave drop odds (example: world 1)
@@ -395,7 +395,7 @@ These are the targets for the economy-balancer to tune toward, for a regular pla
 
 | Goal | Rough time |
 |---|---|
-| First Secret dragon (100 fragments from Secret Bosses) | 3 to 4 weeks |
+| First Secret dragon (100 fragments from one Secret Boss, with every Secret Key used on it) | 3 to 4 weeks |
 | One dragon at Mythic rarity, 5 stars, level 100 Elder | 1 to 2 months |
 | A full Mythic team (4 Mythic dragons, each 6 slots of Mythic gear at +15) | 6 to 9 months |
 | All 8 launch Secret dragons | 8 to 12 months |
