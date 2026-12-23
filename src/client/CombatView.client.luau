@@ -5,12 +5,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local SquadLayout = require(Shared:WaitForChild("SquadLayout"))
+local SpriteAnim = require(Shared:WaitForChild("SpriteAnim"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local Enemies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Enemies"))
@@ -278,6 +280,10 @@ layoutSquad = function()
 	end
 end
 
+-- Squad dragons with drawn frames (SpriteAnim): played by one shared loop further down.
+type Animated = { sheet: any, body: ImageLabel, flash: ImageLabel?, phase: number, shown: Vector2? }
+local animated: { Animated } = {}
+
 local function rebuildSquad(team)
 	local key = squadKey(team)
 	if key == currentKey then
@@ -291,6 +297,7 @@ local function rebuildSquad(team)
 		end
 	end
 	table.clear(squad)
+	table.clear(animated)
 	for i, d in team do
 		if i > 4 then
 			break
@@ -306,6 +313,16 @@ local function rebuildSquad(team)
 		sprite.Parent = stage
 		if image then
 			breathe(image, 1.1)
+			local sheet = (SpriteSheets :: any)[d.id]
+			local body = image:FindFirstChild("Body") :: ImageLabel?
+			if sheet and sheet.frames and body then
+				table.insert(animated, {
+					sheet = sheet,
+					body = body,
+					flash = body:FindFirstChild("Flash") :: ImageLabel?,
+					phase = SpriteAnim.phaseOf(d.id, i),
+				})
+			end
 		end
 		squad[i] = {
 			hidden = hidden,
@@ -444,6 +461,28 @@ local enemyViews: { [number]: EnemyView } = {}
 
 local gameSpeed, paused = 1, false
 local marching = false -- the squad walks between waves; paused keeps the world still
+
+-- Drawn frames for the squad: one loop for all of them (cheap on phones). Wings beat all
+-- the time; ground dragons step only while the squad walks. Pause stops the frames; the
+-- game speed doesn't change them. Body and flash always show the same frame.
+local animClock = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	if paused or #animated == 0 then
+		return
+	end
+	animClock += dt
+	for _, a in animated do
+		local clip = SpriteAnim.clipFor(a.sheet, marching)
+		local offset = SpriteAnim.frameOffset(a.sheet, clip, animClock, a.phase)
+		if offset ~= a.shown then
+			a.shown = offset
+			a.body.ImageRectOffset = offset
+			if a.flash then
+				a.flash.ImageRectOffset = offset
+			end
+		end
+	end
+end)
 
 local function walkOn(view: EnemyView)
 	local walk = view.walk

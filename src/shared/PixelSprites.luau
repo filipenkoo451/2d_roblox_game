@@ -187,6 +187,9 @@ function PixelSprites.buildImage(name: string, widthFactor: number?): CanvasGrou
 	if sheet.offset then -- one frame of a sheet with many sprites
 		body.ImageRectOffset = sheet.offset
 		body.ImageRectSize = Vector2.new(sheet.size, sheet.size)
+	elseif (sheet :: any).frames then -- drawn frames (SpriteAnim): start on the still one
+		body.ImageRectOffset = Vector2.zero
+		body.ImageRectSize = Vector2.new(sheet.size, sheet.size)
 	end
 	body.ResampleMode = Enum.ResamplerMode.Pixelated -- crisp pixels when scaled
 	body.AnchorPoint = Vector2.new(0.5, 1)
@@ -201,6 +204,9 @@ function PixelSprites.buildImage(name: string, widthFactor: number?): CanvasGrou
 		flash.Image = sheet.flash
 		if sheet.flashOffset then
 			flash.ImageRectOffset = sheet.flashOffset
+			flash.ImageRectSize = body.ImageRectSize
+		elseif (sheet :: any).frames then -- the flash image has the same frame grid
+			flash.ImageRectOffset = Vector2.zero
 			flash.ImageRectSize = body.ImageRectSize
 		end
 		flash.ResampleMode = Enum.ResamplerMode.Pixelated
