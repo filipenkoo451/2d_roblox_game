@@ -4,7 +4,7 @@
 --
 -- * Posts by role: tanks in front (right, nearest the enemies), damage dealers behind
 --   them, healers at the back. Squad order breaks ties.
--- * Front and back rows alternate, and dragons that fly (SpriteSheets `flies`) hover
+-- * Each post further left stands a little nearer, and dragons that fly (SpriteSheets `flies`) hover
 --   above their row.
 -- * Every dragon faces right. The dragon further left is drawn on top, and its right edge
 --   stays a head's width short of its right-hand neighbour's head (SpriteSheets `bust`),
@@ -30,8 +30,8 @@ SquadLayout.PHONE_LEFT_LIMIT = 0.06
 SquadLayout.BODY_WIDTH = 0.78 -- a dragon's body is about this share of its frame wide
 SquadLayout.IMAGE_HEIGHT = 0.21 -- a 128 px frame is this share of the screen height
 SquadLayout.POST = { Guardian = 1, Striker = 2, Breath = 2, Mystic = 3 } :: { [string]: number }
-SquadLayout.ROWS = { 0.76, 0.71 } -- front and back rows (feet), alternating
-SquadLayout.DEPTH_STEP = 0.02 -- each post further back stands this much higher (depth)
+SquadLayout.GROUND_BACK = 0.71 -- feet of the front post (right); the others stand nearer
+SquadLayout.DEPTH_STEP = 0.02 -- each post further left stands this much nearer (lower)
 SquadLayout.FLY_LIFT = 0.12 -- how far above its row a flying dragon hovers
 SquadLayout.FLY_BACK_EXTRA = 0.1 -- fliers in the back row hover this much higher still
 SquadLayout.FLY_TOP = 0.17 -- a flier's top never goes above this (the wave plate)
@@ -118,18 +118,12 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 		flying[i] = SquadLayout.flies(id)
 	end
 	local leftLimit = if screenY < SquadLayout.PHONE_HEIGHT then SquadLayout.PHONE_LEFT_LIMIT else SquadLayout.LEFT_LIMIT
-	local widths, heights, xs, ys, grounds, small = {}, {}, {}, {}, {}, {}
+	local widths, heights, xs, ys, grounds, small, depth = {}, {}, {}, {}, {}, {}, {}
 	local squeeze = 1
 	for _ = 1, 10 do
 		for i = 1, count do
 			widths[i], heights[i] = sizeAt(i, squeeze)
 		end
-		for n, i in order do
-			grounds[i] = SquadLayout.ROWS[(n - 1) % 2 + 1] - SquadLayout.DEPTH_STEP * (n - 1)
-			local lift = SquadLayout.FLY_LIFT + (if (n - 1) % 2 == 1 then SquadLayout.FLY_BACK_EXTRA else 0)
-			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
-		end
-		local first = order[1]
 		-- Small dragons in a squad of big ones are drawn in front, so they stay in view.
 		local tallest = 0
 		for i = 1, count do
@@ -138,30 +132,61 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 		for i = 1, count do
 			small[i] = heights[i] < tallest * SquadLayout.SMALL_SHARE
 		end
-		local least, most = {}, {}
-		for n = 2, count do
-			local right, me = order[n - 1], order[n]
-			local reach = if flying[right] ~= flying[me] then SquadLayout.REACH_FLY else SquadLayout.REACH_GROUND
-			least[n] = math.max(widths[me] / 2 - widths[right] * (0.5 - reach), widths[right] * 0.15)
-			-- The one drawn on top must keep clear of the other's real head, if that head is
-			-- low enough to reach. Normally that is me (further left); a small right-hand
-			-- neighbour is drawn over me instead.
+		for n, i in order do
+			-- Each post further left stands a little nearer (lower on screen), so the dragon
+			-- drawn on top is always the nearer one: no dragon in front stands higher up.
+			grounds[i] = SquadLayout.GROUND_BACK + SquadLayout.DEPTH_STEP * (n - 1)
+			if small[i] and not flying[i] then
+				-- Drawn in front of the big ones, so it stands nearest of all (Emberling in
+				-- front of Goldenroot would otherwise look as if it hovered).
+				grounds[i] = SquadLayout.GROUND_BACK + SquadLayout.DEPTH_STEP * (count - 1)
+			end
+			local lift = SquadLayout.FLY_LIFT + (if (n - 1) % 2 == 1 then SquadLayout.FLY_BACK_EXTRA else 0)
+			ys[i] = if flying[i] then math.max(grounds[i] - lift, SquadLayout.FLY_TOP + heights[i]) else grounds[i]
+		end
+		local first = order[1]
+		-- Draw order: small dragons in front of big ones; otherwise further left (which also
+		-- stands nearer) is drawn on top.
+		for n, i in order do
+			depth[i] = (if small[i] then 1000 else 0) + n
+		end
+		-- How far apart (centre to centre) `right` must stand from `me`, further left, so
+		-- the one drawn on top stays clear of the other's real head (if that head is low
+		-- enough to reach). 0 when it doesn't matter.
+		local function headRoom(right: number, me: number): number
 			local over, under = me, right
-			if small[right] and not small[me] then
+			if depth[right] > depth[me] then
 				over, under = right, me
 			end
 			local bustX, bustY = SquadLayout.bust(ids[under])
-			if bustX and bustY then
-				local headY = ys[under] - heights[under] * (1 - bustY)
-				local overTop = ys[over] - heights[over] * 0.85
-				if headY > overTop - heights[under] * SquadLayout.HEAD_MARGIN then
-					local frame = heights[under] * screenY / screenX -- the frame's width on screen
-					local need = if under == right
-						then widths[me] / 2 - (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
-						else widths[right] / 2 + (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
-					least[n] = math.max(least[n], need)
+			if not (bustX and bustY) then
+				return 0
+			end
+			local headY = ys[under] - heights[under] * (1 - bustY)
+			local overTop = ys[over] - heights[over] * 0.85
+			if headY <= overTop - heights[under] * SquadLayout.HEAD_MARGIN then
+				return 0
+			end
+			local frame = heights[under] * screenY / screenX -- the frame's width on screen
+			return if under == right
+				then widths[me] / 2 - (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
+				else widths[right] / 2 + (bustX - 0.5) * frame + frame * SquadLayout.HEAD_MARGIN
+		end
+		local least, most = {}, {}
+		local reachSoFar = { [1] = 0 } -- distance from the front dragon, at the least gaps
+		for n = 2, count do
+			local right, me = order[n - 1], order[n]
+			local reach = if flying[right] ~= flying[me] then SquadLayout.REACH_FLY else SquadLayout.REACH_GROUND
+			least[n] = math.max(widths[me] / 2 - widths[right] * (0.5 - reach), widths[right] * 0.15, headRoom(right, me))
+			-- Not only the neighbour: a big dragon two places along can reach a head too,
+			-- when a small one stands between them.
+			for k = 1, n - 2 do
+				local need = headRoom(order[k], me)
+				if need > 0 then
+					least[n] = math.max(least[n], need - (reachSoFar[n - 1] - reachSoFar[k]))
 				end
 			end
+			reachSoFar[n] = reachSoFar[n - 1] + least[n]
 			most[n] = math.max(least[n], (widths[right] + widths[me]) / 2 * SquadLayout.SPREAD)
 		end
 		-- How far each dragon may be from the front one before its left edge is under the
@@ -190,6 +215,14 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 		end
 		squeeze -= 0.25
 	end
+	local byDepth = table.clone(order)
+	table.sort(byDepth, function(a, b)
+		return depth[a] < depth[b]
+	end)
+	local zOf = {}
+	for rank, i in byDepth do
+		zOf[i] = 10 + rank
+	end
 	for n, i in order do
 		spots[i] = {
 			x = xs[i],
@@ -198,7 +231,7 @@ function SquadLayout.layout(screenX: number, screenY: number, ids: { string }, s
 			width = widths[i],
 			height = heights[i],
 			flies = flying[i],
-			z = 10 + n + (if small[i] then 10 else 0),
+			z = zOf[i],
 			small = small[i],
 			post = postOf(i),
 		}
