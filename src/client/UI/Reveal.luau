@@ -374,9 +374,7 @@ local function tidy(rewards: { Types.Reward }): { Types.Reward }
 	type Entry = { reward: Types.Reward, count: number, rank: number, at: number }
 	local list: { Entry } = {}
 	for at, reward in rewards do
-		local text = string.gsub(string.upper(reward.text), "%d%d%d%d+", function(digits)
-			return Format.short(tonumber(digits) :: number)
-		end)
+		local text = Format.shorten(string.upper(reward.text), 4)
 		local rank = 0
 		for i, rarity in Theme.RarityOrder do
 			if reward.rarity == rarity or string.match(text, "%a+") == string.upper(rarity) then

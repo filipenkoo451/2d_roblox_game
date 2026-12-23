@@ -36,7 +36,7 @@ local function build(ctx: Context.Context, content: Frame)
 		kit:image(root, "nest", 37, 44, 64, 64) -- in front, so the egg sits in it
 		local lock = kit:icon(root, "lock", 59, 52, 2)
 		local info = kit:text(root, "", 8, 112, 122, 34, { align = "center", color = C.muted, wrap = true })
-		local bar = kit:bar(root, 8, 108, 122, 12, C.orange, true)
+		local bar = kit:bar(root, 8, 106, 122, 14, C.orange, true)
 		local button = kit:button(root, 8, 123, 122, 28, {
 			onTap = function()
 				local nest = state.nests[i]

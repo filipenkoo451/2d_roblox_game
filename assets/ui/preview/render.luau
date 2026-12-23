@@ -183,6 +183,26 @@ end
 for _, device in DEVICES do
 	local world, app, store = mount(device)
 	save(world, device, "hud")
+	-- Numbers far beyond World 8, and broken ones. draw.py checks that they stay in their boxes.
+	for name, big in { big = 1.234e45, qa = 15.29e15, inf = math.huge, nan = 0 / 0 } do
+		local bigWorld, bigApp, bigStore = mount(device)
+		local player, dragons = table.clone(bigStore.state.player), table.clone(bigStore.state.dragons)
+		player.gold, player.gems, player.xp, player.xpNeeded, player.level = big, 999999, big, big, 2000
+		for i, dragon in dragons do
+			dragons[i] = table.clone(dragon)
+			dragons[i].power, dragons[i].hp, dragons[i].level, dragons[i].levelCost = big, big, 2000, big
+		end
+		bigStore:patch({ player = player, dragons = dragons })
+		for i = 1, 4 do
+			bigApp.setFighter(i, { hp = big, maxHp = big, energy = 0.5 })
+		end
+		save(bigWorld, device, "number_" .. name)
+		if name == "big" then
+			bigApp.open("Dragons")
+			bigWorld.advance(0.3)
+			save(bigWorld, device, "number_dragons")
+		end
+	end
 	app.showSkill("Crownfire Inferno", "Blazehorn", "AOE", roblox.Color3.fromRGB(230, 110, 50), store.state.dragons[1].art, "Fire")
 	app.showSkill("Piercing Bite", "Ember", "Single", roblox.Color3.fromRGB(80, 140, 230), store.state.dragons[2].art, "Frost")
 	app.showWave("Wave cleared! +120 gold")
