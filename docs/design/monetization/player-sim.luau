@@ -5,8 +5,9 @@
 --
 -- About 2 real seconds per simulated day. Assumes 2x speed while active and one offline payout
 -- a day. Pass a fifth argument of 0 to leave out login gifts, quests, Secret Keys and Boss Rush.
--- Worlds without dragons of their own yet borrow world 1's. Set CODEX=1 to hand out each
--- world's Codex egg and gear once the player is one world further.
+-- Worlds without dragons of their own yet borrow world 1's. Codex rewards are claimed as
+-- soon as they are ready. SUMMON=1 also spends all earned Gems at the Summon Altar, and
+-- SC=0.1 tries another chance (percent) for a secret boss to appear after a wave.
 -- Needs dragon levels paid with Gold (Roster.levelAll) and the server world boss.
 local process = require("@lune/process")
 local FakeRoblox = require("../../../tests/lib/FakeRoblox")
@@ -17,6 +18,7 @@ local function mod(...) return world.module("ServerScriptService", "Server", ...
 local Roster, GearS, DataS = mod("Dragons", "Roster"), mod("Gear", "GearService"), mod("Data", "DataService")
 local Config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
 local Gear = world.module("ReplicatedStorage", "Shared", "Config", "Gear")
+local Waves = world.module("ReplicatedStorage", "Shared", "Config", "Waves")
 local Dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
 local base, hasDragons = {}, {}
 for id, d in Dragons.List do
@@ -28,6 +30,7 @@ for w = 2, 8 do
 	for id, d in base do local c = table.clone(d); c.id = id .. "_" .. w; c.world = w; Dragons.List[c.id] = c end
 end
 Roster.push = function() end
+local CodexS = mod("Codex", "CodexService")
 GearS.setNotifier(function() end, function() end)
 local Pets = world.module("ReplicatedStorage", "Shared", "Config", "Pets")
 local PetS = mod("Pets", "PetService")
@@ -74,7 +77,8 @@ WBS.finish = function(...)
 end
 local behind, short, checks = 0, 0, 0
 local starCapped, checksIn = {}, {}
-local marks, codex = {}, {}
+local fragWins, secretTries = {}, 0
+local marks, codex, summons, lastSummonError = {}, 0, 0, nil
 -- Value of a dragon once it is levelled as far as its stars allow
 local function dscore(d, level)
 	local reach = math.min(level, (Config :: any).dragonMaxLevel(d.stars, d.rarity))
@@ -163,10 +167,39 @@ local function manage(player)
 	DailyS.claimLogin(player)
 	for _, quest in data.daily.quests do if not quest.claimed then DailyS.claimQuest(player, quest.id) end end
 	DailyS.claimAllDone(player)
+	if data.weekly then
+		for _, quest in data.weekly.quests do if not quest.claimed then DailyS.claimWeeklyQuest(player, quest.id) end end
+		DailyS.claimWeeklyBonus(player)
+	end
+	for w = 1, data.worldsOpened do
+		for _, kind in { "dragons", "gear" } do
+			for _, tier in { "half", "full" } do
+				if CodexS.claim(player, { world = w, kind = kind, tier = tier }) then codex += 1 end
+			end
+		end
+	end
+	-- SUMMON=1: use the free daily summon and spend all earned Gems at the Summon Altar
+	if process.env.SUMMON then
+		local r = world.invoke(player, "MonetizationRequest", "Summon", { bannerId = "Standard", count = 1, free = true })
+		if r and r.ok then summons += 1 else lastSummonError = r and r.error or "no reply" end
+		world.advance(1)
+		while data.monetization and data.monetization.earnedGems >= 900 do
+			r = world.invoke(player, "MonetizationRequest", "Summon", { bannerId = "Standard", count = 10 })
+			if not (r and r.ok) then break end
+			summons += 10
+			world.advance(1)
+		end
+	end
 	for id, n in data.counters.fragments or {} do if n >= Config.FRAGMENTS_TO_HATCH and Dragons.List[id] then Roster.hatchFragments(player, id) end end
-	if (data.counters.secretKeys or 0) > 0 then
-		local boss = Bosses.forWorld(data.worldsOpened, "Secret") or Bosses.forWorld(1, "Secret")
-		world.send(player, "CombatEvent", "UseSecretKey", boss)
+	-- a lost Secret Boss gives its key back, so take the newest one the squad can beat: about
+	-- nine waves past the boss's own wave (a squad at wave 50 wins about half the time)
+	local boss = nil
+	for w = data.worldsOpened, 1, -1 do
+		local id = Bosses.forWorld(w, "Secret")
+		if id and (data.bestWave or 1) >= Waves.secretCurve(id) + 9 then boss = id break end
+	end
+	if boss and (data.counters.secretKeys or 0) > 0 then
+		secretTries += 1; world.send(player, "CombatEvent", "UseSecretKey", boss)
 	elseif data.worldsOpened > 1 then
 		world.send(player, "CombatEvent", "StartBossRush")
 	end
@@ -180,6 +213,10 @@ local function describe(data)
 	end
 	return table.concat(t, " ")
 end
+local env = process.env
+if env.SC then Waves.SECRET_CHANCE = tonumber(env.SC) end
+local addF = Roster.addFragments
+Roster.addFragments = function(pl, id, n) fragWins[id] = (fragWins[id] or 0) + 1; return addF(pl, id, n) end
 local lastSeenAt = nil
 for day = 1, days do
 	dayNow = day
@@ -198,10 +235,9 @@ for day = 1, days do
 		for _ = 1, 4 do world.advance(30, 0.1); Roster.update(player) end
 		session += 120; played += 120
 		table.clear(world.events)
-		for w = 1, data.worldsOpened - 2 do if not codex[w] and process.env.CODEX then codex[w] = true; Roster.giveEgg(player, "Epic", w, "Codex"); GearS.give(player, "Legendary", "Codex", nil, w) end end
 		for w = 1, data.worldsOpened - 1 do if not marks[w] then marks[w] = day - 1 + session / (perDay * 3600)
 			print(string.format("W%d day %.1f (%.1f h) lv %d  %s", w, marks[w], played / 3600, data.level, describe(data))) end end
-		if data.worldsOpened == 8 and data.wave > 50 and not marks[8] then marks[8] = day; print(string.format("W8 day %d lv %d %s", day, data.level, describe(data))) end
+		if data.worldsOpened == 8 and (data.wave > 50 or (data.counters.worldRewards or {})["8"]) and not marks[8] then marks[8] = day; print(string.format("W8 day %d lv %d %s", day, data.level, describe(data))) end
 	end
 	manage(player)
 	if day % 7 == 0 or day == days or day == 1 then print(string.format("  day %d: world %d wave %d lv %d gold %.2g ess %d  %s", day, data.world, data.wave, data.level, data.gold, data.counters.gearEssence or 0, describe(data))) end
@@ -218,3 +254,7 @@ print(string.format("dragon levels: short of Gold in %.0f%% of checks, most leve
 for w = 1, 8 do if starCapped[w] then print(string.format("world %d: %.0f%% of squad dragons held back by the star cap", w, 100 * starCapped[w] / checksIn[w])) end end
 local rc = {} for _, r in WB.Ranks do table.insert(rc, r.name .. " " .. (rankCount[r.name] or 0)) end
 print(string.format("world boss: %.1f fights and %.0f Gems a day, ranks: %s", fights / dayNow, gemsWB / dayNow, table.concat(rc, ", ")))
+print(string.format("codex rewards claimed: %d", codex))
+print(string.format("summons: %d (last refusal of the free one: %s)", summons, tostring(lastSummonError)))
+local fw = {} for id, n in fragWins do table.insert(fw, id .. " " .. n) end
+print(string.format("Secret Bosses: %d tries, won: %s", secretTries, table.concat(fw, ", ")))
