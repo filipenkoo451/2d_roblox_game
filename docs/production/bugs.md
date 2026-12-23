@@ -9,7 +9,8 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 | ID | Sev | Area | Bug | Test |
 |---|---|---|---|---|
 | BUG-055 | S3 | GUI | A long Gold number ("15.2QA") touches the Gem icon in the top right plate | seen in Studio |
-| BUG-056 | S3 | GUI | Numbers from 1000 SP on print every digit, very big ones across the whole screen (estimated from about level 490) | seen in Studio at level 2000 |
+| BUG-056 | S3 | GUI | Numbers from 1000 SP on lose their short form. Seen by Filip at level 2000, which only a test command can set: levels stop at 400. In a simulation the strongest possible squad meets at most 271 SP in normal waves; only a world boss at the very end (about 6100 SP) goes past the last suffix, with 4 digits | seen in Studio |
+| BUG-057 | S2 | Logic | The world boss leaderboard stores at most 2^53 (9 QA). From about World 5 on, everyone who takes the boss down has the same score there, so ranks are random and the damage shown is wrong | `social.luau` |
 
 ## Playtests
 
