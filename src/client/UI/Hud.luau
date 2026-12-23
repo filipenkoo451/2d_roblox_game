@@ -15,6 +15,7 @@ local App = require(UI:WaitForChild("App"))
 local Format = require(UI:WaitForChild("Format"))
 local LiveState = require(UI:WaitForChild("LiveState"))
 local Purchases = require(UI:WaitForChild("Purchases"))
+local RobloxUi = require(UI:WaitForChild("RobloxUi"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -167,6 +168,7 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 		end)
 	end
 	Purchases.start(store, Hud.actions, app :: App.App)
+	task.spawn(RobloxUi.start, player:WaitForChild("PlayerGui"):WaitForChild("GameUi"))
 	task.spawn(listenToFight)
 	task.spawn(listenToCollection)
 
