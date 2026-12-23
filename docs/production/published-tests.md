@@ -56,3 +56,5 @@ Use Studio test purchases first (free, prompts say "test"), then one real purcha
 ## 6. Phones
 
 Join the published place on a real phone (not only the Studio emulator): all screens fit at 667 x 375 landscape, buttons can be tapped, and the game keeps 30+ fps during a world boss fight.
+
+Big dragons (Empyrix, Solmane, any 192 px one) must look sharp there, also in a squad of four. In Studio's phone view they look a bit soft, because it draws 1 pixel per unit; real phones have 2 to 4. If they are still soft on a real phone, the fix is 144 px pictures for them (PR 143).
