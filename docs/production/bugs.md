@@ -6,7 +6,10 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-None right now.
+| ID | Sev | Area | Bug | Test |
+|---|---|---|---|---|
+| BUG-055 | S3 | GUI | A long Gold number ("15.2QA") touches the Gem icon in the top right plate | seen in Studio |
+| BUG-056 | S3 | GUI | Numbers from 1000 SP on print every digit, very big ones across the whole screen (estimated from about level 490) | seen in Studio at level 2000 |
 
 ## Playtests
 
