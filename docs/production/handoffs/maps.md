@@ -64,6 +64,8 @@ For a world map, arrival banner or world name in the top bar, read `Worlds.get(i
 
 **Backdrops:** `Arenas.Backdrops.Altar` goes behind summon reveals and the "awakens soon" scene. `Arenas.Backdrops.RareHatch` goes behind `Reveal.hatch` from Legendary up. Both are 480 x 270: full screen, `ScaleType.Crop`, `ResampleMode.Pixelated`. The rare-hatch picture is grey, so set `ImageColor3` to a light version of the rarity colour. An empty id means that it isn't uploaded yet: keep the plain dark layer then.
 
+**Menu icons:** `src/shared/Config/Icons.luau` has `SHEET`, `FRAME` (64 x 64) and `Frames[name]`, the top left corner of each icon, under the atlas names. While `SHEET` is empty, keep the atlas. The dark outline is part of the picture and touches the frame's edge. Below 32 px on screen, `ResampleMode.Default` reads better than `Pixelated`, which drops whole rows of pixels. `nest` is only the front rim, for an egg behind it, in the same place as the old one. These stay in the atlas: arrow, plus, close, lock, check, dot, star, select, rays, pointer, the eggs by rarity and the pets.
+
 **Moving worlds:** one switch in the settings, "World effects": `Background.setAmbient(on)`, and `Background.getAmbient()` for where it stands. When the game starts, call `setAmbient` only if the save has a choice. Otherwise leave it, because it already follows the player's own reduced-motion setting.
 
 ## To Testing
