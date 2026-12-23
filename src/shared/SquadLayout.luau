@@ -59,12 +59,19 @@ function SquadLayout.bust(id: string): (number?, number?)
 	return nil, nil
 end
 
--- The whole-number scale a 128 px frame is drawn at (pixels stay square), taken down in
--- quarter steps by `squeeze` (1 = none) when a squad doesn't fit.
+-- The scale a 128 px frame is drawn at. Pixel art is only crisp at whole-number scales
+-- (at 0.75x every fourth pixel row drops out, and stretching makes lines uneven), so on
+-- PCs `squeeze` (1 = none) only ever lowers a whole-number scale to a smaller whole
+-- number. Phones are the exception: their screens have 2 to 4 real pixels per unit, so a
+-- quarter step there still lands on 1.5 or more real pixels per art pixel.
 function SquadLayout.imageScale(screenHeight: number, factor: number, squeeze: number?): number
 	local k = math.max(1, math.floor(screenHeight * SquadLayout.IMAGE_HEIGHT * factor / 128 + 0.5))
 	if squeeze and squeeze < 1 then
-		k = math.max(0.25, math.floor(k * squeeze * 4 + 0.5) / 4)
+		if screenHeight < SquadLayout.PHONE_HEIGHT then
+			k = math.max(0.25, math.floor(k * squeeze * 4 + 0.5) / 4)
+		else
+			k = math.max(1, math.ceil(k * squeeze - 1e-9))
+		end
 	end
 	return k
 end

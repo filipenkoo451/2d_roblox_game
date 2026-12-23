@@ -117,9 +117,11 @@ local function breathe(sprite: CanvasGroup, period: number)
 	if not body then
 		return
 	end
-	local rest = body.Size
+	-- A gentle rise and fall by moving the picture, never by stretching it: pixel art
+	-- stretched by a few per cent gets uneven lines.
+	local rest = body.Position
 	TweenService:Create(body, TweenInfo.new(period, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-		Size = UDim2.new(rest.X.Scale * 1.03, 0, rest.Y.Scale * 0.96, 0),
+		Position = rest + UDim2.fromOffset(0, -2),
 	}):Play()
 end
 
