@@ -6,11 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-| ID | Sev | Area | Bug | Test |
-|---|---|---|---|---|
-| BUG-055 | S3 | GUI | A long Gold number ("15.2QA") touches the Gem icon in the top right plate | seen in Studio |
-| BUG-056 | S3 | GUI | Numbers from 1000 SP on lose their short form. Seen by Filip at level 2000, which only a test command can set: levels stop at 400. In a simulation the strongest possible squad meets at most 271 SP in normal waves; only a world boss at the very end (about 6100 SP) goes past the last suffix, with 4 digits | seen in Studio |
-| BUG-057 | S2 | Logic | The world boss leaderboard stores at most 2^53 (9 QA). From about World 5 on, everyone who takes the boss down has the same score there, so ranks are random and the damage shown is wrong | `social.luau` |
+None right now.
 
 ## Playtests
 
@@ -52,3 +48,4 @@ Each has a regular test now.
 - **Type checker (2026-12-22):** BUG-010, 258 type errors. GitHub now checks types on every PR.
 - **PRs 122, 129 and 131 (2026-12-22):** BUG-052 special bosses hit for the player's own wave. BUG-053 secret bosses that nobody could beat at their newest wave, and a Secret Key lost with the fight. BUG-054 a Boss Rush that was over in 0 to 3 seconds. In a simulated run to World 4 a rush now takes 4 to 23 seconds and older worlds' secret bosses fall; the secret boss of the newest world still wins against a squad below about wave 50.
 - **PRs 124, 126, 127 and 130 (2026-12-23):** the fixes from `playtests/2026-12-22-new-player.md`, played together at phone size from the starter pick to World 2 with no errors. Found and fixed before the merge: menu buttons that stayed tiny when they appeared, and an Eggs button that came and went.
+- **PRs 144 and 145 (2026-12-23):** BUG-055 a long Gold number touched the Gem icon. BUG-056 numbers past 1000 SP written out in full (seen by Filip at level 2000, which only a test command can set: levels stop at 400, and the strongest possible squad meets at most 271 SP in normal waves and about 6100 SP in a world boss). BUG-057 the world boss leaderboard capped damage at 9 QA, so late-game ranks were random.

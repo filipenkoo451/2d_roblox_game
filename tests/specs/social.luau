@@ -169,7 +169,7 @@ return function()
 		equal(#board.entries, 1, "entries on the board")
 	end)
 
-	Suite.knownBug("BUG-057", "late-game players are still ranked by their real world boss damage", function()
+	test("late-game players are still ranked by their real world boss damage (BUG-057)", function()
 		local world, m = Player.server()
 		local damage = { Good = 3e19, Best = 6e27, Weak = 4e16 }
 		local players = {}
