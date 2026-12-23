@@ -12,7 +12,7 @@ local EnemySheets = require(script.Parent:WaitForChild("EnemySheets"))
 
 export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2?, flies: boolean? }
 
--- flies = true: the picture shows the dragon in the air (spread wings or floating), so the
+-- flies = true: the picture shows the dragon in the air (no feet on the ground), so the
 -- squad layout can raise it above the ground dragons. Left out = stands on the ground.
 -- bust = head centre in frame px, for portraits and for keeping heads uncovered.
 local SpriteSheets: { [string]: Sheet } = {
@@ -69,7 +69,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://74124761590258",
 		size = 192,
 		bust = Vector2.new(157, 55), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Goldenroot = {
 		image = "rbxassetid://70879873256142",
@@ -77,7 +76,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://72691825502743",
 		size = 192,
 		bust = Vector2.new(160, 75), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Pyrecrest = {
 		image = "rbxassetid://97409975279476",
@@ -85,7 +83,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://133457675406578",
 		size = 192,
 		bust = Vector2.new(167, 67), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Glimmerfrost = {
 		image = "rbxassetid://128862194282509",
@@ -103,7 +100,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://126498614865726",
 		size = 128,
 		bust = Vector2.new(83, 50), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Glaciarch = {
 		image = "rbxassetid://125446585414038",
@@ -118,7 +114,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://73805552833684",
 		size = 192,
 		bust = Vector2.new(150, 122), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Borealyx = {
 		image = "rbxassetid://120023193403679",
@@ -173,7 +168,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://109157890767991",
 		size = 192,
 		bust = Vector2.new(150, 140), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Vulkarra = {
 		image = "rbxassetid://114209390483754",
@@ -293,7 +287,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://83097429393462",
 		size = 192,
 		bust = Vector2.new(125, 45), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Zapling = {
 		image = "rbxassetid://114374000086900",
@@ -327,7 +320,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://127920810061339",
 		size = 128,
 		bust = Vector2.new(112, 93), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Spirecrag = {
 		image = "rbxassetid://100765121634262",
@@ -463,7 +455,6 @@ local SpriteSheets: { [string]: Sheet } = {
 		aura = "rbxassetid://138370771138901",
 		size = 192,
 		bust = Vector2.new(132, 80), -- head centre in the frame, for close-up portraits
-		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Rimeclaw = {
 		image = "rbxassetid://93934954910409",
