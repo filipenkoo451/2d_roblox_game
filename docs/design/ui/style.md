@@ -37,3 +37,12 @@ After any atlas change: upload every `ui_atlas_<look>.png` and put the new ids i
 - The pass can only be bought from the window that lists everything it gives. Its price is the live one from Roblox; without it nothing can be bought.
 - The Claw Cane is `assets/ui/claw_cane.png` (48 px, id in `UiTheme.CANE_IMAGE`). The pass dragon's looks are the dragon ids in the season's `forms`; all of them are drawn at the same size, because the growth is in the pictures.
 - The snow is made of 44 small frames, no picture. It stops with the "world effects" switch and with Roblox's reduced motion setting.
+
+## The winter event's own look
+
+Only the winter event window, its pass and flavor windows and the EVENT button are red and white (Filip, 2026-12-25); every other window stays night blue.
+
+- The pictures are in `assets/ui/winter.png`, drawn by `assets/ui/build_winter.py`. After a change, upload it and put the id into `UiTheme.WINTER_IMAGE` in the same PR as `WinterAtlas.luau`. While that is empty, the event uses the normal look.
+- Whole windows are drawn at their real size, because candy stripes can't be stretched. A new window size needs an entry in `WINDOWS` in that script.
+- A screen with `winter = true` gets a kit that takes these frames first, and uses `UiTheme.Winter` for its colors. Red text needs a dark card behind it.
+- Snowflakes, blinking lights and sparkles are in `UI/Winter.luau`. They stay still with Roblox's reduced motion setting.

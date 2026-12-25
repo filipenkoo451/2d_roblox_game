@@ -45,7 +45,9 @@ export type ButtonOptions = {
 }
 export type Bar = { root: GuiObject, label: TextLabel?, set: (number, Color3?) -> () }
 export type Grid = { root: ScrollingFrame, set: ({ any }) -> () }
-export type Kit = typeof(setmetatable({} :: { k: number }, Kit))
+-- Pictures that replace atlas sprites of the same name, for a screen with its own look.
+export type Skin = { image: string, sprites: { [string]: Atlas.Entry } }
+export type Kit = typeof(setmetatable({} :: { k: number, skin: Skin? }, Kit))
 
 local ALIGN = {
 	left = Enum.TextXAlignment.Left,
@@ -53,8 +55,8 @@ local ALIGN = {
 	right = Enum.TextXAlignment.Right,
 } :: { [string]: Enum.TextXAlignment }
 
-function Kit.new(k: number): Kit
-	return setmetatable({ k = k }, Kit)
+function Kit.new(k: number, skin: Skin?): Kit
+	return setmetatable({ k = k, skin = skin }, Kit)
 end
 
 local function make(className: string, props: Props, parent: Instance?): any
@@ -122,7 +124,9 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 		end
 		name, tint = "claws", C.bad
 	end
-	local entry = Atlas[name]
+	local skin = self.skin
+	local skinned = if skin then skin.sprites[name] else nil
+	local entry = skinned or Atlas[name]
 	assert(entry, "No UI sprite called " .. name)
 	local color = tint or C.white
 	local frame = if Icons and Icons.SHEET ~= "" then Icons.Frames[name] else nil
@@ -131,17 +135,18 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 		target.ImageColor3 = color
 		return
 	end
-	if Theme.ATLAS_IMAGE == "" then
+	if Theme.ATLAS_IMAGE == "" and not skinned then
 		-- Not uploaded yet: frames become flat boxes, icons stay empty.
 		target.BackgroundTransparency = if entry.slice then 0 else 1
 		target.BackgroundColor3 = if tint then tint:Lerp(C.ink, 0.35) else C.empty
 		return
 	end
-	target.Image = Theme.ATLAS_IMAGE
+	target.Image = if skin and skinned then skin.image else Theme.ATLAS_IMAGE
 	target.ImageRectOffset = Vector2.new(entry.x, entry.y)
 	target.ImageRectSize = Vector2.new(entry.w, entry.h)
 	target.ImageColor3 = color
-	target.ResampleMode = Enum.ResamplerMode.Pixelated
+	-- Whole windows would lose rows of pixels on screens that are smaller than the design.
+	target.ResampleMode = if skinned and self.k < 1 then Enum.ResamplerMode.Default else Enum.ResamplerMode.Pixelated
 	if entry.slice then
 		target.ScaleType = Enum.ScaleType.Slice
 		target.SliceCenter = entry.slice
