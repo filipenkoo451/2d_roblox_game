@@ -33,6 +33,28 @@ A Roblox search on that day showed at least six other games with this name, so t
 
 The dragons, bosses, eggs and worlds are the ones in the game. The poses are staged, and the starters in thumbnail 2 are drawn larger than in play.
 
+## Ad and home-page set (first version, 2026-12-25)
+
+Seven different ideas in `assets/store/ads/`, built by `python3 assets/store/build_ads.py`. They are meant to be tested against each other. Nothing is uploaded, and Filip has not approved them yet.
+
+| File | Idea | Why it might win |
+|---|---|---|
+| `ad_giant` | A baby breathes frost at Vulkarra's huge head | One clear story, hot against cold colours |
+| `ad_hatch` | Babies stare at a cracking Mythic egg | Curiosity: the picture does not show what is inside |
+| `ad_pick` | The three starters | A choice the player really makes in the first minute |
+| `ad_roar` | Blazehorn close up | Matches the icon |
+| `ad_rarity` | A Common next to a Secret | Shows the collecting goal |
+| `ad_fight` | A squad of four against the World 1 boss | Closest to play |
+| `ad_winter` | Snowpuff and Hollyhorn in World 2 | Only until the event ends on February 14, 2027 |
+
+Checked on 2026-12-25:
+
+- Ad pictures and home-page thumbnails are 16:9, 1920 x 1080. The home page takes 2 to 5 active ones, under 3 MB each. A campaign takes up to 25, shown evenly, with results for each picture ([thumbnails](https://create.roblox.com/docs/production/promotion/thumbnails), [Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Review can take 48 hours.
+- Two counts of popular games found that most have one big subject and few or no words ([905 games](https://clipclip.io/guides/roblox-thumbnail-ctr), [1,000 games](https://vizzbees.com/blog/what-makes-a-high-ctr-thumbnail)). Both come from companies that sell thumbnail tools and neither has click data, so our own test decides.
+- Not checked: Roblox's newest ad policy post, because the developer forum was down.
+
+Everything shown is in the game, but the scenes are staged: the long breath beams are drawn for the picture, and in play the dragons fire shots. Watch how many players leave in the first minute, not only the clicks.
+
 ## Description
 
 > Hatch dragons, build a squad of 4 and let them battle through 8 worlds in Dragon Hatchers, a 2D pixel idle RPG!
