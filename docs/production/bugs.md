@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-None.
+- **BUG-067 (S2, logic and GUI):** at the level cap (50 until World 2 opens) a squad that loses to the world boss farms "until the next level-up", which can't come. The boss is never tried again by itself (one try in 30 minutes), and the note says "BOSS 50 AGAIN AT LV51". The level plate stays at "0/176K", and the welcome-back window promises XP that isn't paid at the cap. Seen on the real server, 2026-12-25.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -57,6 +57,9 @@ Polish idea, not a bug: the XP per level drops sharply after each world boss (af
 - **2026-12-25, Studio, main `a2c24b4` with the season switched on in the test copy only:** the whole season test list. Level and quest canes, kills, pass locks, a double tap in the candy shop buying once, a full egg bag, the pass dragon's half level cost, growing at 10 and 20 with level and gear kept, stars, flavors, a jump to level 30, and the end of the season paying leftovers once (305 free canes to Gold, 1,060 pass canes to 530 Gems). Every window fits at 667 x 375. World 4 with a level 200 squad: 60.1 FPS with snow and 60.1 without, worst frame 20 ms. Not covered: rejoining with a real save, the real purchase, and the snow frame rate in the other worlds. Slow "Claim all": one request since PR 193.
 - **2026-12-25, Studio, PRs 191 and 192:** the World 4 walks play all their frames. Open-mouth attacks for Tidelash, Emberling and Pyrecrest: every shot starts in the mouth, and the frame rate is 60.1 at 1x, 2x and 3x, with and without them, at phone and PC size (worst frame 23 ms). Studio on a PC caps at 60, so a weak phone still needs a check. Published privately as main `18a99d7`; Pyrecrest's open mouth seen on the real server.
 - **2026-12-25, private game, main `8a71af0`, season on:** event button and snow show, level 1 gives 50 canes, a daily quest 20, and canes and claims are still there after rejoining. In Studio at phone size all 8 worlds hold 60 FPS with snow (worst frame 20 ms), and "Claim all" and the opening level (PR 196) work. The game owner's account counts as owning the pass, so the real purchase and the view without the pass need another account.
+- **2026-12-25, Studio and the real server, PRs 202 to 210:** all walks, 57 open-mouth attacks, the Christmas event window and the winter look of all 8 worlds and both arenas at phone size: 60 FPS at up to 3x, slowest frame 24 ms, no errors.
+- **2026-12-25, cheat attack (`tests/specs/cheats.luau`):** faked values in every request, floods, double claims, broken fuse and squad lists, leaderboard spam and leaving a Secret Key fight at every bad moment. Three holes found and closed before launch (see PRs 216 and 219 below).
+- **2026-12-25, real server, main 587c276:** season levels at 100 canes on an older save: its claim is kept and it moved up to level 2. Found BUG-067.
 
 ## Fixed
 
@@ -85,3 +88,4 @@ Each has a regular test now.
 - **PRs 174 and 178 (2026-12-25):** BUG-061 the World Boss tile said "0:00 LEFT" right after joining (seen fixed on a real server). BUG-064 the retry note and FIGHT BOSS button stayed after travelling.
 - **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
 - **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
+- **PRs 216 and 219 (2026-12-25), the cheat check before launch:** a fuse list with a hole used 2 pieces instead of 3. Leaderboard spam used up the server's read budget. A Secret Key was lost by leaving mid-fight, and the first fix let an ultimate, pause and leave keep the reward and the key. Hatch-skip odds were wrong for eggs whose dragon is already chosen.

@@ -28,4 +28,26 @@ return function()
 		equal(lastRetry(), nil, "the retry note after travelling")
 		noErrors(world)
 	end)
+
+	Suite.knownBug("BUG-067", "at the level cap, a squad that lost to the world boss tries again by itself", function()
+		local world, m = Player.server()
+		local player = Player.join(world, "Capped")
+		local data = m.Data.getData(player)
+		world.advance(3)
+		local Config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+		data.level, data.xp = Config.levelCap(1), 0 -- no level 51 before World 2 opens
+		for _, dragon in data.dragons do
+			dragon.level = 45 -- beats wave 49, loses to boss 50
+		end
+		data.wave = 50
+		world.advance(1800)
+		local tries = 0
+		for _, event in world.eventsOf("WaveStart", player) do
+			if event.data.wave == 50 then
+				tries += 1
+			end
+		end
+		assert(#world.eventsOf("TeamDown", player) >= 1, "the squad never lost")
+		assert(tries >= 2, `boss 50 was tried {tries} time in 30 minutes`)
+	end)
 end
