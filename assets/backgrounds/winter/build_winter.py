@@ -6,7 +6,8 @@ winter event runs: snow on roofs and ground, strings of lights, fir trees, candy
 canes and presents. The near layers themselves stay as they are.
 
 Everything comes from our own art: the fir tree is cut from world 2, the presents
-from the menu icons, and the snow follows the outline of each near layer.
+from the menu icons, the snow dragons from the dragon sprites, and the snow follows
+the outline of each near layer.
 
 Writes assets/backgrounds/winter/<place>.png. The bulbs that glow in the game are
 printed for `lights` in src/shared/Config/Winter.luau.
@@ -22,6 +23,7 @@ from PIL import Image
 
 HERE = Path(__file__).parent
 BACKGROUNDS = HERE.parent
+DRAGONS = BACKGROUNDS.parent / "sprites" / "dragons"
 ICONS = BACKGROUNDS.parent / "sprites" / "icons" / "icons.png"
 WIDTH, HEIGHT = 960, 270
 HALF = WIDTH // 2  # the near layers are mirrored in the middle, so places are given for the left half
@@ -40,7 +42,8 @@ CANE_RED, CANE_WHITE, OUTLINE = [(226, 44, 58), (164, 24, 48)], [(255, 250, 246)
 #   leaves  green brighter than this turns white
 #   roofs   roof lines with something behind them, left to right
 #   ropes   points the lights hang from; the string goes on into the mirrored half
-#   props   (what, middle, foot)
+#   props   (what, middle, foot); "dragon:<name>" is a snow sculpture of that dragon
+#   hung    (what, middle, middle height) on walls, doors and statues
 PLACES = {
     "world1": {
         "ground": (174, 270), "cover": 0.80, "tint": (255, 255, 255), "leaves": 150,
@@ -51,52 +54,62 @@ PLACES = {
             [(135, 126), (156, 126)],
         ],
         "ropes": [(40, 78), (133, 80), (240, 92), (362, 112), (421, 101)],
-        "props": [("tree", 158, 178), ("gift", 180, 180), ("cane", 302, 180), ("tree", 440, 178), ("gift", 420, 181)],
+        "props": [("tree", 158, 178), ("gifts", 184, 181), ("dragon:mossling", 266, 181), ("cane", 304, 180), ("snowman", 334, 181), ("gifts", 412, 181), ("tree", 440, 178), ("cane", 20, 180)],
+        "hung": [("wreath", 238, 148), ("wreath", 118, 150), ("wreath", 383, 152)],
     },
     "world2": {
         "ground": (176, 270), "cover": 0.0, "tint": (255, 255, 255),
         "ropes": [(28, 80), (118, 90), (165, 87), (285, 83), (324, 72), (400, 72), (455, 86)],
-        "props": [("cane", 144, 180), ("gift", 160, 181), ("cane", 402, 182)],
+        "props": [("snowman", 98, 182), ("cane", 144, 180), ("tree", 222, 181), ("gifts", 246, 183), ("dragon:snowpuff", 336, 184), ("cane", 402, 182)],
+        "hung": [("wreath", 182, 156), ("wreath", 370, 96)],
     },
     "world3": {
         "ground": (180, 229), "cover": 0.50, "tint": (226, 214, 224),
         "ropes": [(38, 49), (121, 68), (188, 40), (264, 87), (402, 62)],
-        "props": [("cane", 270, 180), ("tree", 338, 179), ("gift", 318, 181)],
+        "props": [("dragon:rivetpup", 64, 181), ("snowman", 150, 181), ("cane", 270, 180), ("gifts", 312, 182), ("tree", 338, 179)],
+        "hung": [("wreath", 202, 98), ("stocking", 184, 114), ("stocking", 196, 112), ("stocking", 209, 112), ("stocking", 221, 114)],
     },
     "world4": {
         "ground": (180, 270), "cover": 0.55, "tint": (206, 238, 248),
         "ropes": [(100, 63), (180, 92), (289, 58), (410, 102)],
-        "props": [("tree", 228, 184), ("gift", 246, 186), ("cane", 338, 184)],
+        "props": [("snowman", 62, 185), ("tree", 228, 184), ("gifts", 252, 186), ("dragon:clamcub", 338, 185), ("cane", 372, 184)],
+        "hung": [("wreath", 121, 82), ("wreath", 296, 118)],
     },
     "world5": {
         "ground": (180, 270), "cover": 0.75, "tint": (236, 236, 255), "leaves": 142,
         "ropes": [(28, 122), (128, 58), (230, 62), (394, 62), (450, 138)],
-        "props": [("cane", 126, 181), ("gift", 144, 182), ("tree", 374, 181), ("gift", 390, 183)],
+        "props": [("cane", 130, 181), ("gifts", 150, 182), ("dragon:mosspip", 250, 182), ("tree", 374, 181), ("gifts", 398, 183), ("snowman", 432, 182)],
+        "hung": [("wreath", 97, 146), ("wreath", 318, 86)],
     },
     "world6": {
         "ground": (185, 239), "cover": 0.65, "tint": (214, 224, 242),
         "ropes": [(52, 72), (184, 58), (259, 62), (344, 80), (433, 52)],
-        "props": [("tree", 142, 184), ("gift", 160, 186), ("cane", 272, 185)],
+        "props": [("snowman", 66, 186), ("tree", 142, 184), ("gifts", 166, 186), ("dragon:zapling", 238, 186), ("cane", 272, 185)],
+        "hung": [("hat", 119, 92), ("wreath", 329, 124)],
     },
     "world7": {
         "ground": (184, 249), "cover": 0.70, "tint": (240, 244, 255),
         "ropes": [(26, 72), (82, 92), (160, 92), (240, 68), (355, 104), (440, 72)],
-        "props": [("tree", 186, 184), ("cane", 288, 185), ("gift", 302, 186)],
+        "props": [("tree", 186, 184), ("gifts", 210, 186), ("cane", 288, 185), ("snowman", 322, 186), ("dragon:halopup", 396, 186)],
+        "hung": [("wreath", 121, 132), ("wreath", 83, 126), ("wreath", 160, 126)],
     },
     "world8": {
         "ground": (184, 240), "cover": 0.50, "tint": (196, 200, 240),
         "ropes": [(41, 72), (109, 84), (173, 108), (328, 116), (370, 120), (443, 108)],
-        "props": [("tree", 232, 184), ("gift", 250, 186), ("cane", 388, 185)],
+        "props": [("snowman", 40, 186), ("tree", 232, 184), ("gifts", 256, 186), ("dragon:riftpup", 314, 186), ("cane", 388, 185)],
+        "hung": [("wreath", 80, 96), ("hat", 189, 122)],
     },
     "arena_worldboss": {
         "ground": (185, 250), "cover": 0.55, "tint": (216, 206, 230),
         "ropes": [(54, 48), (132, 68), (180, 90), (292, 88), (347, 88), (424, 48)],
-        "props": [("tree", 232, 185), ("gift", 250, 187), ("cane", 200, 186)],
+        "props": [("snowman", 160, 187), ("cane", 200, 186), ("tree", 232, 185), ("gifts", 256, 187), ("dragon:ember", 318, 187)],
+        "hung": [("hat", 58, 80), ("hat", 422, 80), ("wreath", 132, 108), ("wreath", 293, 108)],
     },
     "arena_bossrush": {
         "ground": (184, 270), "cover": 0.70, "tint": (236, 230, 246),
         "ropes": [(28, 76), (103, 88), (180, 66), (302, 66), (373, 88), (448, 76)],
-        "props": [("tree", 166, 184), ("gift", 184, 186), ("tree", 316, 184), ("cane", 412, 185)],
+        "props": [("dragon:hearthscale", 62, 186), ("snowman", 130, 185), ("tree", 164, 184), ("gifts", 186, 186), ("tree", 318, 184), ("gifts", 296, 186), ("cane", 412, 185)],
+        "hung": [("wreath", 119, 142), ("wreath", 361, 142), ("hat", 240, 70), ("wreath", 241, 128)],
     },
 }
 
@@ -181,9 +194,17 @@ def snow_on_ground(out: np.ndarray, solid: np.ndarray, place: dict) -> None:
     if edge < HEIGHT:  # snow hangs over the front of a platform
         lip = 2 + np.round(5 * noise(1, HALF, 7, 1)[0] ** 2).astype(int)
         lip_snow = noise(1, HALF, 40, 1)[0] < cover + 0.15
+        lip_snow &= np.convolve(lip_snow, np.ones(9), "same") > 6  # no lone crumbs
         for x in np.where(lip_snow)[0]:
             for d in range(-3, lip[x]):
                 out[edge + d, x] = tinted(SNOW[0 if d < -1 else 1 if d < lip[x] - 1 else 3], tint)
+        for x in range(4, HALF - 4, 7):  # icicles
+            if not lip_snow[x - 2 : x + 3].all() or rng.random() < 0.3:
+                continue
+            for d in range(rng.integers(4, 10)):
+                out[edge + lip[x] + d, x] = tinted((214, 238, 255) if d < 3 else (166, 206, 240), tint)
+                if d < 3:
+                    out[edge + lip[x] + d, x + 1] = tinted((150, 190, 230), tint)
 
 
 def paste(out: np.ndarray, art: np.ndarray, middle: int, foot: int) -> None:
@@ -259,11 +280,139 @@ def cane_art() -> np.ndarray:
     return big
 
 
-def gift_art() -> np.ndarray:
+def gifts_art() -> np.ndarray:
+    """A red present with a blue and a green one behind it."""
     icons = Image.open(ICONS).convert("RGBA").crop((384, 64, 448, 128))
-    art = np.array(icons.resize((21, 21), Image.BOX))
-    art[..., 3] = np.where(art[..., 3] > 120, 255, 0)
-    return art[: np.where(art[..., 3].any(axis=1))[0][-1] + 1]
+
+    def box(size: int, order: tuple[int, int, int]) -> np.ndarray:
+        art = np.array(icons.resize((size, size), Image.BOX))
+        art[..., 3] = np.where(art[..., 3] > 120, 255, 0)
+        paper = art[..., 0].astype(int) > art[..., 1].astype(int) * 1.9  # not the gold ribbon
+        if order != (0, 1, 2):
+            art[paper, :3] = (art[..., order][paper] * 0.8 + 38).astype(np.uint8)
+        return art[: np.where(art[..., 3].any(axis=1))[0][-1] + 1]
+
+    pile = np.zeros((26, 38, 4), np.uint8)
+    paste(pile, box(17, (1, 2, 0)), 9, 22)
+    paste(pile, box(19, (1, 0, 2)), 28, 23)
+    paste(pile, box(21, (0, 1, 2)), 19, 26)
+    return pile
+
+
+def drawn(rows: list[str], colours: dict[str, tuple[int, int, int]]) -> np.ndarray:
+    art = np.zeros((len(rows), len(rows[0]), 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, mark in enumerate(row):
+            if mark in colours:
+                art[y, x] = (*colours[mark], 255)
+    return art
+
+
+def hat_art() -> np.ndarray:
+    return drawn(
+        [
+            "......ooooo.....",
+            "....oorrrrro....",
+            "...orrrrrrrroo..",
+            "..orrrrrrrrrdwo.",
+            "..orrrrrrddowwwo",
+            ".orrrrrrrdo.owo.",
+            ".orrrrrrrddo.o..",
+            "owwwwwwwwwwo....",
+            "owwwwwwwwsso....",
+            ".oossssssoo.....",
+        ],
+        {"o": OUTLINE, "r": CANE_RED[0], "d": CANE_RED[1], "w": SNOW[0], "s": SNOW[2]},
+    )
+
+
+def stocking_art() -> np.ndarray:
+    return drawn(
+        [
+            "oooooo...",
+            "owwwso...",
+            "owwwso...",
+            ".orrdo...",
+            ".orrdo...",
+            ".orrdoo..",
+            ".orrrrdo.",
+            ".orrrrddo",
+            "..oddddo.",
+            "...oooo..",
+        ],
+        {"o": OUTLINE, "r": CANE_RED[0], "d": CANE_RED[1], "w": SNOW[0], "s": SNOW[2]},
+    )
+
+
+def wreath_art() -> np.ndarray:
+    """Fir green in three tones, with berries and a red bow."""
+    size, middle, radius = 19, 9, 6
+    art = np.zeros((size, size, 4), np.uint8)
+    greens = [(96, 176, 92), (50, 128, 74), (26, 84, 62)]
+    picks = np.random.default_rng(3)
+    for y in range(size):
+        for x in range(size):
+            away = abs(((x - middle) ** 2 + (y - middle) ** 2) ** 0.5 - radius)
+            if away <= 2.4:
+                lit = (middle - y) + (middle - x) + picks.integers(-5, 6)
+                art[y, x] = (*greens[0 if lit > 4 else 1 if lit > -5 else 2], 255)
+            elif away <= 3.3:
+                art[y, x] = (*OUTLINE, 255)
+    for x, y in [(9, 3), (4, 6), (14, 6), (3, 11), (15, 11)]:
+        art[y, x] = art[y, x + 1] = (*CANE_RED[0], 255)
+        art[y - 1, x] = (255, 170, 160, 255)
+    bow = drawn(
+        [".oo...oo.", "orroorrro", "orrdrdrro", "orroorrro", ".orrorro.", ".od.o.do."],
+        {"o": OUTLINE, "r": CANE_RED[0], "d": CANE_RED[1]},
+    )
+    paste(art, bow, 9, 19)
+    return art
+
+
+def snowman_art() -> np.ndarray:
+    height, width = 38, 28
+    art = np.zeros((height, width, 4), np.uint8)
+    for cx, cy, radius in [(13, 28.5, 9), (13, 15.5, 6.5)]:
+        for y in range(height):
+            for x in range(width):
+                away = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                if away > radius + 0.4:
+                    continue
+                lit = ((x - cx) * 0.6 + (y - cy) * 0.8) / radius
+                shade = 0 if lit < -0.1 else 1 if lit < 0.4 else 2
+                art[y, x] = (*((70, 84, 120) if away > radius - 0.7 else SNOW[shade]), 255)
+    coal, carrot = (38, 32, 48), (240, 132, 40)
+    for x, y in [(11, 14), (16, 14), (13, 25), (13, 29), (11, 18), (13, 19), (15, 18)]:
+        art[y, x] = (*coal, 255)
+    art[13, 11] = art[13, 16] = (*coal, 255)
+    art[16, 14:18] = (*carrot, 255)
+    art[21:23, 8:19] = (*CANE_RED[0], 255)  # scarf
+    art[22, 8:19:3] = (*CANE_WHITE[0], 255)
+    art[23:28, 17:19] = (*CANE_RED[1], 255)
+    for i in range(6):  # twig arms
+        art[24 - i, 21 + i] = art[24 - i, max(4 - i, 0)] = (92, 60, 44, 255)
+    paste(art, hat_art(), 14, 11)
+    return art
+
+
+def snow_dragon_art(name: str) -> np.ndarray:
+    """A dragon built of snow: its sprite in snow colours."""
+    sprite = Image.open(DRAGONS / f"dragon_{name}.png").convert("RGBA")
+    sprite = sprite.crop(sprite.getbbox())
+    scale = 46 / max(sprite.size)
+    size = (round(sprite.width * scale), round(sprite.height * scale))
+    small = np.array(sprite.convert("RGBa").resize(size, Image.BOX).convert("RGBA"))
+    solid = small[..., 3] > 120
+    light = small[..., :3].astype(int) @ np.array([30, 59, 11]) / 100
+    ranks = light.copy()
+    ranks[solid] = np.argsort(np.argsort(light[solid])) / max(solid.sum(), 1)
+    out = np.zeros_like(small)
+    for limit, colour in [(1.01, SNOW[0]), (0.78, SNOW[1]), (0.52, SNOW[2]), (0.28, SNOW[3]), (0.1, (112, 138, 184))]:
+        out[solid & (ranks < limit)] = (*colour, 255)
+    inside = np.pad(solid, 1)
+    rim = solid & ~(inside[:-2, 1:-1] & inside[2:, 1:-1] & inside[1:-1, :-2] & inside[1:-1, 2:])
+    out[rim] = (66, 86, 132, 255)
+    return out
 
 
 def hang_lights(out: np.ndarray, ropes: list[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -292,7 +441,10 @@ def hang_lights(out: np.ndarray, ropes: list[tuple[int, int]]) -> list[tuple[int
 
 
 if __name__ == "__main__":
-    props = {"tree": tree_art(), "cane": cane_art(), "gift": gift_art()}
+    props = {
+        "tree": tree_art(), "cane": cane_art(), "gifts": gifts_art(), "snowman": snowman_art(),
+        "wreath": wreath_art(), "hat": hat_art(), "stocking": stocking_art(),
+    }
     for name, place in PLACES.items():
         near = np.array(Image.open(BACKGROUNDS / f"{name}_near.png").convert("RGBA"))
         solid = near[..., 3] > 127
@@ -303,8 +455,11 @@ if __name__ == "__main__":
             if "leaves" in place:
                 snow_on_leaves(half, near, place["ground"][0] + 10, place["leaves"], place["tint"])
         snow_on_ground(half, solid, place)
+        for what, middle, height in place["hung"]:
+            paste(half, props[what], middle, height + props[what].shape[0] // 2)
         for what, middle, foot in place["props"]:
-            paste(half, props[what], middle, foot)
+            art = snow_dragon_art(what.split(":")[1]) if what.startswith("dragon:") else props[what]
+            paste(half, art, middle, foot)
         out = np.hstack([half, half[:, ::-1]])
         gold = hang_lights(out, place["ropes"])
         Image.fromarray(out).save(HERE / f"{name}.png")

@@ -56,7 +56,7 @@ After a change, run `lune run docs/design/worlds/ambient-check`.
 
 ## Christmas look
 
-While the winter event runs, every world and arena gets snow on roofs and ground, light strings, fir trees, candy canes and presents. `src/shared/Config/Winter.luau` holds the numbers.
+While the winter event runs, every world and arena gets snow on roofs and ground, light strings, wreaths, fir trees, candy canes, presents, snowmen and a snow sculpture of one of its own dragons. Emberforge has stockings over the forge, and stone dragons wear Santa hats. Everything stands along the walls, so the ground in front stays calm for the fight. `src/shared/Config/Winter.luau` holds the numbers.
 
 - **Picture:** one see-through layer per place over the near layer, `assets/backgrounds/winter/`, made by `build_winter.py` in that folder from our own art. An empty id means it isn't uploaded yet: then only the snow falls and the tint shows. The bulbs that glow are listed in `Winter.Places`; the script prints them.
 - **Falling snow:** 12 small flakes behind the buildings, 18 behind the dragons, and 14 in front of the fight (`src/client/UI/Snow.luau`). Not more than 44 in all. Frostfang has its own snow already, and over Storm Spires it replaces the rain.
