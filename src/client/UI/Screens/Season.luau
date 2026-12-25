@@ -12,12 +12,12 @@ local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
 local Format = require(UI:WaitForChild("Format"))
+local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
 local CELL_W, CELL_H = 76, 74
-local LOOK_SIZE = { 66, 78, 90, 98 } -- the pass dragon gets bigger with every look
 
 local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "" }
@@ -33,6 +33,13 @@ local function lookOf(info: Season.SeasonInfo, season: Types.Season): string
 	local forms: { string } = (info :: any).forms or { info.passDragon }
 	local form = forms[math.clamp(season.look, 1, #forms)]
 	return if (SpriteSheets :: any)[form] then form else info.passDragon
+end
+
+-- A dragon standing on the lower edge of a w x h box. Its picture has empty room around the dragon,
+-- the more the younger it is, so `size` may be bigger than the box.
+local function portrait(kit: Kit.Kit, parent: Instance, x: number, y: number, w: number, h: number, size: number): (ImageLabel, (string, string) -> ())
+	local box = kit:box(parent, x, y, w, h, { ClipsDescendants = true })
+	return kit:dragon(box, 0, 0, size, nil, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1) })
 end
 
 local function listed(numbers: { number }): string
@@ -90,8 +97,13 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		local body, close = ctx.dialog(string.upper(info.name) .. " PASS", 470, 250)
 		local plate = kit:image(body, "slot", 0, 0, 118, 118, Theme.Rarity[passInfo.rarity] or C.main)
-		local _, draw = kit:dragon(plate, 8, 8, 102)
-		draw(lookOf(info, first), passInfo.element)
+		-- The grown dragon, and the level where it looks like this.
+		local _, draw = portrait(kit, plate, 5, 5, 108, 95, 130)
+		draw(info.passDragon, passInfo.element)
+		local forms: { string } = (info :: any).forms or {}
+		if #forms > 1 then
+			kit:text(plate, "AT LEVEL " .. info.growsAt[#forms - 1], 0, 103, 118, 9, { align = "center", color = C.gold, outline = true })
+		end
 		kit:text(body, string.upper(passInfo.displayName), 126, 2, 200, 9, { color = C.gold, outline = true })
 		kit:text(body, string.upper(passInfo.rarity) .. " DRAGON", 330, 2, 122, 9, { align = "right", color = Theme.Rarity[passInfo.rarity] })
 		kit:text(body, `YOURS RIGHT AWAY. IT GROWS AT LEVELS {listed(info.growsAt)}.`, 126, 15, 326, 22, { wrap = true, top = true })
@@ -137,7 +149,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local form = dragonInfo(info.flavors[flavor])
 			local chosen = season.flavor == flavor
 			local card = kit:image(body, "slot", (i - 1) * 151, 0, 146, 162, if chosen then C.gold else Theme.Element[form.element] or C.main)
-			local _, draw = kit:dragon(card, 27, 8, 92)
+			local _, draw = portrait(kit, card, 5, 6, 136, 94, 132)
 			draw(info.flavors[flavor], form.element)
 			kit:text(card, string.upper(flavor), 0, 104, 146, 9, { align = "center", color = C.gold, outline = true })
 			if form.element ~= "" then
@@ -162,8 +174,7 @@ local function build(ctx: Context.Context, content: Frame)
 	kit:text(left, string.upper(passInfo.displayName), 0, 8, 200, 9, { align = "center", color = C.gold, outline = true })
 	local stage = kit:image(left, "inset", 7, 20, 186, 104)
 	kit:image(stage, "rays", 37, -4, 112, 112, C.main, { ImageTransparency = 0.5 })
-	local dragonBox = kit:box(stage, 0, 0, 186, 104)
-	local dragon, drawDragon = kit:dragon(dragonBox, 0, 0, 98, nil, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -kit:px(3)) })
+	local dragon, drawDragon = portrait(kit, stage, 4, 3, 178, 98, 136)
 	local asleep = kit:text(stage, "Z Z Z", 118, 10, 60, 16, { size = 1, color = C.gem, outline = true })
 	local mood = kit:text(left, "", 0, 128, 200, 9, { align = "center", color = C.muted })
 	local levelText = kit:text(left, "", 8, 141, 184, 9, { align = "center", outline = true })
@@ -272,7 +283,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local form = if reward.dragon then dragonInfo(reward.dragon) else nil
 		local plate = kit:image(card, "slot", 13, 7, 86, 76, if form then Theme.Rarity[form.rarity] or C.main else C.main)
 		if reward.dragon then
-			local _, draw = kit:dragon(plate, 8, 3, 70)
+			local _, draw = portrait(kit, plate, 4, 3, 78, 69, 92)
 			draw(reward.dragon, (form :: any).element)
 			if item.reward.star then
 				kit:image(plate, "star", 58, 48, 24, 24, C.gold)
@@ -338,9 +349,8 @@ local function build(ctx: Context.Context, content: Frame)
 		seasonPage.Visible, shopPage.Visible = tab == "Season", tab == "Shop"
 
 		drawDragon(lookOf(info, season), passInfo.element)
-		local size = LOOK_SIZE[math.clamp(season.look, 1, #LOOK_SIZE)]
-		dragon.Size = kit:size(size, size);
-		(dragon:FindFirstChild("Sprite") :: ImageLabel).ImageTransparency = if season.ownsPass then 0 else 0.45
+		local sprite = dragon:FindFirstChild("Sprite") :: ImageLabel
+		sprite.ImageTransparency = if season.ownsPass then 0 else 0.45
 		asleep.Visible = not season.ownsPass
 		local nextGrowth: number? = nil
 		for _, at in info.growsAt do

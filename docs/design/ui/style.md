@@ -35,5 +35,5 @@ After any atlas change: upload every `ui_atlas_<look>.png` and put the new ids i
 
 - `Screens/Season.luau` reads every reward and price from `Config/Season`, so a change there needs no change here. The way in, the snow (`Snow.luau`) and the screen show only while `State.season` exists.
 - The pass can only be bought from the window that lists everything it gives. Its price is the live one from Roblox; without it nothing can be bought.
-- The Claw Cane is `assets/ui/claw_cane.png` (48 px, id in `UiTheme.CANE_IMAGE`). The pass dragon's looks are the dragon ids in the season's `forms`; it is also drawn bigger with every look.
+- The Claw Cane is `assets/ui/claw_cane.png` (48 px, id in `UiTheme.CANE_IMAGE`). The pass dragon's looks are the dragon ids in the season's `forms`; all of them are drawn at the same size, because the growth is in the pictures.
 - The snow is made of 44 small frames, no picture. It stops with the "world effects" switch and with Roblox's reduced motion setting.
