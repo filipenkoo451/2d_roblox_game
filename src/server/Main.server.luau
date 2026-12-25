@@ -317,6 +317,7 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 		giveStar = function(player, dragonId)
 			return Roster.giveStar(player, dragonId, "Season")
 		end,
+		hasDragon = Roster.hasDragon,
 		changeDragon = Roster.changeDragon,
 		push = Roster.push,
 	})

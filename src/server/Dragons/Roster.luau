@@ -547,6 +547,11 @@ function Roster.giveStar(player: Player, dragonId: string, source: string): bool
 	return data ~= nil and findOwned(data, dragonId) ~= nil and Roster.grantDragons(player, { dragonId }, source)
 end
 
+function Roster.hasDragon(player: Player, dragonId: string): boolean
+	local data = deps.getData(player)
+	return data ~= nil and findOwned(data, dragonId) ~= nil
+end
+
 -- Turns an owned dragon into another one, keeping its level, stars, gear and squad place.
 function Roster.changeDragon(player: Player, fromId: string, toId: string): boolean
 	local data = deps.getData(player)

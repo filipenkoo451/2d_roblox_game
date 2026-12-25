@@ -18,7 +18,7 @@ export type Reward = {
 	egg: string?, -- a rarity; free column only
 	secretKeys: number?,
 	dragon: string?, -- a dragon id
-	star: string?, -- one star for this dragon id
+	star: string?, -- one star for this dragon id (forms[1] = the pass dragon, whatever it looks like)
 }
 
 export type ShopItem = {
@@ -38,8 +38,8 @@ export type SeasonInfo = {
 	free: { [number]: Reward },
 	pass: { [number]: Reward },
 	shop: { ShopItem },
-	passDragon: string,
-	growsAt: { number }, -- levels where the pass dragon gets its next look
+	forms: { string }, -- the pass dragon as it grows: the dragon id for each look
+	growsAt: { number }, -- levels where the pass dragon gets its next look; the last one is the flavor
 	flavors: { [string]: string }, -- flavor -> the dragon id the pass dragon becomes at the last level
 }
 
@@ -91,13 +91,13 @@ Season.List = {
 		-- One star only: with three, buyers finished the game about 53% sooner instead of
 		-- 35% (player-sim, 2026-12-25), past the 30 to 40% limit in the design doc.
 		pass = {
-			[1] = { dragon = "Sugarmaw" },
+			[1] = { dragon = "SugarmawBaby" },
 			[5] = { gems = 200 },
 			[10] = { gems = 200 },
 			[15] = { canes = 300 },
 			[20] = { gems = 300 },
 			[25] = { canes = 300 },
-			[30] = { gems = 300, star = "Sugarmaw" },
+			[30] = { gems = 300, star = "SugarmawBaby" },
 		},
 		shop = {
 			{ id = "Gingerscale", cost = 800, limit = 1, reward = { dragon = "Gingerscale" } },
@@ -106,7 +106,7 @@ Season.List = {
 			{ id = "HollyhornStar", cost = 800, limit = 3, needs = "Hollyhorn", reward = { star = "Hollyhorn" } },
 			{ id = "Gems", cost = 200, limit = 5, reward = { gems = 100 } },
 		},
-		passDragon = "Sugarmaw",
+		forms = { "SugarmawBaby", "SugarmawYoung", "Sugarmaw" },
 		growsAt = { 10, 20, 30 },
 		flavors = { Mint = "SugarmawMint", Cinnamon = "SugarmawCinnamon", Licorice = "SugarmawLicorice" },
 	},
@@ -116,7 +116,7 @@ Season.List = {
 -- its forms, for good, so it stays true after the season.
 function Season.levelCostFactor(dragonId: string): number
 	for _, info in Season.List do
-		if dragonId == info.passDragon then
+		if table.find(info.forms, dragonId) then
 			return Season.PASS_DRAGON_LEVEL_COST
 		end
 		for _, form in info.flavors do
@@ -143,6 +143,22 @@ end
 
 function Season.levelFor(earned: number): number
 	return math.clamp(earned // Season.CANES_PER_LEVEL + 1, 1, Season.LEVELS)
+end
+
+-- 1 = the first look; one more for every level in growsAt that is reached.
+function Season.lookFor(info: SeasonInfo, level: number): number
+	local look = 1
+	for _, at in info.growsAt do
+		if level >= at then
+			look += 1
+		end
+	end
+	return look
+end
+
+-- The dragon id the pass dragon should have at this level.
+function Season.formFor(info: SeasonInfo, level: number, flavor: string?): string
+	return info.flavors[flavor or ""] or info.forms[math.min(Season.lookFor(info, level), #info.forms)]
 end
 
 -- track: "free" or "pass".
