@@ -6,10 +6,8 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-060, S3, GUI:** the welcome-back window shows the whole time away, not the hours that were paid (45 h 22 m away, 10 h paid). Fix in PR 173, which waits for the choice of window colour.
-- **BUG-061, S3, logic:** the World Boss tile says "0:00 LEFT" for the first seconds after joining, then corrects itself. Seen on the real server.
-- **BUG-062, S3, logic:** with the Extra Nest pass owned, the locked nest still says "EXTRA NEST PASS" when only World 3 is missing (`NEST_UNLOCKS` in `Collection.client.luau` is fixed per nest number).
-- **BUG-063, S4, GUI:** Secret Bosses says "NEEDS LEVEL 26, YOU: 25" under a level bar that says 26, because it means the squad's average level.
+- **BUG-061, S3, logic:** the World Boss tile said "0:00 LEFT" for the first seconds after joining a real server. Fix in PR 174, still to be seen on a real server.
+- **BUG-064, S3, logic:** after losing a boss, "BOSS 20 AGAIN AT LV341" and the FIGHT BOSS button stay on screen after travelling to another world, and the button then does nothing (`Roster.onStarterChosen` in `CombatService` clears the retry but doesn't send the controls).
 
 ## Playtests
 
@@ -50,6 +48,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 - **2026-12-23, first play on a real Roblox server (private game, main `6ca766a`, PC browser):** all pictures show. Starter, tutorial, gift dragons, gear and the login gift work. After leaving at wave 13 and rejoining, wave, level and Gold were there and no starter screen came. The World 1 leaderboard listed the account with its wave. Found BUG-058 and BUG-059: Studio's `screen_capture` leaves out Roblox's own windows, so check those on a real server. Not finished: offline earnings, the world boss board, and everything that needs a second account or a phone (`published-tests.md`).
 - **2026-12-23, Studio with real test purchases, PR 167:** all 14 names and prices match the shop. A Gem pack and an Instant Hatch each paid once, with one receipt. The perks of all five passes are on. Buying a pass during play is untested, because the test account already owns all of them.
 - **2026-12-25, Studio and the private real server, PRs 169, 170 and 172:** the World 1 walks and four World 2 dragons move in the fight with all frames right. Roblox's chat starts closed and no longer covers TEAM, and the player list is gone. Offline earnings paid exactly the 10 hours of the VIP cap after 45 hours away. Waves 19 to 40 at 3x, a lost boss 40, and every window opened once: quest, codex and login rewards paid once each, the free summon worked, the pity counters went down, the shop shows owned passes. Found BUG-060 to BUG-063.
+- **2026-12-25, Studio at phone size, PRs 173 to 176:** a tour of all 8 worlds at level 60 to 340 with their biggest dragons, up to 3x: 60 FPS, worst frame 20 ms, 440 to 620 interface objects, no errors. Night blue windows, and four nests stay open back in World 1. Found BUG-064.
 
 ## Fixed
 
@@ -74,3 +73,4 @@ Each has a regular test now.
 - **PRs 124, 126, 127 and 130 (2026-12-23):** the fixes from `playtests/2026-12-22-new-player.md`, played together at phone size from the starter pick to World 2 with no errors. Found and fixed before the merge: menu buttons that stayed tiny when they appeared, and an Eggs button that came and went.
 - **PRs 144 and 145 (2026-12-23):** BUG-055 a long Gold number touched the Gem icon. BUG-056 numbers past 1000 SP written out in full (seen by Filip at level 2000, which only a test command can set: levels stop at 400, and the strongest possible squad meets at most 271 SP in normal waves and about 6100 SP in a world boss). BUG-057 the world boss leaderboard capped damage at 9 QA, so late-game ranks were random.
 - **PR 170 (2026-12-25), checked on the real server, no test:** BUG-058 Roblox's chat over the TEAM button. BUG-059 Roblox's player list over the Gems and the + button.
+- **PRs 173, 174 and 175 (2026-12-25):** BUG-060 the welcome-back window showed the whole time away, not the paid hours. BUG-062 a locked nest asked for the Extra Nest pass from someone who owns it. BUG-063 Secret Bosses showed the squad's level as if it were the player's. Also nests that closed after travelling back.
