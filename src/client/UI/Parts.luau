@@ -2,6 +2,7 @@
 -- Pieces shared by several screens.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Dragons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dragons"))
@@ -179,6 +180,21 @@ function Parts.seasonReady(season: Types.Season): { Types.SeasonClaim }
 end
 
 -- A dragon's name for a small card: "CINNAMON SUGARMAW" becomes "SUGARMAW" where only `letters` fit.
+-- The player level stops at a cap that rises with every opened world. Whether it is reached, and
+-- the world whose boss raises it (nil in the last world, where nothing does).
+function Parts.levelCap(state: Types.State): (boolean, number?)
+	local opened = 1
+	for _, world in state.worlds do
+		if world.unlocked then
+			opened = math.max(opened, world.id)
+		end
+	end
+	if state.player.level < CombatConfig.levelCap(opened) then
+		return false, nil
+	end
+	return true, if opened < #Worlds.List then opened else nil
+end
+
 function Parts.cardName(name: string, letters: number): string
 	local short = if #name > letters then string.match(name, "(%S+)$") or name else name
 	return string.upper(short)

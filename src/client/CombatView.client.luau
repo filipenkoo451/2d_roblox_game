@@ -1067,10 +1067,10 @@ end
 
 function handlers.Controls(data)
 	Hud.setControls(data)
-	-- The retry note by the wave plate (GUI item 29): { wave, level, boss } while the
+	-- The retry note by the wave plate (GUI item 29): { wave, level or after, boss } while the
 	-- squad replays an easier wave after a loss, false once that is over.
 	local retry = data.retry
-	Hud.patch({ retry = if retry then { wave = retry.wave, level = retry.atLevel, boss = retry.boss } else false } :: any)
+	Hud.patch({ retry = if retry then { wave = retry.wave, level = retry.atLevel, after = retry.afterWaves, boss = retry.boss } else false } :: any)
 	local changed = data.speed ~= gameSpeed or data.paused ~= paused
 	if changed then
 		for _, view in enemyViews do
