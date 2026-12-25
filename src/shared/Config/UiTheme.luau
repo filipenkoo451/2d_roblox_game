@@ -48,7 +48,7 @@ type Look = { atlas: string, ink: Color3, main: Color3, muted: Color3, grey: Col
 -- LOOKS in assets/ui/build_atlas.py. While it is empty the UI draws plain boxes instead.
 UiTheme.Looks = {
 	GreenBlue = {
-		atlas = "",
+		atlas = "rbxassetid://121613065382424",
 		ink = Color3.fromRGB(6, 20, 28),
 		main = Color3.fromRGB(18, 142, 150),
 		muted = Color3.fromRGB(152, 206, 204),
@@ -56,7 +56,7 @@ UiTheme.Looks = {
 		empty = Color3.fromRGB(48, 88, 94),
 	},
 	NightBlue = {
-		atlas = "",
+		atlas = "rbxassetid://124249162943536",
 		ink = Color3.fromRGB(8, 14, 34),
 		main = Color3.fromRGB(48, 104, 230),
 		muted = Color3.fromRGB(158, 182, 226),

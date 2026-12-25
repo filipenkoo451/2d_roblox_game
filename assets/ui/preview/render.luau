@@ -730,6 +730,17 @@ do
 	world.advance(0.5)
 	save(world, device, "live_offline")
 	reveal():Destroy()
+	-- The window says how long was paid, not how long the player was away (BUG-060).
+	for _, case in { { "8H (MAX)", false }, { "10H (MAX)", true }, { "8H (MAX)", true, 28800 } } do
+		world.player:SetAttribute("Pass_VIP", case[2])
+		world.advance(2)
+		push("CombatEvent", "OfflineEarnings", { gold = 12400, seconds = 163320, paidSeconds = case[3] })
+		world.advance(0.5)
+		assert(shows(reveal(), "YOUR DRAGONS FOUGHT FOR " .. case[1]), "the welcome window should say " .. case[1])
+		save(world, device, "live_offline_max")
+		reveal():Destroy()
+	end
+	world.advance(2)
 	push("CollectionEvent", "EggDropped", { uid = "e1", rarity = "Mythic", source = "Tutorial", gift = true })
 	push("CollectionEvent", "Gift", { title = "The stolen egg is yours!", item = "MYTHIC EGG: PYRECREST" })
 	push("CollectionEvent", "EggHatched", { eggUid = "e1", dragonId = "Pyrecrest", outcome = "new" })
