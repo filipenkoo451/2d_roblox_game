@@ -1,0 +1,22 @@
+grid00.png 128 green glimmerfrost gloomlet gloomwick hexhorn
+grid01.png 128 green nullhound riftpup shellbit wispling
+grid02.png 128 magenta bloomhorn bramblefang chimeling cinderpup
+grid03.png 128 magenta clamcub clovertail coralhorn crystalmane
+grid04.png 128 magenta dawnfeather dewwing featherkin foamfin
+grid05.png 128 magenta forgeling frostnip galeharrow gingerscale
+grid06.png 128 magenta glintkit gustlet halopup hearthscale
+grid07.png 128 magenta lumiwing mossling mosspip obsidrake
+grid08.png 128 magenta pearlwhisk pegasyr pinebrace prismoth
+grid09.png 128 magenta puffcloud rimeclaw rivetpup rockvolt
+grid10.png 128 magenta shardling snowpuff sootling sparkeel
+grid11.png 128 magenta sproutwing starveil stormpaw sugarmaw_baby
+grid12.png 128 magenta sunpetal sunspark zapling
+grid13.png 192 green blazehorn constellith oblivyx sugarmawlicorice
+grid14.png 192 magenta aurelith borealyx crucibrax cyclorax
+grid15.png 192 magenta eclipsarch elderbark empyrix glaciarch
+grid16.png 192 magenta goldenroot hollyhorn lumenara maelstryx
+grid17.png 192 magenta prismara reefwarden solmane spirecrag
+grid18.png 192 magenta sugarmaw sugarmaw_young sugarmawcinnamon sugarmawmint
+grid19.png 192 magenta tempestfang thalassor umbravex voltharion
+grid20.png 192 magenta vulkarra
+# Sugarmaw Mint/Cinnamon/Licorice: recolour Sugarmaw's attack frame instead of drawing (same outline).
