@@ -204,6 +204,36 @@ function SeasonService.claim(player: Player, track: any, level: any): (boolean, 
 	return true, nil
 end
 
+-- Every reward that is ready, in one go and with one push. Returns how many were given, and
+-- "EggsFull" if some eggs still wait for room.
+function SeasonService.claimAll(player: Player): (number, string?)
+	local d, id, r = running(player)
+	if not d or not id then
+		return 0, "NoSeason"
+	end
+	local info = Season.List[id]
+	local given, waiting = 0, nil :: string?
+	for _, track in TRACKS do
+		if track == "pass" and d.ownsPass(player, info.passKey) ~= true then
+			continue
+		end
+		for level = 1, Season.levelFor(r.earned) do
+			if r.claimed[track][tostring(level)] then
+				continue
+			end
+			if claimLevel(d, player, id, r, track, level) then
+				given += 1
+			elseif Season.reward(info, track, level).egg then
+				waiting = "EggsFull"
+			end
+		end
+	end
+	if given > 0 then
+		d.push(player)
+	end
+	return given, waiting
+end
+
 -- The last level's choice. It can be changed until the season ends.
 function SeasonService.chooseFlavor(player: Player, flavor: any): (boolean, string?)
 	local d, id, r = running(player)

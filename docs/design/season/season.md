@@ -40,7 +40,8 @@ The simulation used Umbravex's stats for Sugarmaw and half-price levels. A secon
 | `CollectionRequest` action | Payload | Errors to show |
 |---|---|---|
 | `ClaimSeason` | `track` ("free" or "pass"), `level` | `NeedsPass`, `NotReached`, `AlreadyClaimed`, `EggsFull`, `ClaimDragonFirst`, `Loading` |
+| `ClaimAllSeason` | none; returns `given` (how many) and `waiting = "EggsFull"` if eggs still wait | `NothingToClaim`, `EggsFull` |
 | `BuySeasonItem` | `itemId` | `NotEnoughCanes`, `NeedsDragon`, `SoldOut` |
 | `ChooseFlavor` | `flavor` | `NeedsPass`, `NotReached`, `ClaimDragonFirst`, `AlreadyChosen` |
 
-All three return `NoSeason` when no season runs.
+All return `NoSeason` when no season runs.

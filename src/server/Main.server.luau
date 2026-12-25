@@ -122,6 +122,10 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err = SeasonService.claim(player, p.track, p.level)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
+	ClaimAllSeason = function(player)
+		local given, err = SeasonService.claimAll(player)
+		return if given > 0 then { ok = true, given = given, waiting = err } else { ok = false, error = err or "NothingToClaim" }
+	end,
 	BuySeasonItem = function(player, payload)
 		local ok, err = SeasonService.buy(player, type(payload) == "table" and payload.itemId)
 		return if ok then { ok = true } else { ok = false, error = err }
