@@ -1457,6 +1457,7 @@ Roster.onStarterChosen(function(player: Player)
 	if state then
 		state.farmUntilLevel, state.retryWave = nil, nil -- a new world or starter starts fresh (BUG-026)
 		state.restUntil = state.time
+		sendControls(player, state) -- and the retry note goes away on the client too (BUG-064)
 		remote:FireClient(player, "WaveRestart", { wave = state.data.wave })
 	end
 end)
