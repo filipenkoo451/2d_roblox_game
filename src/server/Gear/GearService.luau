@@ -446,7 +446,10 @@ function GearService.fuse(player: Player, uids: any): (boolean, string?)
 	uids = table.move(uids, 1, Gear.FUSE_COUNT, 1, {})
 	local first
 	local seen = {}
-	for _, uid in uids do
+	-- By index, so a list with a hole ({ a, nil, c } can still have # == 3) is refused
+	-- instead of fusing two pieces (security check, 2026-12-25).
+	for i = 1, Gear.FUSE_COUNT do
+		local uid = uids[i]
 		local item = type(uid) == "string" and data.gear[uid]
 		if not item or seen[uid] then
 			return false, "NotOwned"
@@ -464,7 +467,8 @@ function GearService.fuse(player: Player, uids: any): (boolean, string?)
 	end
 	local slot = first.slot
 	local set = first.set
-	for _, uid in uids do
+	for i = 1, Gear.FUSE_COUNT do
+		local uid = uids[i]
 		local who, s = wearer(data, uid)
 		if who and s then
 			data.dragons[who].gear[s] = nil
