@@ -79,4 +79,27 @@ return function()
 			end
 		end
 	end)
+
+	test("dragon frames: the open-mouth frame on attack, shots from the mouth", function()
+		local world = Player.server()
+		local Anim = world.module("ReplicatedStorage", "Shared", "SpriteAnim")
+		local V = Vector2.new
+		local plain = { size = 192, frames = { idle = { V(0, 0), V(1, 0) }, walk = { V(0, 1) } } }
+		local mouthy = {
+			size = 192,
+			frames = { idle = { V(0, 0), V(1, 0) }, walk = { V(0, 1) }, attack = { V(3, 1) } },
+			mouth = V(150, 72),
+		}
+		-- With frames.attack: that frame while attacking, walking or not.
+		equal(Anim.frameOffset(mouthy, Anim.clipFor(mouthy, false, true), 0.1, 0), V(576, 192), "attack frame")
+		equal(Anim.frameOffset(mouthy, Anim.clipFor(mouthy, true, true), 0.1, 0), V(576, 192), "attack frame while walking")
+		equal(Anim.clipFor(mouthy, true, false), mouthy.frames.walk, "walking again after the attack")
+		-- Without it: nothing changes.
+		equal(Anim.clipFor(plain, false, true), plain.frames.idle, "no attack frame: idle")
+		equal(Anim.clipFor(plain, true, true), plain.frames.walk, "no attack frame: walking")
+		assert(Anim.ATTACK_SECONDS > 0 and Anim.ATTACK_SECONDS <= 0.4, "attack frame time")
+		-- The mouth on screen: a 192 px frame drawn 384 px wide at (100, 50) -> 2x.
+		equal(Anim.mouthAt(mouthy, V(100, 50), V(384, 384)), V(400, 194), "mouth on screen")
+		equal(Anim.mouthAt(plain, V(100, 50), V(384, 384)), nil, "no mouth: the old start point")
+	end)
 end

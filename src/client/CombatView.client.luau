@@ -281,8 +281,16 @@ layoutSquad = function()
 end
 
 -- Squad dragons with drawn frames (SpriteAnim): played by one shared loop further down.
-type Animated = { sheet: any, body: ImageLabel, flash: ImageLabel?, phase: number, shown: Vector2? }
+type Animated = {
+	sheet: any,
+	body: ImageLabel,
+	flash: ImageLabel?,
+	phase: number,
+	shown: Vector2?,
+	attackAt: number?, -- os.clock() of the last attack: shows frames.attack for a moment
+}
 local animated: { Animated } = {}
+local animatedBySlot: { [number]: Animated } = {}
 
 local function rebuildSquad(team)
 	local key = squadKey(team)
@@ -298,6 +306,7 @@ local function rebuildSquad(team)
 	end
 	table.clear(squad)
 	table.clear(animated)
+	table.clear(animatedBySlot)
 	for i, d in team do
 		if i > 4 then
 			break
@@ -316,12 +325,14 @@ local function rebuildSquad(team)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
 			if sheet and sheet.frames and body then
-				table.insert(animated, {
+				local a: Animated = {
 					sheet = sheet,
 					body = body,
 					flash = body:FindFirstChild("Flash") :: ImageLabel?,
 					phase = SpriteAnim.phaseOf(d.id, i),
-				})
+				}
+				table.insert(animated, a)
+				animatedBySlot[i] = a
 			end
 		end
 		squad[i] = {
@@ -471,9 +482,16 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	animClock += dt
+	local now = os.clock()
 	for _, a in animated do
-		local clip = SpriteAnim.clipFor(a.sheet, marching)
-		local offset = SpriteAnim.frameOffset(a.sheet, clip, animClock, a.phase)
+		-- Just after an attack: the open-mouth frame(s), for a moment of real time, so it
+		-- reads the same at 1x and 3x. Without frames.attack this is the usual loop.
+		local since = if a.attackAt then now - a.attackAt else math.huge
+		local attacking = since < SpriteAnim.ATTACK_SECONDS and a.sheet.frames.attack ~= nil
+		local clip = SpriteAnim.clipFor(a.sheet, marching, attacking)
+		local offset = if attacking
+			then SpriteAnim.frameOffset(a.sheet, clip, since, 0)
+			else SpriteAnim.frameOffset(a.sheet, clip, animClock, a.phase)
 		if offset ~= a.shown then
 			a.shown = offset
 			a.body.ImageRectOffset = offset
@@ -649,6 +667,32 @@ local function dragonCentre(slot: number): EffectPlayer.Point
 	return { x = member.x, y = member.y - member.height * 0.45 }
 end
 
+-- Where a dragon's shot starts: its mouth, if the sheet says where that is (SpriteSheets
+-- `mouth`, in sprite pixels), read from where the picture is on screen right now;
+-- otherwise the middle of the dragon, as before.
+local function shotFrom(slot: number): EffectPlayer.Point
+	local member = squad[slot]
+	local sheet = member and (SpriteSheets :: any)[member.id]
+	local body = member and member.sprite:FindFirstChild("Body") :: ImageLabel?
+	local area = stage.AbsoluteSize
+	if sheet and sheet.mouth and body and area.X > 0 and area.Y > 0 then
+		local at = SpriteAnim.mouthAt(sheet, body.AbsolutePosition, body.AbsoluteSize)
+		if at then
+			local share = (at - stage.AbsolutePosition) / area
+			return { x = share.X, y = share.Y }
+		end
+	end
+	return dragonCentre(slot)
+end
+
+-- The open-mouth frame while it attacks (only for sheets with frames.attack).
+local function openMouth(slot: number)
+	local a = animatedBySlot[slot]
+	if a then
+		a.attackAt = os.clock()
+	end
+end
+
 local function enemyCentre(view: EnemyView): EffectPlayer.Point
 	local p = view.frame.Position
 	return { x = p.X.Scale, y = p.Y.Scale - view.size * 0.5 }
@@ -696,6 +740,7 @@ function handlers.Hit(data)
 	updateCard(data.dragon, nil, nil, data.energy)
 	local member = squad[data.dragon]
 	lunge(member and member.sprite, 1)
+	openMouth(data.dragon)
 	local view = enemyViews[data.id]
 	if not view then
 		return
@@ -708,7 +753,7 @@ function handlers.Hit(data)
 		return
 	end
 	holdFor({ data.id })
-	effects:shot(elementOf(data.dragon) :: any, dragonCentre(data.dragon), enemyCentre(view), data.crit, function()
+	effects:shot(elementOf(data.dragon) :: any, shotFrom(data.dragon), enemyCentre(view), data.crit, function()
 		if view.frame.Parent then
 			view.bar.Size = UDim2.new(data.hp / data.maxHp, -2 * data.hp / data.maxHp, 1, -2)
 			local text = shortNumber(data.damage) .. (if data.crit then "!" else "")
@@ -744,6 +789,7 @@ local function playSkill(data, fromGear: boolean)
 		element = if def then def.element else nil,
 	})
 	lunge(member and member.sprite, 1.5)
+	openMouth(data.dragon)
 
 	local ids, targets = {}, {}
 	for _, hit in data.hits do
