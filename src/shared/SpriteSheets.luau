@@ -112,28 +112,36 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Glimmerfrost = {
-		image = "rbxassetid://128862194282509",
-		flash = "rbxassetid://114693685070750",
+		image = "rbxassetid://92376489452365", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://81497748795756",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Pinebrace = {
-		image = "rbxassetid://108301514813862",
-		flash = "rbxassetid://96321204782093",
+		image = "rbxassetid://113695679124780", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://119065437240872",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Crystalmane = {
-		image = "rbxassetid://104711176633283",
-		flash = "rbxassetid://104251134942414",
+		image = "rbxassetid://75389965898686", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://106571633156660",
 		aura = "rbxassetid://126498614865726",
 		size = 128,
 		bust = Vector2.new(83, 50), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Glaciarch = {
-		image = "rbxassetid://125446585414038",
-		flash = "rbxassetid://107323421475684",
+		image = "rbxassetid://84567791975365", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://103077822901596",
 		aura = "rbxassetid://111556584070102",
 		size = 192,
 		bust = Vector2.new(100, 50), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Tempestfang = {
 		image = "rbxassetid://95775376011669",
@@ -494,14 +502,18 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(132, 80), -- head centre in the frame, for close-up portraits
 	},
 	Rimeclaw = {
-		image = "rbxassetid://93934954910409",
-		flash = "rbxassetid://70926640414122",
+		image = "rbxassetid://113860864400347", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://88730111225218",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Shardling = {
-		image = "rbxassetid://126648613469794",
-		flash = "rbxassetid://91543379374463",
+		image = "rbxassetid://104503721963999", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://84260911337599",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Snowpuff = {
 		image = "rbxassetid://95733904708029", -- sheet: 4 x 2 frames (anim/build_sheets.py)
