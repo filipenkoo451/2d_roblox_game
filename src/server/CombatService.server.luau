@@ -484,6 +484,14 @@ local function checkKill(player: Player, state: State, enemy: Enemy)
 	end
 	enemy.dead = true
 	local data = state.data
+	-- The key fight's boss is down: the key is spent before any drop is paid. (A tapped
+	-- ultimate kills outside the fight step; clearing the mark only there let a player
+	-- pause, leave and get the key back while keeping the drops.) Only a key fight sets
+	-- the mark, so a Secret boss met any other way never touches it.
+	local special = state.special
+	if special and special.kind == "secret" and special.fromKey and enemy.info.tier == "Secret" then
+		data.counters.secretKeyInFight = nil
+	end
 	if state.special and state.special.kind == "worldBoss" then
 		-- The world boss pays by damage rank (WorldBossService), not like a kill.
 		remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = 0, drops = {} })
