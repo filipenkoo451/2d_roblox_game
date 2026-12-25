@@ -822,6 +822,22 @@ do
 				end
 				season.claimed[payload.track][tostring(payload.level)] = true
 				push("CollectionEvent", "State", { season = season })
+			elseif action == "ClaimAllSeason" then
+				local given, waiting = 0, nil
+				season = table.clone(season)
+				season.claimed = { free = table.clone(season.claimed.free), pass = table.clone(season.claimed.pass) }
+				for _, track in if season.ownsPass then { "free", "pass" } else { "free" } do
+					for level = 1, season.level do
+						if track == "free" and level == 10 then
+							waiting = "EggsFull"
+						elseif not season.claimed[track][tostring(level)] then
+							season.claimed[track][tostring(level)] = true
+							given += 1
+						end
+					end
+				end
+				push("CollectionEvent", "State", { season = season })
+				return { ok = given > 0, given = given, waiting = waiting, error = waiting }
 			elseif action == "BuySeasonItem" then
 				return { ok = false, error = "NotEnoughCanes" }
 			end
@@ -841,8 +857,8 @@ do
 	end
 	Hud.app().open("Season")
 	tap(world, "CLAIM ALL (10)")
-	world.advance(4)
-	assert(count("ClaimSeason") == 10, `10 rewards sent {count("ClaimSeason")} claims`)
+	world.advance(0.3)
+	assert(count("ClaimAllSeason") == 1 and count("ClaimSeason") == 0, "claim all should be one request")
 	save(world, device, "live_season_claimed")
 	assert(shows(world.gui, "CLAIM ALL (1)"), "the egg that didn't fit should stay")
 	season = table.clone(season)
@@ -864,6 +880,21 @@ do
 	end
 	push("CollectionEvent", "State", { season = season })
 	Hud.app().open("Season")
+	-- Roblox puts a list without a layout back to its start.
+	local row = nil
+	local function find(node)
+		for _, one in node.children do
+			if one.ClassName == "ScrollingFrame" then
+				row = one
+			end
+			find(one)
+		end
+	end
+	find(world.gui.GameUi.Window)
+	local at = row.CanvasPosition.X
+	row.CanvasPosition = Vector2.new(0, 0)
+	world.advance(0.2)
+	assert(at > 0 and row.CanvasPosition.X == at, "the levels should open at the first reward to claim")
 	save(world, device, "live_season_last")
 	world.load(world.client.Background).setAmbient(false)
 	world.advance(1.1)

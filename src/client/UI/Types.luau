@@ -257,7 +257,7 @@ export type Actions = {
 	setAmbient: ((on: boolean) -> ())?, -- save it; the settings window has switched the world already
 	claimLogin: (() -> ())?,
 	claimSeason: ((track: string, level: number) -> ())?,
-	claimSeasonAll: ((claims: { SeasonClaim }) -> ())?,
+	claimSeasonAll: (() -> ())?,
 	buySeasonItem: ((itemId: string) -> ())?,
 	chooseFlavor: ((flavor: string) -> ())?,
 	startRush: (() -> ())?,

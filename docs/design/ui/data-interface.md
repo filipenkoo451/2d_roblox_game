@@ -31,7 +31,7 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 | `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
 | `worlds`, `wave.world` | `travel` | Logic, from `Config/Worlds` |
 | `worldBoss` | `startWorldBoss` | Logic, from `Config/WorldBoss` |
-| `season` (false hides the event) | `claimSeason(track, level)`, `claimSeasonAll(claims)`, `buySeasonItem(itemId)`, `chooseFlavor(flavor)` | `UI/SeasonLink.luau`, from the "State" messages |
+| `season` (false hides the event) | `claimSeason(track, level)`, `claimSeasonAll()`, `buySeasonItem(itemId)`, `chooseFlavor(flavor)` | `UI/SeasonLink.luau`, from the "State" messages |
 | `codex` (nil hides the button) | `claimCodex(world, kind, tier)` | Logic, from `Config/Codex` |
 | `leaderboard` (the board asked for last) | `loadLeaderboard(board)`: `Wave1` to `Wave8` or `WorldBoss` | Logic |
 | `summon`, `shop` | `summon`, `exchangeDust`, `buyProduct`, `quoteSkip`, `skipNest` | connected already, in `Purchases.luau` |
