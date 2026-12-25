@@ -131,7 +131,7 @@ local function build(ctx: Context.Context, content: Frame)
 				view.bar.set(1 - left / math.max(1, egg.hatchTime), if ready then C.good else C.orange)
 				view.bar.label.Text = if ready then "HATCHING!" else Format.time(left)
 				view.button.root.Visible = not ready -- a finished egg hatches by itself
-				view.setPrice(Format.short(skipCost(left)))
+				view.setPrice(Format.short(skipCost(math.min(left, egg.hatchTime))))
 				kit:setEgg(view.egg, egg.rarity, if ready then 2 else 1)
 				-- A ready egg wobbles to be noticed.
 				view.egg.Rotation = if ready then (if math.floor(ctx.now() * 4) % 2 == 0 then -5 else 5) else 0
