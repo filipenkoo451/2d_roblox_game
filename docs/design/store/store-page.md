@@ -57,18 +57,25 @@ Everything shown is in the game, but the scenes are staged: the long breath beam
 
 ## Description
 
-> Hatch dragons, build a squad of 4 and let them battle through 8 worlds in Dragon Hatchers, a 2D pixel idle RPG!
->
-> 🥚 Pick your first dragon, then find eggs in battle. Every egg has a rarity, from Common to Secret.
-> 🔥 Your squad fights by itself. Set off ultimates like fire storms and blizzards when it counts.
-> 🛡️ Collect gear for your dragons. The best pieces unlock new attacks.
-> 🐾 Hatch pets that make your whole squad stronger.
-> 👑 Beat the boss of each world to open the next one. Look out for secret bosses, and try Boss Rush.
-> 💤 Your dragons keep earning Gold while you're away.
->
-> Plays on phone, tablet and computer.
+Paste from `assets/store/page/`. Both are under Roblox's 1000 characters.
+
+- `description_winter.txt`: until February 14, 2027.
+- `description_after_event.txt`: the same text without the event. Swap it in when the event ends.
+
+Compared with the version of December 22, the winter event and "70+ dragons" are new. The game has 78, counting all forms of Sugarmaw as one. The season pass is not mentioned, because it stays off sale until the game is public.
+
+## Upload pack
+
+| Where on Roblox | What |
+|---|---|
+| Name | Dragon Hatchers |
+| Icon | `assets/store/icon_c_roar.png` (512 x 512) |
+| Description | `assets/store/page/description_winter.txt` |
+| Game page and home page thumbnails | the ones Filip picks from `assets/store/ads/` (2 to 5 on the home page) |
+| Ad campaign pictures | the same ones; review can take 48 hours |
 
 ## Before publishing
 
-- Check that everything in the description works in the build that goes live, including phone and tablet.
-- Fill in Roblox's content questionnaire. This needs Filip's account.
+- Check that everything in the description works in the build that goes live, including a real phone and tablet (so far only checked at phone size in Studio).
+- Fill in Roblox's content questionnaire with Filip's answers.
+- Upload only after Filip has picked the thumbnails and said yes to changing the page.
