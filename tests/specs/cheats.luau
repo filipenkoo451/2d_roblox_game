@@ -30,6 +30,7 @@ local BAD: { { name: string, value: any } } = {
 	{ name = "empty table", value = {} },
 	{ name = "table of NaN", value = { 0 / 0, 0 / 0, 0 / 0 } },
 	{ name = "nested table", value = { { {} }, { {} }, { {} } } },
+	{ name = "table with a hole", value = { "a", nil, "c" } },
 	{ name = "keyed table", value = { id = "t1", [2] = 1 } },
 }
 
@@ -254,5 +255,78 @@ return function()
 		end
 		equal(ask(world, player, "ClaimAllSeason").ok, false, "claim all after everything was claimed")
 		noErrors(world)
+	end)
+
+	test("fusing needs three different pieces you own, wherever the list is broken", function()
+		local world, s = Player.server()
+		local player, other = Player.join(world, "Fuser"), Player.join(world, "Victim")
+		local data = s.Data.getData(player)
+		local a, b, c = s.Gear.give(player, "Common", "Test", "Helm"), s.Gear.give(player, "Common", "Test", "Helm"), s.Gear.give(player, "Common", "Test", "Helm")
+		local foreign = s.Gear.give(other, "Common", "Test", "Helm")
+		assert(a and b and c and foreign, "no gear given")
+		world.send(player, "CombatEvent", "SetPaused", true)
+		world.advance(1)
+		local before = wealth(player, data)
+		local lists: { any } = {
+			{ a, nil, c }, { nil, b, c }, { nil, nil, c }, { a, b }, { a, b, nil, c }, { a, b, c, a },
+			{ a, a, a }, { a, b, a }, { a, b, foreign }, { a, b, false }, { a, b, { c } },
+			{ [1] = a, [3] = c }, { [2] = b, [3] = c }, { [0] = a, [1] = b, [2] = c }, { ["1"] = a, ["2"] = b, ["3"] = c },
+		}
+		for i, list in lists do
+			world.advance(0.21)
+			equal(ask(world, player, "FuseGear", { gearUids = list }).ok, false, `list {i}`)
+			local after = wealth(player, data)
+			equal(after.gear, before.gear, `pieces after list {i}`)
+			noGain(before, after, `list {i}`)
+		end
+		world.advance(0.21)
+		equal(ask(world, player, "FuseGear", { gearUids = { a, b, c } }).ok, true, "an honest fuse")
+		equal(wealth(player, data).gear, before.gear - 2, "three pieces became one")
+		world.advance(0.21)
+		equal(ask(world, player, "FuseGear", { gearUids = { a, b, c } }).ok, false, "the same three again")
+		noErrors(world)
+	end)
+
+	test("a squad list with holes, doubles or strangers never makes a broken squad", function()
+		local world, player, data = victim()
+		local own = data.team[1]
+		for i, list in { { nil, own }, { own, nil, own }, { own, own, own, own }, { own, "nobody" }, { [4] = own }, { [99] = own } } :: { any } do
+			world.advance(0.21)
+			ask(world, player, "SetTeam", { team = list })
+			local seen, n = {}, 0
+			for slot, uid in data.team do
+				assert(type(slot) == "number" and slot >= 1 and slot <= 4, `list {i}: slot {slot}`)
+				assert(data.dragons[uid] and not seen[uid], `list {i}: {uid} is not one of your dragons, or twice`)
+				seen[uid] = true
+				n += 1
+			end
+			equal(n, #data.team, `list {i}: a hole in the squad`)
+			assert(n > 0, `list {i}: an empty squad`)
+		end
+		noErrors(world)
+	end)
+
+	test("asking for a leaderboard over and over reads the store once, also while it is down", function()
+		for _, down in { false, true } do
+			local cloud = FakeRoblox.newCloud()
+			local world = Player.server(cloud)
+			local players = {}
+			for i = 1, 5 do
+				players[i] = Player.join(world, `Spammer{i}`)
+				world.send(players[i], "CombatEvent", "SetPaused", true)
+			end
+			world.advance(70) -- the first scores are written
+			cloud.failing = down
+			local before = cloud.orderedCalls
+			for _ = 1, 100 do
+				world.advance(0.21)
+				for _, player in players do
+					world.invoke(player, "CollectionRequest", "GetLeaderboard", { board = "Wave2" })
+				end
+			end
+			local reads = cloud.orderedCalls - before
+			assert(reads <= 1, `{reads} store calls for 500 requests, store down: {down}`)
+			noErrors(world)
+		end
 	end)
 end

@@ -129,11 +129,23 @@ local function nameOf(userId: number): string
 	return names[userId]
 end
 
+-- One read per board at a time. A failed read still fills the cache (empty), so the next
+-- try waits for the usual refresh: a client asking again and again can't spend this
+-- server's sorted-read budget (security check, 2026-12-25).
+local reading: { [string]: boolean } = {}
 local function readBoard(name: string)
+	if reading[name] then
+		return
+	end
+	reading[name] = true
 	local ok, pages = pcall(function()
 		return stores[name]:GetSortedAsync(false, LeaderboardService.TOP)
 	end)
 	if not ok or not pages then
+		reading[name] = nil
+		if not cache[name] then
+			cache[name] = { at = os.clock(), entries = {} }
+		end
 		return
 	end
 	local entries = {}
@@ -142,6 +154,7 @@ local function readBoard(name: string)
 		entries[i] = { rank = i, userId = userId, name = nameOf(userId), value = decode(name, row.value) }
 	end
 	cache[name] = { at = os.clock(), entries = entries }
+	reading[name] = nil
 end
 
 -- The cached top list of a board, the player's own score and rank (if in the top).
