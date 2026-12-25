@@ -31,6 +31,7 @@ local ERRORS = {
 	SoldOut = "You have bought all of these",
 	AlreadyChosen = "It already has this flavor",
 	NoSeason = "This season is over",
+	NothingToClaim = "You already have all of these",
 } :: { [string]: string }
 
 local SeasonLink = {}
@@ -81,46 +82,57 @@ function SeasonLink.start(store: Store.Store, actions: Types.Actions, app: App.A
 		end
 	end
 
-	local function claim(list: { Types.SeasonClaim })
+	-- The pass dragon as the server gives it: a pass bought late starts with the look of its level.
+	local function showPassDragon(season: Types.Season)
+		local config = Season.List[season.id]
+		showDragon(Season.formFor(config, season.level, season.flavor))
+	end
+
+	local function claim(track: string, level: number)
 		alone(function()
-			local season = info()
-			if not season then
+			local config, season = info(), store.state.season
+			if not config or not season then
 				return
 			end
-			local got: { Season.Reward } = {}
-			local dragon: string? = nil
-			local failed: any = nil
-			for _, item in list do
-				local reply = ask("ClaimSeason", { track = item.track, level = item.level })
-				if reply.ok then
-					local reward = Season.reward(season, item.track, item.level)
-					dragon = if dragon then dragon else reward.dragon
-					table.insert(got, reward)
-				else
-					failed = reply
-				end
+			local reply = ask("ClaimSeason", { track = track, level = level })
+			if not reply.ok then
+				refused(reply)
+				return
 			end
-			if dragon then
-				showDragon(dragon)
+			local reward = Season.reward(config, track, level)
+			if reward.dragon then
+				showPassDragon(season)
+				return
 			end
-			if failed then
-				refused(failed) -- the rest arrived, and this one says what to do
-			elseif #got == 1 and not dragon then
-				local texts = {}
-				for i, part in Parts.seasonRewards(got[1]) do
-					texts[i] = "+" .. part.text
-				end
-				app.toast(table.concat(texts, ", "))
-			elseif #got > 1 then
-				app.toast(#got .. " rewards claimed!")
+			local texts = {}
+			for i, part in Parts.seasonRewards(reward) do
+				texts[i] = "+" .. part.text
 			end
+			app.toast(table.concat(texts, ", "))
 		end)
 	end
 
-	actions.claimSeason = function(track, level)
-		claim({ { track = track, level = level } })
+	actions.claimSeason = claim
+	actions.claimSeasonAll = function()
+		local season = store.state.season
+		local ready = if season then Parts.seasonReady(season) else {}
+		if #ready == 1 then
+			claim(ready[1].track, ready[1].level) -- says what it was
+			return
+		end
+		alone(function()
+			local reply = ask("ClaimAllSeason")
+			if not reply.ok then
+				refused(reply)
+				return
+			end
+			if season and season.ownsPass and not season.claimed.pass["1"] then
+				showPassDragon(season)
+			end
+			local text = if reply.given == 1 then "1 reward claimed!" else reply.given .. " rewards claimed!"
+			app.toast(if reply.waiting == "EggsFull" then text .. " Hatch eggs to get the rest" else text)
+		end)
 	end
-	actions.claimSeasonAll = claim
 	actions.buySeasonItem = function(itemId)
 		alone(function()
 			local season = info()
@@ -163,7 +175,7 @@ function SeasonLink.start(store: Store.Store, actions: Types.Actions, app: App.A
 		store:patch({ season = now or false })
 		-- Bought just now: the dragon joins right away.
 		if before and now and not before.ownsPass and now.ownsPass and not now.claimed.pass["1"] then
-			task.spawn(claim, { { track = "pass", level = 1 } })
+			task.spawn(claim, "pass", 1)
 		end
 	end
 	local function fetch()

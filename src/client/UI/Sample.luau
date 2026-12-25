@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Codex = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Codex"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
+local Parts = require(script.Parent:WaitForChild("Parts"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
@@ -442,9 +443,9 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			season.claimed[track][tostring(level)] = true
 			store:patch({ season = season })
 		end,
-		claimSeasonAll = function(claims)
+		claimSeasonAll = function()
 			local season: any = state.season
-			for _, claim in claims do
+			for _, claim in Parts.seasonReady(season) do
 				season.claimed[claim.track][tostring(claim.level)] = true
 			end
 			store:patch({ season = season })

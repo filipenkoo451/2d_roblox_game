@@ -270,10 +270,7 @@ local function build(ctx: Context.Context, content: Frame)
 	local claimAll = kit:button(seasonPage, 420, 174, 150, 34, {
 		color = C.green,
 		onTap = function()
-			local season = state.season
-			if season then
-				ctx.act("claimSeasonAll", Parts.seasonReady(season))
-			end
+			ctx.act("claimSeasonAll")
 		end,
 	})
 
@@ -393,7 +390,23 @@ local function build(ctx: Context.Context, content: Frame)
 	-- Starts at the first reward to claim, or else at the player's level.
 	local ready = Parts.seasonReady(first)
 	local start = if ready[1] then ready[1].level else first.level
-	track.root.CanvasPosition = Vector2.new(kit:px(math.clamp(start - 2, 0, Season.LEVELS - 4) * (CELL_W + 3)), 0)
+	local target = Vector2.new(kit:px(math.clamp(start - 2, 0, Season.LEVELS - 4) * (CELL_W + 3)), 0)
+	track.root.CanvasPosition = target
+	-- Roblox resets the position of a list that has no layout yet, so set it until it stays.
+	task.spawn(function()
+		local stayed = 0
+		for _ = 1, 30 do
+			task.wait()
+			if not track.root.Parent then
+				return
+			end
+			stayed = if math.abs(track.root.CanvasPosition.X - target.X) < 2 then stayed + 1 else 0
+			if stayed == 3 then
+				return
+			end
+			track.root.CanvasPosition = target
+		end
+	end)
 	ctx.onTick(refreshTimer)
 	return function(changed: Context.Changed?)
 		if not changed or changed.season or changed.shop or changed.summon then
