@@ -533,48 +533,56 @@ local SpriteSheets: { [string]: Sheet } = {
 	-- Winter event dragons (docs/design/dragons/winter-event.md). SugarmawBaby and SugarmawYoung are
 	-- Sugarmaw's growth stages, each its own dragon id.
 	SugarmawBaby = {
+		bust = Vector2.new(94, 62),
 		image = "rbxassetid://96490261014522",
 		flash = "rbxassetid://129471038265626",
 		aura = "rbxassetid://70821050775617",
 		size = 128,
 	},
 	SugarmawYoung = {
+		bust = Vector2.new(135, 117),
 		image = "rbxassetid://134354466149628",
 		flash = "rbxassetid://75596147389739",
 		aura = "rbxassetid://91538025687463",
 		size = 192,
 	},
 	Sugarmaw = { -- adult
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://89119981773738",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawMint = { -- same outline as Sugarmaw, so its flash and aura
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://115250382970154",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawCinnamon = {
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://79282693959138",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawLicorice = {
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://123782569869763",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	Gingerscale = {
+		bust = Vector2.new(100, 55),
 		image = "rbxassetid://117445749953859",
 		flash = "rbxassetid://133119557684936",
 		aura = "rbxassetid://105621019714400",
 		size = 128,
 	},
 	Hollyhorn = {
+		bust = Vector2.new(142, 56),
 		image = "rbxassetid://130365085350721",
 		flash = "rbxassetid://93477137115300",
 		aura = "rbxassetid://88166908430827",
