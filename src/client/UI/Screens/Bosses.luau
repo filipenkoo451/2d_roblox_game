@@ -93,14 +93,14 @@ local function build(ctx: Context.Context, content: Frame)
 
 	-- Secret boss side --------------------------------------------------------------------------
 	local secretSide = kit:image(content, "card", 350, 122, 220, 118)
-	kit:image(secretSide, "shard", 8, 5, 20, 20)
-	local shardBar = kit:bar(secretSide, 34, 7, 178, 15, C.pink, true)
+	kit:image(secretSide, "shard", 8, 3, 20, 20)
+	local shardBar = kit:bar(secretSide, 34, 5, 178, 15, C.pink, true)
 	-- Players spread their keys over all bosses and then never fill one bar.
-	local fragmentHint = kit:text(secretSide, "FRAGMENTS ARE PER BOSS. USE ALL KEYS ON ONE BOSS.", 8, 25, 204, 22, { wrap = true, top = true })
-	local secretInfo = kit:text(secretSide, "", 8, 47, 204, 9, { color = C.muted })
+	local fragmentHint = kit:text(secretSide, "FRAGMENTS ARE PER BOSS. USE ALL KEYS ON ONE BOSS.", 8, 23, 204, 22, { wrap = true, top = true })
+	local secretInfo = kit:text(secretSide, "", 8, 49, 204, 9, { color = C.muted })
 	local lockedInfo = kit:text(secretSide, "", 8, 30, 204, 22, { color = C.muted, wrap = true })
-	local levelText = kit:text(secretSide, "", 8, 59, 204, 9, { align = "center" })
-	-- The squad's level: the average of its dragons.
+	local levelText = kit:text(secretSide, "", 2, 62, 216, 9, { align = "center", fit = true })
+	-- The squad's level: the average of its dragons, so not the player's level at the top.
 	local function squadLevel(): number
 		local sum, count = 0, 0
 		for _, uid in state.team do
@@ -133,14 +133,14 @@ local function build(ctx: Context.Context, content: Frame)
 			useKey(id)
 		end })
 	end
-	local hatch = kit:button(secretSide, 8, 74, 100, 36, {
+	local hatch = kit:button(secretSide, 8, 76, 100, 36, {
 		color = C.pink,
 		text = "HATCH",
 		onTap = function()
 			ctx.act("hatchFragments", SECRET_ORDER[selected.Secret])
 		end,
 	})
-	local key = kit:button(secretSide, 112, 74, 100, 36, {
+	local key = kit:button(secretSide, 112, 76, 100, 36, {
 		color = C.amber,
 		text = "USE KEY",
 		onTap = function()
@@ -185,8 +185,8 @@ local function build(ctx: Context.Context, content: Frame)
 		local order = if isRush then Bosses.RushOrder else SECRET_ORDER
 		local opened = worldsOpened()
 		rushTab.Visible, secretTab.Visible = rush ~= nil, secret ~= nil
-		kit:setSprite(rushTab, "tile", if isRush then C.amber else C.purple)
-		kit:setSprite(secretTab, "tile", if isRush then C.purple else C.amber)
+		kit:setSprite(rushTab, "tile", if isRush then C.amber else C.main)
+		kit:setSprite(secretTab, "tile", if isRush then C.main else C.amber)
 		if not selected[tab] then
 			selected[tab] = if isRush then 1 else math.clamp(state.wave.world, 1, #order)
 		end
@@ -202,7 +202,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local id = order[i]
 			local boss = Bosses.List[id]
 			local met = known(i)
-			kit:setSprite(card.root, "slot", if met then Theme.Element[boss.element] else Color3.fromRGB(74, 62, 108))
+			kit:setSprite(card.root, "slot", if met then Theme.Element[boss.element] else C.empty)
 			kit:setBoss(card.picture, id)
 			if not met then
 				card.picture.ImageColor3 = BLACK
@@ -220,7 +220,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local boss = Bosses.List[id]
 		local met = known(index)
 		local color = Theme.Element[boss.element]
-		kit:setSprite(frame, "slot", if met then color else Color3.fromRGB(74, 62, 108))
+		kit:setSprite(frame, "slot", if met then color else C.empty)
 		kit:setBoss(picture, id)
 		if not met then
 			picture.ImageColor3 = BLACK
@@ -255,7 +255,7 @@ local function build(ctx: Context.Context, content: Frame)
 			secretInfo.Text = `WAVE {Waves.SECRET_FROM_WAVE}+: {Waves.SECRET_CHANCE}% EACH WAVE`
 			local needed, level = Theme.SecretBossLevel[boss.world], squadLevel()
 			levelText.Visible = met
-			levelText.Text = if level >= needed then `LEVEL {needed}: YOU ARE READY!` else `NEEDS LEVEL {needed}, YOU: {level}`
+			levelText.Text = if level >= needed then `SQUAD LEVEL {level}: READY!` else `SQUAD LEVEL {level}, NEEDS {needed}`
 			levelText.TextColor3 = if level >= needed then C.good elseif level >= needed - CLOSE then C.gold else C.bad
 			hatch.setEnabled(have >= secret.needed)
 			key.setEnabled(met and secret.keys > 0)

@@ -11,9 +11,9 @@
 
 ## Art
 
-`assets/ui/draw_icons.py` draws the icons, `assets/ui/build_atlas.py` draws the frames and packs everything into `ui_atlas.png` plus `src/client/UI/Atlas.luau`. To swap in better art for an icon, replace its PNG in `assets/ui/icons/` and run `build_atlas.py`.
+`assets/ui/draw_icons.py` draws the icons, `assets/ui/build_atlas.py` draws the frames and packs everything into one `ui_atlas_<look>.png` per window color plus `src/client/UI/Atlas.luau`. To swap in better art for an icon, replace its PNG in `assets/ui/icons/` and run `build_atlas.py`.
 
-After any atlas change: upload `ui_atlas.png` and put the new id in `UiTheme.ATLAS_IMAGE` in the same PR. The sprite positions and the image must match.
+After any atlas change: upload every `ui_atlas_<look>.png` and put the new ids in `UiTheme.Looks` in the same PR. The sprite positions and the image must match.
 
 ## See-through frames and colors
 

@@ -40,7 +40,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		local function refresh()
 			for i, block in blocks do
-				kit:setSprite(block, if i <= level() then "button" else "slot", if i <= level() then C.green else C.purple)
+				kit:setSprite(block, if i <= level() then "button" else "slot", if i <= level() then C.green else C.main)
 			end
 			value.Text = level() * 100 // STEPS .. "%"
 		end

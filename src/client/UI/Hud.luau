@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
+local Products = require(Shared:WaitForChild("Config"):WaitForChild("Products"))
 local UI = script.Parent
 local App = require(UI:WaitForChild("App"))
 local Format = require(UI:WaitForChild("Format"))
@@ -36,6 +37,19 @@ end
 function Hud.app(): App.App
 	assert(app, "Call Hud.init first")
 	return app
+end
+
+-- How long the offline earnings were paid for: "7H 32M", or "8H (MAX)" after a longer time away.
+local function paidTime(data: any): string
+	local vip = if player:GetAttribute("Pass_VIP") then Products.PassEffects.VIP.offlineCapHours else nil
+	local cap = (vip or CombatConfig.Offline.capHours) * 3600
+	-- The server's own number wins: a pass that loads late doesn't count for this payment.
+	local paid = data.paidSeconds or math.min(data.seconds, cap)
+	local hours, minutes = paid // 3600, paid % 3600 // 60
+	if paid < data.seconds then
+		return hours .. "H (MAX)"
+	end
+	return (if hours > 0 then hours .. "H " else "") .. minutes .. "M"
 end
 
 -- The parts of the fight that only the UI cares about.
@@ -111,8 +125,7 @@ local function listenToFight()
 				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })
 			end
 		elseif kind == "OfflineEarnings" and (data.gold >= 1 or (data.xp or 0) >= 1) then
-			local hours, minutes = data.seconds // 3600, data.seconds % 3600 // 60
-			Hud.app().showWelcome("+" .. Format.short(data.gold), (if hours > 0 then hours .. "H " else "") .. minutes .. "M", if (data.xp or 0) >= 1 then "+" .. Format.short(data.xp) .. " XP" else nil, data.levels)
+			Hud.app().showWelcome("+" .. Format.short(data.gold), paidTime(data), if (data.xp or 0) >= 1 then "+" .. Format.short(data.xp) .. " XP" else nil, data.levels)
 		end
 	end)
 end

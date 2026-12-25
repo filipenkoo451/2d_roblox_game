@@ -22,7 +22,7 @@ local function buildSoon(ctx: Context.Context, root: Frame): Refresh
 	if Arenas.Backdrops.Altar ~= "" then
 		kit:picture(scene, Arenas.Backdrops.Altar, nil, { Position = kit:at(0, 2, 0, 2), Size = kit:size(566, 236) })
 	end
-	local rays = kit:image(scene, "rays", 189, 4, 192, 192, C.purple, { ImageTransparency = 0.45 })
+	local rays = kit:image(scene, "rays", 189, 4, 192, 192, C.main, { ImageTransparency = 0.45 })
 	kit:text(scene, "THE ALTAR AWAKENS SOON", 0, 10, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
 
 	-- Shapes of the dragons that are still on their way, rarest nearest the portal.
@@ -70,7 +70,7 @@ local function buildAltar(ctx: Context.Context, root: Frame): Refresh
 	-- Altar and Star Dust.
 	local left = kit:image(root, "card", 0, 0, 144, 240)
 	kit:image(left, "altar", 8, 8, 128, 128)
-	local banner = kit:image(left, "pill", 4, 128, 136, 18, C.purple)
+	local banner = kit:image(left, "pill", 4, 128, 136, 18, C.main)
 	local bannerText = kit:text(banner, "", 0, 0, 136, 18, { align = "center", outline = true, color = C.gold })
 	kit:image(left, "star_dust", 7, 152, 20, 20)
 	kit:text(left, "STAR DUST", 31, 158, 106, 9)

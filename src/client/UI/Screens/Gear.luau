@@ -270,7 +270,7 @@ local function build(ctx: Context.Context, content: Frame)
 		for i, def in Theme.GearSlots do
 			local slot, gear = slots[i], worn[def.id]
 			local open = i <= dragon.gearSlots
-			kit:setSprite(slot.root, "slot", if gear then Theme.Rarity[gear.rarity] elseif open then C.purple else Color3.fromRGB(74, 62, 108))
+			kit:setSprite(slot.root, "slot", if gear then Theme.Rarity[gear.rarity] elseif open then C.main else C.empty)
 			if gear then
 				kit:setGear(slot.icon, def.id, gear.rarity)
 			else
@@ -321,7 +321,7 @@ local function build(ctx: Context.Context, content: Frame)
 		grid.set(list)
 		empty.Visible = #list == 0
 		for _, tab in tabs do
-			kit:setSprite(tab.root, "tile", if tab.id == filter then C.amber else C.purple)
+			kit:setSprite(tab.root, "tile", if tab.id == filter then C.amber else C.main)
 		end
 
 		detail.Visible = gear ~= nil

@@ -149,7 +149,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local place = open and not egg and #state.eggs > 0 and not state.autoNest
 			view.button.root.Visible = egg ~= nil or place
 			view.button.setText(if place then "PLACE EGG" else "")
-			view.button.setColor(if place then C.green else C.purple)
+			view.button.setColor(if place then C.green else C.main)
 			view.price.Visible = egg ~= nil
 			view.lock.Visible = not open
 			view.info.Visible = egg == nil and not place

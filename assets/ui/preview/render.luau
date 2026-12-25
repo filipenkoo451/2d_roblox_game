@@ -1,5 +1,5 @@
 -- Builds every screen with sample data and writes what is on screen as JSON for draw.py.
---   lune run assets/ui/preview/render OUT_DIR
+--   lune run assets/ui/preview/render OUT_DIR [LOOK]
 -- Also taps every button once per screen and checks nothing errors or leaks.
 
 local fs = require("@lune/fs")
@@ -20,7 +20,9 @@ local overrides = {
 		config.Evolution = config.Evolution or { { name = "Hatchling", level = 1 }, { name = "Juvenile", level = 20 }, { name = "Adult", level = 50 }, { name = "Elder", level = 100 } }
 	end,
 	UiTheme = function(theme)
-		theme.ATLAS_IMAGE = "atlas"
+		local look = process.args[2] or theme.LOOK
+		theme.setLook(look)
+		theme.ATLAS_IMAGE = "atlas:" .. look
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
@@ -728,6 +730,17 @@ do
 	world.advance(0.5)
 	save(world, device, "live_offline")
 	reveal():Destroy()
+	-- The window says how long was paid, not how long the player was away (BUG-060).
+	for _, case in { { "8H (MAX)", false }, { "10H (MAX)", true }, { "8H (MAX)", true, 28800 } } do
+		world.player:SetAttribute("Pass_VIP", case[2])
+		world.advance(2)
+		push("CombatEvent", "OfflineEarnings", { gold = 12400, seconds = 163320, paidSeconds = case[3] })
+		world.advance(0.5)
+		assert(shows(reveal(), "YOUR DRAGONS FOUGHT FOR " .. case[1]), "the welcome window should say " .. case[1])
+		save(world, device, "live_offline_max")
+		reveal():Destroy()
+	end
+	world.advance(2)
 	push("CollectionEvent", "EggDropped", { uid = "e1", rarity = "Mythic", source = "Tutorial", gift = true })
 	push("CollectionEvent", "Gift", { title = "The stolen egg is yours!", item = "MYTHIC EGG: PYRECREST" })
 	push("CollectionEvent", "EggHatched", { eggUid = "e1", dragonId = "Pyrecrest", outcome = "new" })

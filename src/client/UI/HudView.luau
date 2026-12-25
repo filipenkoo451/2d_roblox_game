@@ -178,7 +178,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	type Card = { skill: ImageLabel, skillText: TextLabel, effects: { ImageLabel }, root: ImageButton, name: TextLabel, level: TextLabel, hp: any, energy: any, ready: ImageLabel, readyText: TextLabel, dim: Frame, picture: ImageLabel, draw: (string, string, boolean?) -> () }
 	local cards: { Card } = {}
 	for i = 1, 4 do
-		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.purple, function()
+		local card = kit:tap(root, "slot", 0, 0, cardW, cardH, C.main, function()
 			ctx.act("ultimate", i)
 		end, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, cardsX + (i - 1) * (cardW + 3), 1, -4) })
 		local picture, draw = kit:dragon(card, 5, 16, 35, "bust")
@@ -198,7 +198,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			effects[n].Visible = false
 		end
 		-- What it just did, right above the card: never over the fight.
-		local skill = kit:image(card, "pill", 0, 0, cardW, 17, C.purple, { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(0.5, 0, 0, -13), Visible = false, ZIndex = 4, Name = "Skill" })
+		local skill = kit:image(card, "pill", 0, 0, cardW, 17, C.main, { AnchorPoint = Vector2.new(0.5, 1), Position = kit:at(0.5, 0, 0, -13), Visible = false, ZIndex = 4, Name = "Skill" })
 		local skillText = kit:text(skill, "", 0, 0, cardW - 4, 27, { align = "center", outline = true, wrap = true }, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		cards[i] = { skill = skill, skillText = skillText, effects = effects, root = card, name = name, level = level, hp = hp, energy = energy, ready = ready, readyText = readyText, dim = dim, picture = picture, draw = draw }
 	end
@@ -247,7 +247,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	end
 	local waveMessage = message(RIBBON_Y + 54, 2)
 	-- On its own plate, so it stays readable over an open window.
-	local toastPlate = kit:image(root, "pill", 0, 0, 40, 26, C.purple, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, RIBBON_Y + 74), Visible = false, ZIndex = 5 })
+	local toastPlate = kit:image(root, "pill", 0, 0, 40, 26, C.main, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, RIBBON_Y + 74), Visible = false, ZIndex = 5 })
 	local toastText = kit:text(toastPlate, "", 0, 0, 0, 0, { align = "center", outline = true }, { Size = UDim2.fromScale(1, 1) })
 
 	-- A big boss skill on its way: what it is, who it hits and how long is left.
@@ -417,7 +417,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		if changed.controls then
 			local c = state.controls
 			pause.setText(if c.paused then "PLAY" else "PAUSE")
-			pause.setColor(if c.paused then C.orange else C.purple)
+			pause.setColor(if c.paused then C.orange else C.main)
 			speed.setText(c.speed .. "X")
 			auto.setColor(if c.auto then C.green else C.grey)
 		end
@@ -495,7 +495,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end
 			fightAt = now
 			bossDot.Visible = boss.here and boss.canFight and not fightLeft
-			kit:setSprite(bossPlate, "button", if boss.here or fightLeft then C.red else C.purple)
+			kit:setSprite(bossPlate, "button", if boss.here or fightLeft then C.red else C.main)
 			bossText.Text = if fightLeft
 				then "FIGHT! " .. Format.time(fightLeft / state.controls.speed)
 				elseif boss.here then Format.time(boss.endsAt - ctx.now()) .. " LEFT"
