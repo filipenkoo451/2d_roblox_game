@@ -21,7 +21,7 @@ local function buildSoon(ctx: Context.Context, content: Frame)
 	kit:text(scene, "THE PETS ARE STILL ASLEEP", 0, 14, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	local pets: { ImageLabel } = {}
 	for i, icon in { "pet_owl", "pet_fairy", "pet_wyvern", "pet_sprite", "pet_cat" } do
-		local spot = kit:image(scene, "slot", 25 + (i - 1) * 106, 56, 96, 96, C.purple)
+		local spot = kit:image(scene, "slot", 25 + (i - 1) * 106, 56, 96, 96, C.main)
 		pets[i] = kit:image(spot, icon, 16, 16, 64, 64)
 	end
 	kit:text(scene, "SOON THEY WAKE UP AND MAKE YOUR WHOLE SQUAD STRONGER.", 85, 176, 400, 36, { align = "center", wrap = true })
@@ -203,7 +203,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local open = i <= state.petSlots
 			slot.id = if with then with.id else nil
 			local pet = if with then Pets.get(with.id) else nil
-			kit:setSprite(slot.root, "slot", if pet then Theme.Rarity[pet.rarity] elseif open then C.purple else Color3.fromRGB(74, 62, 108))
+			kit:setSprite(slot.root, "slot", if pet then Theme.Rarity[pet.rarity] elseif open then C.main else C.empty)
 			if with then
 				kit:setPet(slot.icon, with.id, with.golden)
 			else

@@ -1,5 +1,5 @@
 -- Builds every screen with sample data and writes what is on screen as JSON for draw.py.
---   lune run assets/ui/preview/render OUT_DIR
+--   lune run assets/ui/preview/render OUT_DIR [LOOK]
 -- Also taps every button once per screen and checks nothing errors or leaks.
 
 local fs = require("@lune/fs")
@@ -20,7 +20,9 @@ local overrides = {
 		config.Evolution = config.Evolution or { { name = "Hatchling", level = 1 }, { name = "Juvenile", level = 20 }, { name = "Adult", level = 50 }, { name = "Elder", level = 100 } }
 	end,
 	UiTheme = function(theme)
-		theme.ATLAS_IMAGE = "atlas"
+		local look = process.args[2] or theme.LOOK
+		theme.setLook(look)
+		theme.ATLAS_IMAGE = "atlas:" .. look
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,

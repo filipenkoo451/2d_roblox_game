@@ -185,8 +185,8 @@ local function build(ctx: Context.Context, content: Frame)
 		local order = if isRush then Bosses.RushOrder else SECRET_ORDER
 		local opened = worldsOpened()
 		rushTab.Visible, secretTab.Visible = rush ~= nil, secret ~= nil
-		kit:setSprite(rushTab, "tile", if isRush then C.amber else C.purple)
-		kit:setSprite(secretTab, "tile", if isRush then C.purple else C.amber)
+		kit:setSprite(rushTab, "tile", if isRush then C.amber else C.main)
+		kit:setSprite(secretTab, "tile", if isRush then C.main else C.amber)
 		if not selected[tab] then
 			selected[tab] = if isRush then 1 else math.clamp(state.wave.world, 1, #order)
 		end
@@ -202,7 +202,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local id = order[i]
 			local boss = Bosses.List[id]
 			local met = known(i)
-			kit:setSprite(card.root, "slot", if met then Theme.Element[boss.element] else Color3.fromRGB(74, 62, 108))
+			kit:setSprite(card.root, "slot", if met then Theme.Element[boss.element] else C.empty)
 			kit:setBoss(card.picture, id)
 			if not met then
 				card.picture.ImageColor3 = BLACK
@@ -220,7 +220,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local boss = Bosses.List[id]
 		local met = known(index)
 		local color = Theme.Element[boss.element]
-		kit:setSprite(frame, "slot", if met then color else Color3.fromRGB(74, 62, 108))
+		kit:setSprite(frame, "slot", if met then color else C.empty)
 		kit:setBoss(picture, id)
 		if not met then
 			picture.ImageColor3 = BLACK
