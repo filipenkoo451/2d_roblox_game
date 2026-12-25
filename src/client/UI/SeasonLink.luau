@@ -129,7 +129,8 @@ function SeasonLink.start(store: Store.Store, actions: Types.Actions, app: App.A
 				refused(reply)
 				return
 			end
-			for _, item in if season then season.shop else {} do
+			local shop: { Season.ShopItem } = if season then season.shop else {}
+			for _, item in shop do
 				if item.id == itemId then
 					if item.reward.dragon then
 						showDragon(item.reward.dragon)

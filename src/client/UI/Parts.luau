@@ -168,8 +168,10 @@ function Parts.seasonReady(season: Types.Season): { Types.SeasonClaim }
 	local list: { Types.SeasonClaim } = {}
 	for level = 1, season.level do
 		for _, track in { "pass", "free" } do
-			if (track == "free" or season.ownsPass) and not season.claimed[track][tostring(level)] then
-				table.insert(list, { track = track, level = level })
+			local open = track == "free" or season.ownsPass
+			if open and not season.claimed[track][tostring(level)] then
+				local claim: Types.SeasonClaim = { track = track, level = level }
+				table.insert(list, claim)
 			end
 		end
 	end

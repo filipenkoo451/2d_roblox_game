@@ -170,7 +170,7 @@ export type State = {
 	rush: { tickets: number, nextTicketAt: number?, lineup: number, best: number, stage: number? }?,
 	-- Secret bosses; nil hides them. fragments are by boss id; `needed` of them hatch the dragon.
 	secret: { keys: number, fragments: { [string]: number }, needed: number }?,
-	season: Season | false | nil, -- the winter event; false or nil hides it
+	season: Season?, -- the winter event; nil hides it (a patch says false, because it can't hold nil)
 	daily: Daily?, -- login gifts and quests; nil hides them
 	-- The guided first ten minutes; nil hides the guide. id is nil once it is done.
 	tutorial: { step: number, id: string?, hint: string?, done: boolean, altarOpen: boolean }?,
