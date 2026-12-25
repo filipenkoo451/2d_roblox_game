@@ -6,7 +6,8 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-None right now.
+- **BUG-058, S1, GUI:** on a real server Roblox's chat window lies over the TEAM button and takes its taps. The guide points at TEAM ("Level up your dragons!"), so a new player gets stuck. After hiding the chat with Roblox's chat button, TEAM opened at once. Fix in PR 170, still to be checked on a real server.
+- **BUG-059, S2, GUI:** Roblox's player list opens on top of the Gems, the + button and the squad power on every join. Fix in PR 170 as well.
 
 ## Playtests
 
@@ -44,6 +45,8 @@ None right now.
   - Opening Team and Gear 11 times and Codex 10 times, 10 trips between Worlds 5 and 7 and a 10-minute pause each left the object count where it was. Paused: 0.4 KB/s. The first opening of the menus costs a few frames of up to 58 ms.
   - Not covered: a real phone. The world boss timer wasn't up in the hour; a boss fight in a later short session (phone size, level 100 squad, won in under 40 s) ran at 60 FPS, worst frame 20 ms, with a flat object count. No errors in the output.
 - **2026-12-23, Studio at phone size, PRs 150, 152, 154 and 156:** quest progress updates live in the open Quests window; the Secret Bosses hint fits for open and locked worlds; Prismoth is fully visible in World 5; dragons without drawn frames look as before. Nullhound was still hard to see on World 8's dark ground (outline in PR 159).
+- **2026-12-23, first play on a real Roblox server (private game, main `6ca766a`, PC browser):** all pictures show. Starter, tutorial, gift dragons, gear and the login gift work. After leaving at wave 13 and rejoining, wave, level and Gold were there and no starter screen came. The World 1 leaderboard listed the account with its wave. Found BUG-058 and BUG-059: Studio's `screen_capture` leaves out Roblox's own windows, so check those on a real server. Not finished: offline earnings, the world boss board, and everything that needs a second account or a phone (`published-tests.md`).
+- **2026-12-23, Studio with real test purchases, PR 167:** all 14 names and prices match the shop. A Gem pack and an Instant Hatch each paid once, with one receipt. The perks of all five passes are on. Buying a pass during play is untested, because the test account already owns all of them.
 
 ## Fixed
 
