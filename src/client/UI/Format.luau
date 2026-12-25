@@ -41,7 +41,14 @@ function Format.shorten(text: string, digits: number): string
 	return (string.gsub(out, string.rep("%d", digits) .. "+", short))
 end
 
+-- In the first seconds after joining, Roblox's shared clock can still say 1970. A countdown then
+-- comes out decades long, so it shows "..." until the clock is right.
+local NO_CLOCK = 1e9 -- over 30 years
+
 function Format.time(seconds: number): string
+	if seconds >= NO_CLOCK then
+		return "..."
+	end
 	local s = math.max(0, math.ceil(seconds))
 	if s >= 172800 then
 		return string.format("%dD %dH", s // 86400, s % 86400 // 3600)
