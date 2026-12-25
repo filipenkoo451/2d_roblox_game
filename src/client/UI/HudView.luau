@@ -184,7 +184,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			ctx.act("ultimate", i)
 		end, { AnchorPoint = Vector2.new(0, 1), Position = kit:at(0, cardsX + (i - 1) * (cardW + 3), 1, -4) })
 		local picture, draw = kit:dragon(card, 5, 16, 35, "bust")
-		local name = kit:text(card, "", 6, 5, cardW - 10, 9)
+		local name = kit:text(card, "", 4, 5, cardW - 7, 9)
 		local level = kit:text(card, "", 44, 16, 54, 8, { color = C.gold, fit = true })
 		local hp = kit:bar(card, 43, 26, 56, 14, C.hp, true)
 		local energy = kit:bar(card, 43, 42, 56, 8, C.energy)
@@ -472,7 +472,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				local dragon = ctx.findDragon(inFight()[i])
 				card.root.Visible = isShown(dragon) and (not menuOpen or roomy and H >= 420)
 				if dragon then
-					card.name.Text = string.upper(dragon.name)
+					card.name.Text = Parts.cardName(dragon.name, 12)
 					card.level.Text = "LV" .. dragon.level
 					card.draw(dragon.art, dragon.element)
 					kit:setSprite(card.root, "slot", Theme.Rarity[dragon.rarity])

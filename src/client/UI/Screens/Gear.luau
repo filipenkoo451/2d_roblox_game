@@ -251,7 +251,7 @@ local function build(ctx: Context.Context, content: Frame)
 			return
 		end
 		dragonUid = dragon.uid
-		name.Text = string.upper(dragon.name)
+		name.Text = Parts.cardName(dragon.name, 12)
 		rarityText.Text = string.upper(dragon.rarity) .. " LV" .. dragon.level
 		rarityText.TextColor3 = Theme.Rarity[dragon.rarity]
 		draw(dragon.art, dragon.element)

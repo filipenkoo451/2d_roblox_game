@@ -389,6 +389,25 @@ for _, device in DEVICES do
 	tap(world, "JOIN SQUAD")
 	save(world, device, "dragons_swap")
 	app.close()
+	-- The longest dragon names, on every screen that shows them.
+	local longNames = table.clone(store.state.dragons)
+	for i, id in { "SugarmawCinnamon", "SugarmawLicorice", "SugarmawMint", "Glimmerfrost" } do
+		local full = { SugarmawCinnamon = "Cinnamon Sugarmaw", SugarmawLicorice = "Licorice Sugarmaw", SugarmawMint = "Mint Sugarmaw" }
+		longNames[i] = table.clone(longNames[i])
+		longNames[i].name, longNames[i].art, longNames[i].rarity = full[id] or id, id, "Mythic"
+	end
+	store:patch({ dragons = longNames })
+	save(world, device, "names_hud")
+	app.open("Dragons")
+	save(world, device, "names_team")
+	app.close()
+	app.open("Gear")
+	save(world, device, "names_gear")
+	app.close()
+	app.showSummon({ { name = "Cinnamon Sugarmaw", art = "SugarmawCinnamon", rarity = "Mythic", element = "Fire", isNew = true } })
+	world.advance(4)
+	save(world, device, "names_reveal")
+	world.gui.GameUi.Reveal:Destroy()
 	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
 	app.close()
 	app.open("Pets")

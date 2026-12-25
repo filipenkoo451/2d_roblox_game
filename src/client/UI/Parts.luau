@@ -178,6 +178,12 @@ function Parts.seasonReady(season: Types.Season): { Types.SeasonClaim }
 	return list
 end
 
+-- A dragon's name for a small card: "CINNAMON SUGARMAW" becomes "SUGARMAW" where only `letters` fit.
+function Parts.cardName(name: string, letters: number): string
+	local short = if #name > letters then string.match(name, "(%S+)$") or name else name
+	return string.upper(short)
+end
+
 -- "A RARE", "AN EPIC".
 function Parts.a(rarity: string): string
 	local word = string.upper(rarity)
