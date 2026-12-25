@@ -98,7 +98,7 @@ def build(name, colors, sprites, text=None):
     for sprite, x, y in sprites:
         image.alpha_composite(sprite, (round(x - sprite.width / 2), round(y - sprite.height / 2)))
     if text:
-        words = label(text, 26 if len(text) > 5 else 30)
+        words = label(text, 30 if len(text) <= 5 else 26 if len(text) <= 6 else 22)
         image.alpha_composite(words, ((SIZE - words.width) // 2, 104 - words.height // 2))
     image = image.resize((SIZE * SCALE, SIZE * SCALE), Image.Resampling.NEAREST)
     image.convert("RGB").save(OUT / f"{name}.png")
@@ -111,6 +111,7 @@ gem_big = outline(gem)
 chest_big = outline(small(chest, 1.25))
 crown_big = outline(small(crown, 1.2))
 sunpetal = crop(Image.open(ROOT / "assets/sprites/dragons/dragon_sunpetal.png").convert("RGBA"))
+sugarmaw = crop(Image.open(ROOT / "assets/sprites/dragons/dragon_sugarmaw.png").convert("RGBA"))
 hoard_dragon = outline(small(icon(0, 0), 1.2))
 
 # Gem packs: more Gems in every bigger pack.
@@ -136,3 +137,4 @@ build("ExtraNest", GREEN, [(outline(small(icon(128, 0), 1.35)), 64, 54)], "+1")
 build("AutoHatch", PURPLE, [(outline(small(egg(3, 2), 1.3)), 64, 50)], "AUTO")
 build("Speed3x", BLUE, [(outline(small(bolt, 1.1)), 64, 50)], "3X")
 build("StarterPack", RED, [(outline(small(sunpetal, 0.85)), 60, 58), (gem_small, 94, 90)])
+build("Season1", RED, [(outline(small(sugarmaw, 0.66)), 64, 54)], "SEASON 1")
