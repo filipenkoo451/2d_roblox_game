@@ -308,9 +308,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
 	},
 	Bloomhorn = {
-		image = "rbxassetid://115651447062019",
-		flash = "rbxassetid://91847728528509",
+		image = "rbxassetid://133386788318431", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://79407467614968",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Lumiwing = {
 		image = "rbxassetid://94489726929473", -- sheet: 4 x 2 frames (anim/build_sheets.py)
