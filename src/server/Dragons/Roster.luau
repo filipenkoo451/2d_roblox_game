@@ -750,6 +750,7 @@ function Roster.giveEgg(player: Player, rarity: string, world: number, source: s
 		source = source,
 		gotAt = deps.now() + count * 1e-3, -- keeps arrival order stable
 		instant = instant or nil,
+		fixed = if fixedDragon then true else nil, -- its dragon was chosen, not rolled
 	}
 	fillNests(player, data)
 	-- Free eggs with a fixed result are shown as gifts, never as luck.
@@ -844,7 +845,13 @@ function Roster.getEgg(player: Player, eggUid: any): any
 			secondsLeft = math.max(0, nest.readyAt - deps.now())
 		end
 	end
+	-- The odds shown before a paid skip must be real: an egg whose dragon was chosen (story
+	-- rewards, fragments, gifts) holds that dragon for sure, so its "pool" is just that one.
+	-- Older saves have no `fixed` flag: a dragon outside the roll pool was chosen too.
 	local pool = Roster.eggPool(egg.world or 1, egg.rarity)
+	if egg.fixed or not table.find(pool, egg.dragonId) then
+		pool = { egg.dragonId }
+	end
 	return { secondsLeft = secondsLeft, dragonId = egg.dragonId, pool = pool }
 end
 

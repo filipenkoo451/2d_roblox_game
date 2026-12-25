@@ -22,6 +22,7 @@ local GearService = require(script.Parent:WaitForChild("Gear"):WaitForChild("Gea
 local PetService = require(script.Parent:WaitForChild("Pets"):WaitForChild("PetService"))
 local DailyService = require(script.Parent:WaitForChild("Daily"):WaitForChild("DailyService"))
 local TutorialService = require(script.Parent:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
+local FightEnd = require(script.Parent:WaitForChild("Combat"):WaitForChild("FightEnd"))
 local Roster = require(script.Parent:WaitForChild("Dragons"):WaitForChild("Roster"))
 local WorldBossService = require(script.Parent:WaitForChild("WorldBoss"):WaitForChild("WorldBossService"))
 local WorldBoss = require(ConfigFolder:WaitForChild("WorldBoss"))
@@ -483,6 +484,14 @@ local function checkKill(player: Player, state: State, enemy: Enemy)
 	end
 	enemy.dead = true
 	local data = state.data
+	-- The key fight's boss is down: the key is spent before any drop is paid. (A tapped
+	-- ultimate kills outside the fight step; clearing the mark only there let a player
+	-- pause, leave and get the key back while keeping the drops.) Only a key fight sets
+	-- the mark, so a Secret boss met any other way never touches it.
+	local special = state.special
+	if special and special.kind == "secret" and special.fromKey and enemy.info.tier == "Secret" then
+		data.counters.secretKeyInFight = nil
+	end
 	if state.special and state.special.kind == "worldBoss" then
 		-- The world boss pays by damage rank (WorldBossService), not like a kill.
 		remote:FireClient(player, "EnemyDied", { id = enemy.id, gold = 0, drops = {} })
@@ -1017,6 +1026,9 @@ local function useSecretKey(player: Player, state: State, bossId: any)
 		return
 	end
 	data.counters.secretKeys -= 1
+	-- In the save too: if the player leaves (or the server stops) before the fight ends,
+	-- the key comes back on the next join instead of being lost.
+	data.counters.secretKeyInFight = true
 	state.special = { kind = "secret", bossId = bossId, fromKey = true }
 	state.restUntil = state.time
 	remote:FireClient(player, "WaveRestart", { wave = data.wave })
@@ -1065,6 +1077,7 @@ local function specialCleared(player: Player, state: State, now: number)
 		return
 	elseif special.kind == "secret" then
 		state.special = nil
+		state.data.counters.secretKeyInFight = nil -- won: the key is spent for good
 		remote:FireClient(player, "SecretBossBeaten", { bossId = special.bossId })
 	else
 		special.index += 1
@@ -1301,10 +1314,20 @@ local function step(player: Player, state: State)
 		end
 	end
 
-	if state.special and state.special.kind == "worldBoss" and (#aliveSlots(state) == 0 or (state.special.endsAt and now >= state.special.endsAt)) then
+	local special = state.special
+	local outcome = FightEnd.outcome(
+		anyAlive,
+		#aliveSlots(state) > 0,
+		if special then special.kind else nil,
+		special ~= nil and special.endsAt ~= nil and now >= special.endsAt
+	)
+	if outcome == "worldBossEnd" then
 		-- Time up or squad down: the damage done so far counts.
 		endWorldBoss(player, state, now)
-	elseif #aliveSlots(state) == 0 and state.special then
+	elseif outcome == "cleared" then
+		-- Every enemy is down, even if the squad fell in the same step (FightEnd).
+		waveCleared(player, state, now)
+	elseif outcome == "specialLost" and state.special then
 		-- A lost special fight costs nothing: the normal waves carry on.
 		if state.special.kind == "rush" then
 			endRush(player, state, state.special.index - 1)
@@ -1313,6 +1336,7 @@ local function step(player: Player, state: State)
 			local refunded = state.special.kind == "secret" and state.special.fromKey == true
 			if refunded then
 				state.data.counters.secretKeys = (state.data.counters.secretKeys or 0) + 1
+				state.data.counters.secretKeyInFight = nil
 			end
 			state.special = nil
 			remote:FireClient(player, "SecretBossEscaped", { keyReturned = refunded or nil })
@@ -1322,7 +1346,7 @@ local function step(player: Player, state: State)
 		end
 		state.restUntil = now + Config.KO_PAUSE
 		publishStats(player, state)
-	elseif #aliveSlots(state) == 0 then
+	elseif outcome == "teamDown" then
 		-- Whole squad fainted: drop back one wave, level up a bit, try again.
 		local lost = state.data.wave
 		state.data.wave = math.max(1, state.data.wave - 1)
@@ -1332,8 +1356,6 @@ local function step(player: Player, state: State)
 		publishStats(player, state)
 		remote:FireClient(player, "TeamDown", { wave = state.data.wave, lostWave = lost, retryAtLevel = state.farmUntilLevel })
 		sendControls(player, state)
-	elseif not anyAlive then
-		waveCleared(player, state, now)
 	end
 end
 
@@ -1369,6 +1391,11 @@ remote.OnServerEvent:Connect(function(player: Player, kind, value)
 				return
 			end
 			Roster.ensureStarter(data)
+			-- A Secret Key fight that never ended (left or server stopped): key back.
+			if data.counters.secretKeyInFight then
+				data.counters.secretKeyInFight = nil
+				data.counters.secretKeys = (data.counters.secretKeys or 0) + 1
+			end
 			local speed = data.settings.speed
 			local newState: State = {
 				data = data, -- the live save: progress is read and written here
