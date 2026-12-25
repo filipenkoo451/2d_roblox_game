@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"cane": os.path.join(HERE, "..", "claw_cane.png"), "icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"winter": os.path.join(HERE, "..", "winter.png"), "cane": os.path.join(HERE, "..", "claw_cane.png"), "icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -163,6 +163,8 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
             canvas.paste(tuple(node["ScrollBarImageColor3"]), (int(sx), int(clip[3] - 4 * s), int(sx + wide), int(clip[3])))
         if content[3] * s > h:
             canvas.paste(tuple(node["ScrollBarImageColor3"]), (int(x + w - 4 * s), int(y), int(x + w), int(y + h * h / (content[3] * s))))
+    if node.get("ClipsDescendants"):
+        clip = (max(clip[0], x), max(clip[1], y), min(clip[2], x + w), min(clip[3], y + h))
     for child in sorted(node["children"], key=lambda c: (c.get("DisplayOrder", 0), c.get("ZIndex", 1))):
         draw(canvas, child, x, y, w, h, s, clip, name, shot)
 

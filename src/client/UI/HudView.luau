@@ -10,6 +10,7 @@ local Context = require(script.Parent:WaitForChild("Context"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Guide = require(script.Parent:WaitForChild("Guide"))
 local Parts = require(script.Parent:WaitForChild("Parts"))
+local Winter = require(script.Parent:WaitForChild("Winter"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
 local C = Theme.Colors
@@ -161,6 +162,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 78)
 	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 78)
 	addTile(side, "Season", "EVENT", "cane", C.green, -8, 78)
+	Winter.tile(kit.k, tiles.Season)
 	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 78)
 	for i, item in MENU do
 		tileY[item.id] = tileTop + (i - 1) * step

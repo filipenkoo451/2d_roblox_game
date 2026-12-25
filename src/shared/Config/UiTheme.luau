@@ -16,6 +16,9 @@ UiTheme.FONT = Enum.Font.Arcade
 -- The Claw Cane of the winter event: assets/ui/claw_cane.png, 48 px.
 UiTheme.CANE_IMAGE = "rbxassetid://138093570299187"
 
+-- The winter event's own windows: assets/ui/winter.png. While it is empty they look like the others.
+UiTheme.WINTER_IMAGE = "rbxassetid://101588093573959"
+
 UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of this
 
 -- Smallest canvas the screens are designed for, in art pixels. A 667 x 375 phone is scale 1.
@@ -85,6 +88,11 @@ function UiTheme.setLook(name: string)
 	UiTheme.ATLAS_IMAGE = look.atlas
 end
 UiTheme.setLook(UiTheme.LOOK)
+
+-- The same colors on the winter event's red windows.
+UiTheme.Winter = table.clone(UiTheme.Colors)
+UiTheme.Winter.main = Color3.fromRGB(214, 36, 58)
+UiTheme.Winter.muted = Color3.fromRGB(250, 206, 212)
 
 -- How much of the world shines through the frames (0 is solid). Text and icons always stay solid.
 -- `card` is higher because it lies on top of a panel, which already hides most of the world.

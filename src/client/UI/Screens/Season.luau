@@ -15,8 +15,9 @@ local Format = require(UI:WaitForChild("Format"))
 local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Types = require(UI:WaitForChild("Types"))
+local Winter = require(UI:WaitForChild("Winter"))
 
-local C = Theme.Colors
+local ICE = Color3.fromRGB(196, 220, 255) -- the free row on the red window
 local CELL_W, CELL_H = 76, 74
 
 local function dragonInfo(id: string): any
@@ -48,6 +49,8 @@ end
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
+	local winter = kit.skin ~= nil
+	local C = if winter then Theme.Winter else Theme.Colors
 	local over = kit:text(content, "THIS SEASON IS OVER. YOUR REWARDS COME BY THEMSELVES.", 125, 90, 320, 40, { align = "center", color = C.gold, wrap = true })
 	local first = state.season
 	if not first then
@@ -107,8 +110,11 @@ local function build(ctx: Context.Context, content: Frame)
 		if #forms > 1 then
 			kit:text(plate, "AT LEVEL " .. growth[#growth], 0, 103, 118, 9, { align = "center", color = C.gold, outline = true })
 		end
+		if winter then
+			kit:image(body, "card", 121, -3, 337, 127) -- keeps the red "MYTHIC" readable on the red window
+		end
 		kit:text(body, string.upper(passInfo.displayName), 126, 2, 200, 9, { color = C.gold, outline = true })
-		kit:text(body, string.upper(passInfo.rarity) .. " DRAGON", 330, 2, 122, 9, { align = "right", color = Theme.Rarity[passInfo.rarity] })
+		kit:text(body, string.upper(passInfo.rarity) .. " DRAGON", 330, 2, 122, 9, { align = "right", color = Theme.Rarity[passInfo.rarity], outline = winter })
 		kit:text(body, `YOURS RIGHT AWAY. IT GROWS AT LEVELS {listed(growth)}.`, 126, 15, 326, 22, { wrap = true, top = true })
 		local y = 41
 		local function line(icon: string, text: string)
@@ -175,8 +181,10 @@ local function build(ctx: Context.Context, content: Frame)
 	local seasonPage = kit:box(page, 0, 32, 570, 208)
 	local left = kit:image(seasonPage, "card", 0, 0, 200, 208)
 	kit:text(left, string.upper(passInfo.displayName), 0, 8, 200, 9, { align = "center", color = C.gold, outline = true })
-	local stage = kit:image(left, "inset", 7, 20, 186, 104)
-	kit:image(stage, "rays", 37, -4, 112, 112, C.main, { ImageTransparency = 0.5 })
+	local stage = kit:image(left, if winter then "scene" else "inset", 7, 20, 186, 104)
+	if not winter then
+		kit:image(stage, "rays", 37, -4, 112, 112, C.main, { ImageTransparency = 0.5 })
+	end
 	local dragon, drawDragon = portrait(kit, stage, 4, 3, 178, 98, 136)
 	local asleep = kit:text(stage, "Z Z Z", 118, 10, 60, 16, { size = 1, color = C.gem, outline = true })
 	local mood = kit:text(left, "", 0, 128, 200, 9, { align = "center", color = C.muted })
@@ -202,6 +210,12 @@ local function build(ctx: Context.Context, content: Frame)
 		kit:text(tag, label, 0, 48, 44, 9, { align = "center", color = if i == 1 then C.white else C.gold })
 	end
 	type Cell = (season: Types.Season) -> ()
+	-- "Claim all" may take 60 rewards, but only the ones on screen should sparkle.
+	local function inView(frame: Frame): boolean
+		local list = frame.Parent :: ScrollingFrame
+		local x = frame.Position.X.Offset - list.CanvasPosition.X
+		return x > -frame.Size.X.Offset and x < list.Size.X.Offset
+	end
 	local track = kit:grid(seasonPage, 251, 0, 319, 170, CELL_W, 166, function(frame)
 		local header = kit:text(frame, "", 0, 3, CELL_W, 9, { align = "center" })
 		local cells: { Cell } = {}
@@ -239,12 +253,17 @@ local function build(ctx: Context.Context, content: Frame)
 			local lock = kit:icon(root, "lock", CELL_W - 15, 5)
 			local dim = kit:box(root, 3, 3, CELL_W - 6, CELL_H - 6, { BackgroundTransparency = 0.45, BackgroundColor3 = C.ink })
 			local check = kit:image(root, "check", 23, 8, 30, 24, C.good)
+			local had = true -- until the first look at the season
 			table.insert(cells, function(season)
 				local reached = level <= season.level
 				local taken = season.claimed[track][tostring(level)] == true
 				local open = track == "free" or season.ownsPass
 				ready = reached and open and not taken
-				kit:setSprite(root, "slot", if ready then C.green elseif track == "pass" then C.gold else C.main)
+				if winter and taken and not had and inView(frame) then
+					Winter.burst(kit, frame, CELL_W / 2, y + 20)
+				end
+				had = taken
+				kit:setSprite(root, "slot", if ready then C.green elseif track == "pass" then C.gold elseif winter then ICE else C.main)
 				claim.Visible, ring.Visible = ready, ready
 				dim.Visible, check.Visible = taken, taken
 				lock.Visible = not open
@@ -265,7 +284,7 @@ local function build(ctx: Context.Context, content: Frame)
 				end
 			end
 		end
-	end, { ScrollingDirection = Enum.ScrollingDirection.X })
+	end, { ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarImageColor3 = if winter then ICE else C.main })
 	local hint = kit:text(seasonPage, "", 206, 174, 210, 33, { color = C.muted, wrap = true })
 	local claimAll = kit:button(seasonPage, 420, 174, 150, 34, {
 		color = C.green,
@@ -415,5 +434,5 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 end
 
-local screen: Context.Screen = { title = "WINTER EVENT", icon = "gift", build = build }
+local screen: Context.Screen = { title = "WINTER EVENT", icon = "gift", winter = true, build = build }
 return screen
