@@ -90,7 +90,7 @@ return function()
 			local player = Player.join(w, "Nester")
 			w.advance(5)
 			local data = Data.getData(player)
-			data.bestWave, data.world = bestWave, world
+			data.bestWave, data.world, data.worldsOpened = bestWave, world, world
 			local text = table.concat(Roster.nestLocks(player), ",") .. " / " .. Roster.nestCount(player)
 			noErrors(w)
 			return text

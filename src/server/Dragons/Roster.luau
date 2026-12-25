@@ -565,10 +565,10 @@ function Roster.nestLocks(player: Player): { string }
 		return { "wave30", "world3", "pass" }
 	end
 	local locks = {}
-	if not (data.bestWave >= 30 or (data.world or 1) > 1) then
+	if not (data.bestWave >= 30 or (data.worldsOpened or 1) >= 2) then
 		table.insert(locks, "wave30")
 	end
-	if not ((data.world or 1) >= 3) then
+	if not ((data.worldsOpened or 1) >= 3) then
 		table.insert(locks, "world3")
 	end
 	if deps.extraNests(player) < 1 then
