@@ -329,4 +329,94 @@ return function()
 			noErrors(world)
 		end
 	end)
+
+	-- Leaves at the worst moment of a Secret Key fight and joins another server. Whatever the
+	-- moment, the player ends with the key or with the boss's reward, never with both.
+	local function leaveKeyFight(what: string, level: number?, leaveNow: (any, any, any) -> boolean): (boolean, number)
+		local cloud = FakeRoblox.newCloud()
+		local world, s = Player.server(cloud, "A")
+		local player = Player.join(world, "Leaver")
+		local data = s.Data.getData(player)
+		world.send(player, "CombatEvent", "SetAuto", false)
+		if level then
+			data.level = level
+			for _, dragon in data.dragons do
+				dragon.level = level
+			end
+		end
+		world.advance(60) -- the ultimates fill up
+		data.counters.secretKeys = 1
+		world.send(player, "CombatEvent", "UseSecretKey", "Goldenroot")
+		local function beaten(): boolean
+			for _, event in world.eventsOf("EnemyDied", player) do
+				for _, drop in event.data.drops do
+					if drop.kind == "fragments" then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		local left = false
+		for _ = 1, 1200 do
+			if leaveNow(world, player, beaten) then
+				left = true
+				break
+			end
+			world.advance(0.05)
+		end
+		assert(left, `{what}: the moment never came`)
+		local won = beaten()
+		world.leave(player)
+		world.advance(10)
+		local keys = 0
+		for _, job in { "B", "C" } do -- twice: the key may not come back again
+			local later, s2 = Player.server(cloud, job)
+			local again = Player.join(later, "Leaver")
+			later.advance(3)
+			keys = s2.Data.getData(again).counters.secretKeys or 0
+			equal(keys, if won then 0 else 1, `{what}: keys on server {job}`)
+			later.leave(again)
+			later.advance(10)
+			noErrors(later)
+		end
+		noErrors(world)
+		return won, keys
+	end
+
+	test("Secret Key: leaving at the start or in the middle gives the key back once", function()
+		equal(leaveKeyFight("at once", nil, function()
+			return true
+		end), false, "won")
+		local waited = 0
+		equal(leaveKeyFight("in the middle", nil, function()
+			waited += 1
+			return waited > 60
+		end), false, "won")
+	end)
+
+	test("Secret Key: leaving right as the boss dies never gives reward and key", function()
+		equal(leaveKeyFight("boss just died", 200, function(_, _, beaten)
+			return beaten()
+		end), true, "won")
+	end)
+
+	test("Secret Key: an ultimate that kills the boss, then pause and leave, gives no key back", function()
+		-- The ultimate is held back until the boss is nearly down, so its hit is the last one.
+		equal(leaveKeyFight("ultimate, pause, leave", 50, function(world, player, beaten)
+			local waves, hits = world.eventsOf("WaveStart", player), world.eventsOf("Hit", player)
+			local last = hits[#hits].data
+			local nearlyDown = waves[#waves].data.mode == "secret" and last.hp > 0 and last.hp / last.maxHp < 0.15
+			if nearlyDown and not beaten() then
+				for i = 1, 4 do
+					world.send(player, "CombatEvent", "Ultimate", i)
+				end
+				if beaten() then
+					world.send(player, "CombatEvent", "SetPaused", true)
+					return true
+				end
+			end
+			return false
+		end), true, "won")
+	end)
 end
