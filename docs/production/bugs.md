@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-066 (menus):** in the first seconds after joining a real server, the World Boss tile says "20812D 12H LEFT", because GetServerTimeNow() is still 0.
+None.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -84,3 +84,4 @@ Each has a regular test now.
 - **PRs 173, 174 and 175 (2026-12-25):** BUG-060 the welcome-back window showed the whole time away, not the paid hours. BUG-062 a locked nest asked for the Extra Nest pass from someone who owns it. BUG-063 Secret Bosses showed the squad's level as if it were the player's. Also nests that closed after travelling back.
 - **PRs 174 and 178 (2026-12-25):** BUG-061 the World Boss tile said "0:00 LEFT" right after joining (seen fixed on a real server). BUG-064 the retry note and FIGHT BOSS button stayed after travelling.
 - **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
+- **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
