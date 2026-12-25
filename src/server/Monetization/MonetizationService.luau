@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Products = require(ConfigFolder:WaitForChild("Products")) :: any
+local Season = require(ConfigFolder:WaitForChild("Season")) :: any
 local Summons = require(ConfigFolder:WaitForChild("Summons")) :: any
 
 local HatchSkip = require(script.Parent:WaitForChild("HatchSkip"))
@@ -119,6 +120,19 @@ function MonetizationService.addEarnedGems(player: Player, amount: number, sourc
 	return true
 end
 
+-- Gems that came with something paid for (the season pass). They count as bought, so the
+-- rules for paid random items apply to them.
+function MonetizationService.addBoughtGems(player: Player, amount: number, source: string): boolean
+	local data = dataOf(player)
+	if not data or not Wallet.isAmount(amount) then
+		return false
+	end
+	Wallet.addBought(data, amount)
+	publish(player, data)
+	logGems(player, Enum.AnalyticsEconomyFlowType.Source, amount, "IAP", source)
+	return true
+end
+
 -- For things that are not random. Uses bought Gems first, so earned Gems stay free for summons.
 function MonetizationService.trySpendGems(player: Player, amount: number, sink: string): boolean
 	local data = dataOf(player)
@@ -135,6 +149,19 @@ end
 function MonetizationService.hasPass(player: Player, passKey: string): boolean
 	local session = sessions[player]
 	return session ~= nil and session.passes[passKey] == true
+end
+
+-- Really bought, not a free trial. nil until Roblox has answered.
+function MonetizationService.ownsPass(player: Player, passKey: string): boolean?
+	local pass = Products.Passes[passKey]
+	if not pass or pass.id == 0 then
+		return false
+	end
+	local session = sessions[player]
+	if not session or not session.checked[passKey] then
+		return nil
+	end
+	return session.owned[passKey] == true
 end
 
 -- Yields until every pass has been checked. Call this before a one-time payout that
@@ -530,12 +557,22 @@ function actions.BuyGems(player, _data, payload)
 	return { ok = true }
 end
 
+-- A season's pass is sold only while that season runs; other passes always are.
+local function passInSeason(passKey: string): boolean
+	for seasonId, info in Season.List do
+		if info.passKey == passKey then
+			return Season.current(os.time()) == seasonId
+		end
+	end
+	return true
+end
+
 function actions.BuyPass(player, _data, payload)
 	local pass = if type(payload.key) == "string" then Products.Passes[payload.key] else nil
 	if not pass then
 		return fail("BadRequest")
 	end
-	if pass.id == 0 or (payload.key == "StarterPack" and not starterPackReady()) then
+	if pass.id == 0 or (payload.key == "StarterPack" and not starterPackReady()) or not passInSeason(payload.key) then
 		return fail("NotForSale")
 	end
 	if sessionOf(player).owned[payload.key] then

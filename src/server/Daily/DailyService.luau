@@ -126,6 +126,22 @@ local function questDef(id: string): any
 	return nil
 end
 
+-- Season (Main wires it): hears "kill", "quest" (a daily quest claimed) and "allQuests".
+local onEvent: (Player, string) -> () = function() end
+function DailyService.setListener(fn: (Player, string) -> ())
+	onEvent = fn
+end
+
+-- Minutes of 1x online Gold at the player's best wave. Returns the Gold given.
+function DailyService.giveGoldMinutes(player: Player, data: any, minutes: number): number
+	local wave = math.max(1, data.bestWave or 1)
+	local perSecond = CombatConfig.offlineGoldPerSecond(wave) / CombatConfig.Offline.efficiency
+	local gold = math.floor(perSecond * 60 * minutes)
+	data.gold += gold
+	player:SetAttribute("Gold", data.gold)
+	return gold
+end
+
 -- Pays one reward table. Returns what was given, for the screen.
 local function pay(player: Player, data: any, reward: Daily.Reward, source: string): any
 	local given: any = {}
@@ -135,12 +151,7 @@ local function pay(player: Player, data: any, reward: Daily.Reward, source: stri
 		end
 	end
 	if reward.goldMinutes then
-		local wave = math.max(1, data.bestWave or 1)
-		local perSecond = CombatConfig.offlineGoldPerSecond(wave) / CombatConfig.Offline.efficiency
-		local gold = math.floor(perSecond * 60 * reward.goldMinutes)
-		data.gold += gold
-		player:SetAttribute("Gold", data.gold)
-		given.gold = gold
+		given.gold = DailyService.giveGoldMinutes(player, data, reward.goldMinutes)
 	end
 	if reward.egg then
 		if giveEgg(player, reward.egg, source) then
@@ -182,6 +193,9 @@ function DailyService.progress(player: Player, kind: string, amount: number?)
 		return
 	end
 	ensureDay(player, data)
+	if kind == "kill" then
+		onEvent(player, "kill")
+	end
 	local changed = false
 	for _, list in { data.daily.quests, data.weekly.quests } do
 		for _, quest in list do
@@ -248,6 +262,7 @@ function DailyService.claimQuest(player: Player, questId: any): (boolean, string
 			end
 			quest.claimed = true
 			local given = pay(player, data, questDef(quest.id).reward, "DailyQuest")
+			onEvent(player, "quest")
 			push(player)
 			return true, nil, given
 		end
@@ -274,6 +289,7 @@ function DailyService.claimAllDone(player: Player): (boolean, string?, any)
 	end
 	data.daily.allClaimed = true
 	local given = pay(player, data, Daily.AllDoneReward, "DailyQuestsAll")
+	onEvent(player, "allQuests")
 	push(player)
 	return true, nil, given
 end

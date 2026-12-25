@@ -34,6 +34,7 @@ local function defaults()
 		petTeam = {}, -- equipped pet ids
 		login = { lastDay = "", claims = 0 }, -- daily login calendar (UTC days)
 		-- daily = { day, quests, allClaimed } is created by DailyService each UTC day
+		seasons = {}, -- [season id] = canes, level and claims; filled in by SeasonService
 		counters = {}, -- pity counters, tutorial flags, first-time rewards
 		-- Volumes 0..1. Nobody has listened to the sounds yet, so they start moderate.
 		settings = { speed = 1, auto = true, musicVolume = 0.5, effectsVolume = 0.6 },

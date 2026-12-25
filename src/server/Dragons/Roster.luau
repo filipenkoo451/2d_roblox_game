@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
+local Season = require(ConfigFolder:WaitForChild("Season"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
 local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
@@ -168,6 +169,12 @@ function Roster.levelCapOf(data, uid: string): number
 	return math.min(starCap, math.max(1, data.level or 1))
 end
 
+-- Gold for this dragon's next level from `level`. Every price goes through here, so the
+-- buttons always show what is really paid (season pass dragons cost less).
+local function levelCost(data, uid: string, level: number): number
+	return math.ceil(CombatConfig.dragonLevelCost(level) * Season.levelCostFactor(data.dragons[uid].id))
+end
+
 -- The squad, front to back: { uid, id, stars, level }.
 function Roster.squad(data): { { uid: string, id: string, stars: number, level: number } }
 	local list = {}
@@ -206,7 +213,7 @@ function Roster.levelDragon(player: Player, uid: any): (boolean, string?)
 	if level >= (data.level or 1) then
 		return false, "AtPlayerLevel"
 	end
-	local cost = CombatConfig.dragonLevelCost(level)
+	local cost = levelCost(data, uid, level)
 	if (data.gold or 0) < cost then
 		return false, "NotEnoughGold"
 	end
@@ -241,7 +248,7 @@ local function planLevelAll(data): ({ [string]: number }, number, number, string
 		if not pick then
 			break
 		end
-		local cost = CombatConfig.dragonLevelCost(pickLevel)
+		local cost = levelCost(data, pick, pickLevel)
 		if spent + cost > gold then
 			reason = "NotEnoughGold"
 			break
@@ -310,7 +317,7 @@ function Roster.snapshot(player: Player): any
 			rarity = dragon.rarity,
 			stars = dragon.stars,
 			level = Roster.levelOf(data, uid), -- its own level, capped by the player level
-			levelCost = CombatConfig.dragonLevelCost(Roster.levelOf(data, uid)), -- Gold for the next level
+			levelCost = levelCost(data, uid, Roster.levelOf(data, uid)), -- Gold for the next level
 			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars, dragon.rarity), -- the cap from rarity and stars (the player level caps it too)
 			stage = CombatConfig.evolutionOf(Roster.levelOf(data, uid)).name,
 			gear = table.clone(dragon.gear),
@@ -335,6 +342,7 @@ function Roster.snapshot(player: Player): any
 		tutorial = if snapshotParts.tutorial then snapshotParts.tutorial(player, data) else nil,
 		codex = if snapshotParts.codex then snapshotParts.codex(player, data) else nil,
 		worldBoss = if snapshotParts.worldBoss then snapshotParts.worldBoss(player, data) else nil,
+		season = if snapshotParts.season then snapshotParts.season(player, data) else nil, -- nil while no season runs
 		rush = (Roster :: any).rushInfo(data),
 		secret = {
 			keys = data.counters.secretKeys or 0,
@@ -530,6 +538,24 @@ function Roster.grantDragons(player: Player, ids: any, source: string): boolean
 	end
 	deps.notify(player, "DragonsGranted", { source = source, results = results })
 	Roster.push(player)
+	return true
+end
+
+-- One star for a dragon the player owns; false if they don't own it.
+function Roster.giveStar(player: Player, dragonId: string, source: string): boolean
+	local data = deps.getData(player)
+	return data ~= nil and findOwned(data, dragonId) ~= nil and Roster.grantDragons(player, { dragonId }, source)
+end
+
+-- Turns an owned dragon into another one, keeping its level, stars, gear and squad place.
+function Roster.changeDragon(player: Player, fromId: string, toId: string): boolean
+	local data = deps.getData(player)
+	local uid = data and findOwned(data, fromId)
+	if not uid or not Dragons.List[toId] or findOwned(data, toId) then
+		return false
+	end
+	data.dragons[uid].id = toId
+	data.dragons[uid].rarity = Dragons.List[toId].rarity
 	return true
 end
 

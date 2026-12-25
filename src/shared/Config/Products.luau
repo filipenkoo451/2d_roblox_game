@@ -75,6 +75,13 @@ Products.Passes = {
 		name = "Starter Pack",
 		description = "The Epic dragon Sunpetal and 500 Gems. One per player.",
 	},
+	-- Sold only while its season runs (Config/Season); the server checks the dates.
+	Season1 = {
+		id = 0, -- not created on Roblox yet
+		robux = 499,
+		name = "Season 1 Pass",
+		description = "Raise Sugarmaw, a Mythic dragon that grows as you play, and unlock the pass rewards of all 30 levels. Season 1 ends on February 14, 2027.",
+	},
 } :: { [string]: Pass }
 
 -- What each pass changes while it is owned or on a free trial.
