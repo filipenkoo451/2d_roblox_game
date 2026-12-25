@@ -47,7 +47,9 @@ local function current(now: number)
 		endsAt = endsAt,
 		here = here,
 		nextAt = nextAt,
-		bossId = WorldBoss.bossFor(id, Bosses.RushOrder),
+		-- While here: this visit's boss. Between visits: the one that comes next (BUG-065:
+		-- it used to name the boss that had just left).
+		bossId = WorldBoss.bossFor(if here then id else id + 1, Bosses.RushOrder),
 	}
 end
 

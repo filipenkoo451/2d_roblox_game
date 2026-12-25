@@ -154,4 +154,25 @@ return function()
 		assert(result.rank ~= "Bronze", `only {result.rank} for {result.share}`)
 		noErrors(world)
 	end)
+	test("between visits the boss that comes next is shown, not the one that left (BUG-065)", function()
+		local WorldBoss = nil :: any
+		local function shown(startAt: number): any
+			local world, m = Player.server(nil, nil, startAt)
+			WorldBoss = world.module("ReplicatedStorage", "Shared", "Config", "WorldBoss")
+			local player = world.join("Watcher")
+			world.advance(2)
+			local Service = world.module("ServerScriptService", "Server", "WorldBoss", "WorldBossService")
+			local snap = Service.snapshot(m.Data.getData(player))
+			noErrors(world)
+			return snap
+		end
+		local during = shown(HERE + 60)
+		local gap = shown(HERE + WorldBoss.LASTS + 60)
+		local next = shown(HERE + WorldBoss.EVERY + 60)
+		equal(during.here, true, "the boss is here at first")
+		equal(gap.here, false, "then it has left")
+		equal(gap.bossId, next.bossId, "between visits: the boss that comes next")
+		assert(gap.bossId ~= during.bossId, "the boss that just left is not shown as coming")
+		equal(next.here, true, "and it comes")
+	end)
 end
