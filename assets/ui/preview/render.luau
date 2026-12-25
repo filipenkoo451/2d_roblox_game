@@ -1044,9 +1044,11 @@ do
 	save(world, device, "skip_refused")
 end
 
--- Number formatting (BUG-009).
+-- Number formatting (BUG-009), and countdowns before the clock is synced (BUG-066).
 do
 	local world = FakeUi.new(".", DEVICES[1].size, DEVICES[1].bar)
+	local time = world.load(world.client.UI.Format).time
+	assert(time(1798200000) == "..." and time(35) == "0:35" and time(51 * 86400) == "51D 0H", "a countdown without a clock should show ...")
 	local short = world.load(world.client.UI.Format).short
 	for value, want in { [0] = "0", [999] = "999", [1000] = "1.00K", [12345] = "12.3K", [999999] = "999K", [1e6] = "1.00M", [1e9] = "1.00B", [2.5e12] = "2.50T", [1e15] = "1.00QA" } do
 		assert(short(value) == want, `short({value}) gave {short(value)}, want {want}`)
