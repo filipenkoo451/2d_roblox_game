@@ -530,6 +530,56 @@ local SpriteSheets: { [string]: Sheet } = {
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
 		fps = 8,
 	},
+	-- Winter event dragons (docs/design/dragons/winter-event.md). SugarmawBaby and SugarmawYoung are
+	-- Sugarmaw's growth stages, each its own dragon id.
+	SugarmawBaby = {
+		image = "rbxassetid://96490261014522",
+		flash = "rbxassetid://129471038265626",
+		aura = "rbxassetid://70821050775617",
+		size = 128,
+	},
+	SugarmawYoung = {
+		image = "rbxassetid://134354466149628",
+		flash = "rbxassetid://75596147389739",
+		aura = "rbxassetid://91538025687463",
+		size = 192,
+	},
+	Sugarmaw = { -- adult
+		image = "rbxassetid://89119981773738",
+		flash = "rbxassetid://93896184944189",
+		aura = "rbxassetid://127921605063892",
+		size = 192,
+	},
+	SugarmawMint = { -- same outline as Sugarmaw, so its flash and aura
+		image = "rbxassetid://115250382970154",
+		flash = "rbxassetid://93896184944189",
+		aura = "rbxassetid://127921605063892",
+		size = 192,
+	},
+	SugarmawCinnamon = {
+		image = "rbxassetid://79282693959138",
+		flash = "rbxassetid://93896184944189",
+		aura = "rbxassetid://127921605063892",
+		size = 192,
+	},
+	SugarmawLicorice = {
+		image = "rbxassetid://123782569869763",
+		flash = "rbxassetid://93896184944189",
+		aura = "rbxassetid://127921605063892",
+		size = 192,
+	},
+	Gingerscale = {
+		image = "rbxassetid://117445749953859",
+		flash = "rbxassetid://133119557684936",
+		aura = "rbxassetid://105621019714400",
+		size = 128,
+	},
+	Hollyhorn = {
+		image = "rbxassetid://130365085350721",
+		flash = "rbxassetid://93477137115300",
+		aura = "rbxassetid://88166908430827",
+		size = 192,
+	},
 }
 
 -- Enemies and bosses, by the `sprite` name in Config/Enemies and Config/Bosses.

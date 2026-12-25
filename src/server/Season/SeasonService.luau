@@ -26,6 +26,7 @@ export type Deps = {
 	giveDragon: (Player, string, string) -> boolean, -- a dragon the player doesn't own yet
 	giveStar: (Player, string) -> boolean, -- false if they don't own it
 	-- Turns an owned dragon into another id, keeping its level, stars and gear.
+	hasDragon: (Player, string) -> boolean,
 	changeDragon: (Player, string, string) -> boolean,
 	push: (Player) -> (),
 }
@@ -74,9 +75,23 @@ local function running(player: Player): (Deps?, string?, any)
 	return d, id, recordOf(data, id)
 end
 
--- The pass dragon's id now: the flavor it was given, or its first form.
-local function passDragonId(info: Season.SeasonInfo, r: any): string
-	return info.flavors[r.flavor or ""] or info.passDragon
+-- Gives the pass dragon the look for its level (or its flavor). Returns its id, or nil if
+-- the player doesn't have it yet. Safe to call often.
+local function grow(d: Deps, player: Player, info: Season.SeasonInfo, r: any): string?
+	local target = Season.formFor(info, Season.levelFor(r.earned), r.flavor)
+	if d.hasDragon(player, target) then
+		return target
+	end
+	local others = table.clone(info.forms)
+	for _, id in info.flavors do
+		table.insert(others, id)
+	end
+	for _, id in others do
+		if d.changeDragon(player, id, target) then
+			return target
+		end
+	end
+	return nil
 end
 
 -- Pays one reward. Only an egg, a dragon or a star can be refused, and no reward mixes
@@ -85,12 +100,17 @@ local function pay(d: Deps, player: Player, info: Season.SeasonInfo, r: any, rew
 	if reward.egg and not (d.hasEggRoom(player) and d.giveEgg(player, reward.egg, source)) then
 		return false
 	end
-	if reward.dragon and not d.giveDragon(player, reward.dragon, source) then
-		return false
+	if reward.dragon then
+		if not d.giveDragon(player, reward.dragon, source) then
+			return false
+		end
+		if reward.dragon == info.forms[1] then
+			grow(d, player, info, r) -- a pass bought late starts at the right look
+		end
 	end
 	if reward.star then
-		local id = if reward.star == info.passDragon then passDragonId(info, r) else reward.star
-		if not d.giveStar(player, id) then
+		local id = if reward.star == info.forms[1] then grow(d, player, info, r) else reward.star
+		if not id or not d.giveStar(player, id) then
 			return false
 		end
 	end
@@ -114,33 +134,34 @@ end
 
 -- Earning ----------------------------------------------------------------------------
 
-local function earn(player: Player, r: any, amount: number)
+local function earn(d: Deps, player: Player, id: string, r: any, amount: number)
 	local before = Season.levelFor(r.earned)
 	r.earned += amount
 	r.canes += amount
 	-- Single canes from kills go out with the next push; a new level shows right away.
 	if Season.levelFor(r.earned) > before then
-		(deps :: Deps).push(player)
+		grow(d, player, Season.List[id], r)
+		d.push(player)
 	end
 end
 
 function SeasonService.killed(player: Player)
-	local d, _, r = running(player)
-	if not d then
+	local d, id, r = running(player)
+	if not d or not id then
 		return
 	end
 	r.kills += 1
 	if r.kills >= Season.Earn.killsPerCane then
 		r.kills = 0
-		earn(player, r, 1)
+		earn(d, player, id, r, 1)
 	end
 end
 
 -- Call once when a daily quest, or all of today's quests, is claimed.
 function SeasonService.questClaimed(player: Player, allDone: boolean)
-	local d, _, r = running(player)
-	if d then
-		earn(player, r, if allDone then Season.Earn.allQuests else Season.Earn.quest)
+	local d, id, r = running(player)
+	if d and id then
+		earn(d, player, id, r, if allDone then Season.Earn.allQuests else Season.Earn.quest)
 	end
 end
 
@@ -202,10 +223,12 @@ function SeasonService.chooseFlavor(player: Player, flavor: any): (boolean, stri
 	if r.flavor == flavor then
 		return false, "AlreadyChosen"
 	end
-	if not d.changeDragon(player, passDragonId(info, r), info.flavors[flavor]) then
+	local before = r.flavor
+	r.flavor = flavor
+	if not grow(d, player, info, r) then
+		r.flavor = before
 		return false, "ClaimDragonFirst"
 	end
-	r.flavor = flavor
 	d.push(player)
 	return true, nil
 end
@@ -317,12 +340,6 @@ function SeasonService.snapshot(player: Player, _data: any): any
 	end
 	local info = Season.List[id]
 	local level = Season.levelFor(r.earned)
-	local look = 1
-	for _, at in info.growsAt do
-		if level >= at then
-			look += 1
-		end
-	end
 	return {
 		id = id,
 		endsAt = info.endsAt,
@@ -333,7 +350,7 @@ function SeasonService.snapshot(player: Player, _data: any): any
 		ownsPass = d.ownsPass(player, info.passKey) == true,
 		claimed = { free = table.clone(r.claimed.free), pass = table.clone(r.claimed.pass) },
 		bought = table.clone(r.bought),
-		look = look, -- 1 baby, 2 young, 3 adult, 4 final
+		look = Season.lookFor(info, level), -- 1 baby, 2 young, 3 adult, 4 final
 		flavor = r.flavor,
 	}
 end

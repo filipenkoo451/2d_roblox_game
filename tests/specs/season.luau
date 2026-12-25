@@ -42,6 +42,7 @@ local function setup()
 			t.dragons[id] += 1
 			return true
 		end,
+		hasDragon = function(_, id) return t.dragons[id] ~= nil end,
 		changeDragon = function(_, from, to)
 			if not t.dragons[from] then return false end
 			t.dragons[to], t.dragons[from] = t.dragons[from], nil
@@ -80,7 +81,7 @@ return function()
 		local function config(name) return world.module("ReplicatedStorage", "Shared", "Config", name) end
 		local Season, Dragons, Products = config("Season"), config("Dragons"), config("Products")
 		for id, info in Season.List do
-			local forms = { info.passDragon }
+			local forms = table.clone(info.forms)
 			for _, form in info.flavors do table.insert(forms, form) end
 			local all = table.clone(forms)
 			for _, item in info.shop do
@@ -92,9 +93,15 @@ return function()
 				if dragon then equal(dragon.world, 0, `{dragonId}'s world, so no egg or summon gives it`) end
 			end
 			-- Another rarity would mean another number of gear slots, with gear left in them.
-			local first = Dragons.List[info.passDragon]
+			local first = Dragons.List[info.forms[1]]
 			for _, form in forms do
-				if first and Dragons.List[form] then equal(Dragons.List[form].rarity, first.rarity, `{form}'s rarity`) end
+				local dragon = Dragons.List[form]
+				if first and dragon then equal(dragon.rarity, first.rarity, `{form}'s rarity`) end
+				if first and dragon and table.find(info.forms, form) then
+					for _, stat in { "displayName", "element", "role", "baseHp", "basePower", "attackInterval" } do
+						equal(dragon[stat], first[stat], `{form}'s {stat}: growing only changes the look`)
+					end
+				end
 			end
 			local pass = Products.Passes[info.passKey]
 			assert((pass and pass.id ~= 0) or not Season.ENABLED, `{id}: the pass {info.passKey} isn't on Roblox`)
@@ -156,6 +163,24 @@ return function()
 		equal(t.dragons.Sugarmaw, 1, "Sugarmaw's stars")
 		equal(t.bought, 1000, "Gems from the pass")
 		equal(t.earned, 0, "none of them count as earned")
+	end)
+
+	test("the pass dragon grows at levels 10 and 20 and keeps its stars", function()
+		local t = setup()
+		t.pass = true
+		t.Service.claim(t.player, "pass", 1)
+		equal(t.dragons.SugarmawBaby, 0, "the baby")
+		t.dragons.SugarmawBaby = 1
+		reach(t, 9)
+		record(t).earned += t.Season.CANES_PER_LEVEL - 20
+		t.Service.questClaimed(t.player, false)
+		equal(t.dragons.SugarmawYoung, 1, "the young one at level 10")
+		equal(t.dragons.SugarmawBaby, nil, "the baby at level 10")
+		reach(t, 19)
+		record(t).earned += t.Season.CANES_PER_LEVEL - 40
+		t.Service.questClaimed(t.player, true)
+		equal(t.dragons.Sugarmaw, 1, "the adult at level 20")
+		equal(t.dragons.SugarmawYoung, nil, "the young one at level 20")
 	end)
 
 	test("the final flavor needs level 30, keeps the dragon and can be changed", function()
@@ -251,7 +276,7 @@ return function()
 		equal(t.data.seasons, nil, "a record for someone without the pass")
 		t.pass = true
 		t.Service.settle(t.player)
-		equal(t.dragons.Sugarmaw, 0, "Sugarmaw")
+		equal(t.dragons.SugarmawBaby, 0, "Sugarmaw")
 	end)
 
 	test("a pass that Roblox confirms after the payout is still paid in full", function()
@@ -275,7 +300,7 @@ return function()
 		local Season = world.module("ReplicatedStorage", "Shared", "Config", "Season")
 		local Dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
 		Season.ENABLED = true
-		for _, id in { "Sugarmaw", "SugarmawMint" } do
+		for _, id in { "SugarmawBaby", "SugarmawYoung", "Sugarmaw", "SugarmawMint" } do
 			local d = table.clone(Dragons.List.Umbravex)
 			d.id, d.world = id, 0
 			Dragons.List[id] = d
