@@ -24,6 +24,7 @@ export type Motes = {
 	fps: number?, -- animation speed
 	twinkle: boolean?, -- fades in and out
 	alpha: number?, -- 1 is solid
+	distant: boolean?, -- behind the buildings, and none drawn bigger
 }
 
 -- A few big things between the sky and the buildings.

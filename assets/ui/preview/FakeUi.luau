@@ -294,6 +294,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		setAmbient = function(on)
 			ambient = on
 		end,
+		setWinter = function() end,
 	}
 	local function load(module)
 		if module.props.Name == "SoundPlayer" then

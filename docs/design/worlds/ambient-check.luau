@@ -44,4 +44,32 @@ for _, key in keys do
 	end
 	print(string.format("%-12s %2d motes, %d drifters", key, motes, #world.drifters))
 end
+-- The winter look adds its snow to what is in the air already.
+local Winter = luau.load(fs.readFile("src/shared/Config/Winter.luau"), {
+	environment = {
+		Color3 = roblox.Color3,
+		Vector2 = roblox.Vector2,
+		script = { Parent = { WaitForChild = function() end } },
+		require = function()
+			return Ambient
+		end,
+	},
+})()
+local MAX_SNOW = 44
+local flakes = Winter.FRONT_FLAKES
+for _, kind in Winter.Snow do
+	flakes += kind.count
+	for _, sprite in kind.sprites do
+		assert(Ambient.Sprites[sprite], `Winter: no sprite {sprite}`)
+	end
+end
+assert(flakes <= MAX_SNOW, `{flakes} flakes`)
+for _, key in keys do
+	local place = Winter.Places[key]
+	assert(place or key == "Secret", `no winter picture for {key}`) -- a secret boss darkens the world it is in
+	for _, spot in if place then place.lights else {} do
+		assert(spot.X >= 0 and spot.X < 960 and spot.Y >= 0 and spot.Y < 270, `{key}: a light hangs outside the picture`)
+	end
+end
+print(`Winter: {flakes} flakes`)
 print("Ambient: all checks passed")
