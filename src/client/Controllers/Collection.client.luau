@@ -158,17 +158,24 @@ local function toGear(uid: string, item: any)
 	}
 end
 
--- The Boss Rush part of the state, with the server times turned into the UI's clock.
+-- Server times (egg nests, quests, Boss Rush tickets, the world boss) are server os.time()
+-- seconds, and the UI counts down with workspace:GetServerTimeNow(), which is the same
+-- server clock. They are used as they are. (BUG-061: they used to be shifted by
+-- GetServerTimeNow() - state.now when a state arrived, but in the first seconds on a live
+-- server GetServerTimeNow() is not synced yet and can even be 0, and that wrong shift then
+-- stayed until the next state: "0:00 LEFT" on the World Boss tile.)
+
+-- The Boss Rush part of the state.
 -- The server world boss for the HUD timer and button, on the client clock.
-local function worldBossPart(state: any, offset: number): any
+local function worldBossPart(state: any): any
 	local wb = state.worldBoss
 	if not wb then
 		return nil
 	end
 	return {
 		here = wb.here,
-		endsAt = wb.endsAt + offset, -- "42:31 left" while here
-		nextAt = wb.nextAt + offset, -- the next visit while away
+		endsAt = wb.endsAt, -- "42:31 left" while here
+		nextAt = wb.nextAt, -- the next visit while away
 		bossId = wb.bossId,
 		canFight = wb.canFight,
 		fought = wb.fought,
@@ -185,28 +192,27 @@ local function rushPart(state: any): any
 	if not rush then
 		return nil
 	end
-	local offset = workspace:GetServerTimeNow() - state.now
 	return {
 		tickets = rush.tickets,
-		nextTicketAt = if rush.nextTicketAt then rush.nextTicketAt + offset else nil,
+		nextTicketAt = if rush.nextTicketAt then rush.nextTicketAt else nil,
 		lineup = #rush.lineup, -- the screen wants how many bosses are in the run (BUG-029)
 		best = rush.best,
 		stage = rushStage,
 	}
 end
 
--- Daily login and quests, with the reset time on the UI's clock.
+-- Daily login and quests.
 local function dailyPart(state: any): any
 	local daily = state.daily
 	if not daily then
 		return nil
 	end
 	local out = table.clone(daily)
-	out.resetsAt = daily.resetsAt + (workspace:GetServerTimeNow() - state.now)
+	out.resetsAt = daily.resetsAt
 	if daily.weekly then
 		-- Weekly quests: same shapes as the daily ones, resetting Monday 00:00 UTC.
 		out.weekly = table.clone(daily.weekly)
-		out.weekly.resetsAt = daily.weekly.resetsAt + (workspace:GetServerTimeNow() - state.now)
+		out.weekly.resetsAt = daily.weekly.resetsAt
 	end
 	return out
 end
@@ -223,8 +229,6 @@ local function apply(state)
 		SoundPlayer.setMusicVolume(state.volumes.music)
 		SoundPlayer.setEffectsVolume(state.volumes.effects)
 	end
-	-- Server os.time() -> the clock the UI counts down with.
-	local offset = workspace:GetServerTimeNow() - state.now
 	local level = (player:GetAttribute("Level") or 1) :: number
 	local cap = CombatConfig.levelCap((player:GetAttribute("WorldsOpened") or 1) :: number)
 
@@ -261,7 +265,7 @@ local function apply(state)
 					name = string.upper(rarity) .. " EGG",
 					hatchTime = nest.readyAt - nest.startedAt,
 				},
-				readyAt = nest.readyAt + offset,
+				readyAt = nest.readyAt,
 			}
 		end
 	end
@@ -351,7 +355,7 @@ local function apply(state)
 		worlds = worlds,
 		rush = rushPart(state),
 		codex = state.codex, -- { worlds = { [w] = { dragons, gear = { have, total, owned }, rewards } } }
-		worldBoss = worldBossPart(state, offset),
+		worldBoss = worldBossPart(state),
 		secret = state.secret,
 		daily = dailyPart(state),
 		tutorial = state.tutorial, -- { step, id, hint, done, altarOpen }
@@ -632,7 +636,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "WorldBossBoard" then
 		if latest and latest.worldBoss then
 			latest.worldBoss.board = data.board
-			Hud.patch({ worldBoss = worldBossPart(latest, workspace:GetServerTimeNow() - latest.now) })
+			Hud.patch({ worldBoss = worldBossPart(latest) })
 		end
 	elseif kind == "WorldBoss" then
 		if data.here then
