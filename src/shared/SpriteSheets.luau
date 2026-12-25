@@ -20,11 +20,12 @@ export type Sheet = { image: string, flash: string?, aura: string?, size: number
 -- uses the same grid. Left out = a still dragon. fps = frames per second (default 8).
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
-		image = "rbxassetid://117577580578673", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://124144773524251",
+		image = "rbxassetid://81474341392016", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://77800431369664",
 		size = 128, -- px, square frame
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(108, 67), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Frostnip = {
 		image = "rbxassetid://79493804587014", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -103,13 +104,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Pyrecrest = {
-		image = "rbxassetid://140178526464505", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://110715596283680",
+		image = "rbxassetid://121545892213857", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://118976736911080",
 		aura = "rbxassetid://133457675406578",
 		size = 192,
 		bust = Vector2.new(167, 67), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(180, 63), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Glimmerfrost = {
 		image = "rbxassetid://92376489452365", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -253,14 +255,15 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Tidelash = {
-		image = "rbxassetid://101512963623953", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://108973871039823",
+		image = "rbxassetid://83428314236904", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://83038429732563",
 		aura = "rbxassetid://136042319411768",
 		size = 128,
 		bust = Vector2.new(97, 49), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
-		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) } },
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) }, attack = { Vector2.new(3, 1) } },
 		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
+		mouth = Vector2.new(108, 51), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Reefwarden = {
 		image = "rbxassetid://72860934880019", -- sheet: 4 x 2 frames (anim/build_sheets.py)
