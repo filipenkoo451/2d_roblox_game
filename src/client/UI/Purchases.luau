@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Dragons = require(Config:WaitForChild("Dragons"))
 local Products = require(Config:WaitForChild("Products"))
+local Season = require(Config:WaitForChild("Season"))
 local Summons = require(Config:WaitForChild("Summons"))
 local App = require(script.Parent:WaitForChild("App"))
 local Reveal = require(script.Parent:WaitForChild("Reveal"))
@@ -43,6 +44,12 @@ local ICONS = {
 	AutoHatch = "egg_nest",
 	Speed3x = "storm",
 } :: { [string]: string }
+
+-- Season passes are sold on the season screen, which shows everything they give.
+local SEASON_PASS: { [string]: boolean } = {}
+for _, season in Season.List do
+	SEASON_PASS[season.passKey] = true
+end
 
 type Reply = { [string]: any } -- always has ok, and error when refused
 
@@ -165,7 +172,7 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 				local gift = if starter then dragonInfo(Products.StarterPack.dragonId) else nil
 				table.insert(list, {
 					key = key,
-					section = if starter then "Packs" else "Passes",
+					section = if starter then "Packs" elseif SEASON_PASS[key] then "Season" else "Passes",
 					name = pass.name,
 					text = if gift then `{gift.displayName}, {gift.rarity} dragon, and {Products.StarterPack.gems} Gems. One per player.` else pass.description,
 					icon = ICONS[key] or "chest",

@@ -99,6 +99,7 @@ function Kit.box(self: Kit, parent: Instance, x: number, y: number, w: number, h
 end
 
 local ITEM_FRAME = 64
+local CANE_FRAME = 48
 
 local function showPart(target: any, sheet: string, offset: Vector2, size: Vector2)
 	target.BackgroundTransparency = 1
@@ -113,6 +114,14 @@ end
 
 -- Points an ImageLabel or ImageButton at an atlas sprite.
 function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
+	if name == "cane" then
+		-- The event's candy has its own picture; until it is uploaded, red claws stand in.
+		if Theme.CANE_IMAGE ~= "" then
+			showPart(target, Theme.CANE_IMAGE, Vector2.zero, Vector2.new(CANE_FRAME, CANE_FRAME))
+			return
+		end
+		name, tint = "claws", C.bad
+	end
 	local entry = Atlas[name]
 	assert(entry, "No UI sprite called " .. name)
 	local color = tint or C.white
@@ -174,7 +183,7 @@ function Kit.setReward(self: Kit, target: any, reward: { icon: string, rarity: s
 	elseif reward.rarity and table.find(Theme.GearSheetRows, reward.icon) then
 		self:setGear(target, reward.icon, reward.rarity)
 	else
-		self:setSprite(target, if Atlas[reward.icon] then reward.icon else "chest")
+		self:setSprite(target, if reward.icon == "cane" or Atlas[reward.icon] then reward.icon else "chest")
 	end
 end
 

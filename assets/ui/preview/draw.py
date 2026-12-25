@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"cane": os.path.join(HERE, "..", "claw_cane.png"), "icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
@@ -156,9 +156,14 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
     if cls == "ScrollingFrame":
         clip = (max(clip[0], x), max(clip[1], y), min(clip[2], x + w), min(clip[3], y + h))
         content = node["CanvasSize"]
+        cx, cy = node.get("CanvasPosition", [0, 0])
+        x, y = x - cx * s, y - cy * s
+        if content[1] * s > w:
+            sx, wide = clip[0] + (clip[2] - clip[0]) * cx / content[1], w * w / (content[1] * s)
+            canvas.paste(tuple(node["ScrollBarImageColor3"]), (int(sx), int(clip[3] - 4 * s), int(sx + wide), int(clip[3])))
         if content[3] * s > h:
             canvas.paste(tuple(node["ScrollBarImageColor3"]), (int(x + w - 4 * s), int(y), int(x + w), int(y + h * h / (content[3] * s))))
-    for child in sorted(node["children"], key=lambda c: c.get("ZIndex", 1)):
+    for child in sorted(node["children"], key=lambda c: (c.get("DisplayOrder", 0), c.get("ZIndex", 1))):
         draw(canvas, child, x, y, w, h, s, clip, name, shot)
 
 

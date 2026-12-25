@@ -23,6 +23,7 @@ local overrides = {
 		local look = process.args[2] or theme.LOOK
 		theme.setLook(look)
 		theme.ATLAS_IMAGE = "atlas:" .. look
+		theme.CANE_IMAGE = "cane"
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
@@ -55,8 +56,12 @@ local overrides = {
 	end,
 	SpriteSheets = function(sheets)
 		for name, sheet in sheets do
-			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{string.lower(name)}.png`) then
-				sheet.image = "dragon:" .. string.lower(name)
+			local file = string.lower(name)
+			if not fs.isFile(`assets/sprites/dragons/dragon_{file}.png`) then
+				file = string.lower((string.gsub(name, "(%l)(%u)", "%1_%2"))) -- SugarmawBaby: sugarmaw_baby
+			end
+			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{file}.png`) then
+				sheet.image = "dragon:" .. file
 				sheet.aura = if sheet.aura then sheet.image .. "_aura" else nil
 			end
 		end
@@ -108,7 +113,7 @@ local DEVICES = {
 	{ name = "desktop", size = Vector2.new(1920, 1010), bar = Rect.new(168, 0, 1920, 58) },
 	{ name = "tablet", size = Vector2.new(1024, 768), bar = Rect.new(168, 0, 1024, 58) },
 }
-local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Codex", "Ranks", "Quests", "Settings" }
+local SCREENS = { "Dragons", "Gear", "Eggs", "Summon", "Pets", "Shop", "Worlds", "Bosses", "WorldBoss", "Codex", "Ranks", "Quests", "Season", "Settings" }
 
 local NEWCOMER = { wave = { world = 1, worldName = "", wave = 1, best = 1, boss = false }, worlds = { { id = 1, name = "", element = "Nature", unlocked = true, best = 1 } }, eggs = {}, nests = { { unlocked = true } }, gear = {}, pets = {}, petSlots = 0, team = { "d1" }, fighting = { "d1" }, worldBoss = { here = false, endsAt = 0, nextAt = 2700, bossId = "Grumblemill", canFight = false, board = {} }, rush = { tickets = 1, lineup = 0, best = 0 }, tutorial = { step = 2, id = "Fight", done = false, altarOpen = false } }
 
@@ -251,6 +256,31 @@ for _, device in DEVICES do
 			child.events.Activated:Fire()
 		end
 	end
+	-- The season without the pass, with it, at the end, and over.
+	local free = store.state.season
+	app.open("Season")
+	tap(world, "GET THE PASS " .. utf8.char(0xE002) .. "499")
+	save(world, device, "season_pass")
+	app.open("Season", "Shop")
+	save(world, device, "season_shop")
+	local paid = table.clone(free)
+	paid.ownsPass, paid.claimed = true, { free = free.claimed.free, pass = { ["1"] = true } }
+	store:patch({ season = paid })
+	app.open("Season")
+	save(world, device, "season_owned")
+	local done = table.clone(paid)
+	done.level, done.look, done.progress, done.canes = 30, 4, 150, 123456
+	store:patch({ season = done })
+	app.open("Season")
+	save(world, device, "season_done")
+	tap(world, "CHOOSE FLAVOR")
+	save(world, device, "season_flavor")
+	store:patch({ season = false })
+	save(world, device, "season_over")
+	app.close()
+	assert(not world.gui.GameUi.Hud:FindFirstChild("Season"), "the event button is in the side box")
+	save(world, device, "hud_no_event")
+	store:patch({ season = free })
 	app.open("Codex")
 	save(world, device, "codex")
 	app.open("Codex", 3)
@@ -359,6 +389,25 @@ for _, device in DEVICES do
 	tap(world, "JOIN SQUAD")
 	save(world, device, "dragons_swap")
 	app.close()
+	-- The longest dragon names, on every screen that shows them.
+	local longNames = table.clone(store.state.dragons)
+	for i, id in { "SugarmawCinnamon", "SugarmawLicorice", "SugarmawMint", "Glimmerfrost" } do
+		local full = { SugarmawCinnamon = "Cinnamon Sugarmaw", SugarmawLicorice = "Licorice Sugarmaw", SugarmawMint = "Mint Sugarmaw" }
+		longNames[i] = table.clone(longNames[i])
+		longNames[i].name, longNames[i].art, longNames[i].rarity = full[id] or id, id, "Mythic"
+	end
+	store:patch({ dragons = longNames })
+	save(world, device, "names_hud")
+	app.open("Dragons")
+	save(world, device, "names_team")
+	app.close()
+	app.open("Gear")
+	save(world, device, "names_gear")
+	app.close()
+	app.showSummon({ { name = "Cinnamon Sugarmaw", art = "SugarmawCinnamon", rarity = "Mythic", element = "Fire", isNew = true } })
+	world.advance(4)
+	save(world, device, "names_reveal")
+	world.gui.GameUi.Reveal:Destroy()
 	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
 	app.close()
 	app.open("Pets")
@@ -753,6 +802,78 @@ do
 	reveal():Destroy()
 	world.advance(1)
 	assert(not reveal(), "a gift should show once")
+
+	-- The season: claims, a full egg bag, the shop, a purchase while playing, snow, and the end.
+	local season = { id = "Season1", endsAt = 9e5, canes = 500, level = 10, progress = 0, perLevel = 150, ownsPass = false, claimed = { free = {}, pass = {} }, bought = {}, look = 2 }
+	local asked, last = {}, -1
+	table.insert(world.services.ReplicatedStorage.children, {
+		ClassName = "RemoteFunction",
+		props = { Name = "CollectionRequest" },
+		InvokeServer = function(_, action, payload)
+			local now = world.player:GetServerTimeNow()
+			if now - last < 0.2 then
+				return { ok = false, error = "TooFast" }
+			end
+			last = now
+			table.insert(asked, { action, payload })
+			if action == "ClaimSeason" then
+				if payload.track == "free" and payload.level == 10 then
+					return { ok = false, error = "EggsFull" }
+				end
+				season.claimed[payload.track][tostring(payload.level)] = true
+				push("CollectionEvent", "State", { season = season })
+			elseif action == "BuySeasonItem" then
+				return { ok = false, error = "NotEnoughCanes" }
+			end
+			return { ok = true, state = { season = season } }
+		end,
+	})
+	assert(not world.gui:FindFirstChild("Snow"), "no snow without the event")
+	world.advance(8)
+	assert(world.gui:FindFirstChild("Snow"), "the event should bring snow, also when no push came")
+	save(world, device, "live_snow")
+	local function count(action)
+		local n = 0
+		for _, entry in asked do
+			n += if entry[1] == action then 1 else 0
+		end
+		return n
+	end
+	Hud.app().open("Season")
+	tap(world, "CLAIM ALL (10)")
+	world.advance(4)
+	assert(count("ClaimSeason") == 10, `10 rewards sent {count("ClaimSeason")} claims`)
+	save(world, device, "live_season_claimed")
+	assert(shows(world.gui, "CLAIM ALL (1)"), "the egg that didn't fit should stay")
+	season = table.clone(season)
+	season.ownsPass = true
+	push("CollectionEvent", "State", { season = season })
+	world.advance(2)
+	assert(season.claimed.pass["1"] and reveal(), "buying the pass should bring the dragon right away")
+	save(world, device, "live_season_dragon")
+	reveal():Destroy()
+	season = table.clone(season)
+	season.level, season.look = 30, 4
+	push("CollectionEvent", "State", { season = season })
+	Hud.app().close()
+	Hud.app().open("Season")
+	for _, one in { "free", "pass" } do
+		for level = 1, 29 do
+			season.claimed[one][tostring(level)] = true
+		end
+	end
+	push("CollectionEvent", "State", { season = season })
+	Hud.app().open("Season")
+	save(world, device, "live_season_last")
+	world.load(world.client.Background).setAmbient(false)
+	world.advance(1.1)
+	assert(not world.gui:FindFirstChild("Snow"), "the world effects switch should stop the snow")
+	world.load(world.client.Background).setAmbient(true)
+	push("CollectionEvent", "State", {})
+	world.advance(1.1)
+	assert(not world.gui:FindFirstChild("Snow"), "the snow should end with the event")
+	save(world, device, "live_season_over")
+	Hud.app().close()
 
 	for _, screen in SCREENS do
 		Hud.app().open(screen)
