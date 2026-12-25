@@ -35,6 +35,7 @@ local SCREENS: { [string]: Context.Screen } = {
 	Ranks = require(ScreenFolder:WaitForChild("Ranks")),
 	Worlds = require(ScreenFolder:WaitForChild("Worlds")),
 	Shop = require(ScreenFolder:WaitForChild("Shop")),
+	Season = require(ScreenFolder:WaitForChild("Season")),
 	Summon = require(ScreenFolder:WaitForChild("Summon")),
 	Settings = require(ScreenFolder:WaitForChild("Settings")),
 }
@@ -62,6 +63,10 @@ local ACTION_SOUNDS = {
 	claimCodex = "Buy",
 	claimDailyBonus = "Buy",
 	claimLogin = "Buy",
+	claimSeason = "Buy",
+	claimSeasonAll = "Buy",
+	buySeasonItem = "Buy",
+	chooseFlavor = "Merge",
 } :: { [string]: string }
 local EFFECTS = { "Stun", "Slow", "Weaken", "Burn" } -- in the order the cards show them
 local GIFT_FROM_LEVEL = 3

@@ -4,6 +4,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local Dragons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dragons"))
+local Season = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Season"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
@@ -137,6 +139,39 @@ function Parts.rewards(payout: Types.Payout): { Types.Reward }
 	end
 	if payout.gold then
 		table.insert(list, { icon = "coin", text = Format.short(payout.gold) .. " Gold" })
+	end
+	return list
+end
+
+-- The same for a season reward.
+function Parts.seasonRewards(reward: Season.Reward): { Types.Reward }
+	local list: { Types.Reward } = {}
+	local dragon = reward.dragon or reward.star
+	if dragon then
+		local info = (Dragons.List :: any)[dragon]
+		table.insert(list, { icon = "dragon", dragon = dragon, text = if reward.star then "1 star" elseif info then info.displayName else dragon })
+	end
+	for _, item in Parts.rewards({ egg = reward.egg, secretKeys = reward.secretKeys, gems = reward.gems }) do
+		table.insert(list, item)
+	end
+	if reward.canes then
+		table.insert(list, { icon = "cane", text = reward.canes .. " Canes" })
+	end
+	if reward.goldMinutes then
+		table.insert(list, { icon = "coin", text = reward.goldMinutes .. " min Gold" })
+	end
+	return list
+end
+
+-- The season rewards that can be claimed now, lowest level first.
+function Parts.seasonReady(season: Types.Season): { Types.SeasonClaim }
+	local list: { Types.SeasonClaim } = {}
+	for level = 1, season.level do
+		for _, track in { "pass", "free" } do
+			if (track == "free" or season.ownsPass) and not season.claimed[track][tostring(level)] then
+				table.insert(list, { track = track, level = level })
+			end
+		end
 	end
 	return list
 end

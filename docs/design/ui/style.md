@@ -30,3 +30,10 @@ After any atlas change: upload every `ui_atlas_<look>.png` and put the new ids i
 ## Roblox's own windows
 
 `src/client/UI/RobloxUi.luau` closes the chat at the start, puts it in the middle between our menus, hides it while a window or scene is open, and turns the player list off. Studio screenshots leave these windows out: check them on a real server.
+
+## The winter event
+
+- `Screens/Season.luau` reads every reward and price from `Config/Season`, so a change there needs no change here. The way in, the snow (`Snow.luau`) and the screen show only while `State.season` exists.
+- The pass can only be bought from the window that lists everything it gives. Its price is the live one from Roblox; without it nothing can be bought.
+- Pictures still to come: `UiTheme.CANE_IMAGE` (the Claw Cane, one 64 px picture; red claws stand in) and the pass dragon's looks as `Sugarmaw1` to `Sugarmaw4` in `SpriteSheets` (without them its normal picture is used, bigger with every look).
+- The snow is made of 44 small frames, no picture. It stops with the "world effects" switch and with Roblox's reduced motion setting.

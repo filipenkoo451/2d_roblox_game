@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Season = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Season"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Context = require(script.Parent:WaitForChild("Context"))
 local Format = require(script.Parent:WaitForChild("Format"))
@@ -16,7 +17,7 @@ local HudView = {}
 local RIBBON_Y = 82
 -- The menus open one by one, each once it has something to do. Best wave of World 1 that opens it;
 -- `opened` below lists what opens one earlier.
-local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20 } :: { [string]: number }
+local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20, Season = 10 } :: { [string]: number }
 local SMALL_PLATE = { ImageTransparency = Theme.SeeThrough.plate } -- no panel lies under these
 local everOpened: { [string]: boolean } = {} -- a menu that opened once stays, also after its last egg hatched
 local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
@@ -159,6 +160,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	addTile(side, "Quests", "QUEST", "scroll", C.teal, 39, 78)
 	addTile(side, "Bosses", "BOSS", "trophy", C.amber, 86, 78)
 	addTile(side, "Codex", "CODEX", "book", C.pink, 39, 78)
+	addTile(side, "Season", "EVENT", "cane", C.green, -8, 78)
 	addTile(side, "Ranks", "RANKS", "crown", C.blue, 86, 78)
 	for i, item in MENU do
 		tileY[item.id] = tileTop + (i - 1) * step
@@ -382,6 +384,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		tiles.Ranks.root.Visible = opened("Ranks")
 		tiles.Bosses.root.Visible = (state.rush ~= nil or state.secret ~= nil) and opened("Bosses")
 		tiles.Quests.root.Visible = state.daily ~= nil
+		tiles.Season.root.Visible = (state.season or nil) ~= nil and opened("Season")
 		local altar = opened("Summon")
 		summon.setColor(if altar then C.amber else C.grey)
 		summonOrb.Visible, summonLock.Visible = altar, not altar
@@ -421,14 +424,14 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			speed.setText(c.speed .. "X")
 			auto.setColor(if c.auto then C.green else C.grey)
 		end
-		if changed.rush or changed.secret or changed.daily or changed.codex or changed.wave or changed.worlds or changed.eggs or changed.nests or changed.gear or changed.pets or changed.petSlots or changed.tutorial then
+		if changed.season or changed.rush or changed.secret or changed.daily or changed.codex or changed.wave or changed.worlds or changed.eggs or changed.nests or changed.gear or changed.pets or changed.petSlots or changed.tutorial then
 			arrangeMenus()
 		end
 		if changed.social then
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex or changed.summon or changed.tutorial then
+		if changed.season or changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex or changed.summon or changed.tutorial then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -443,6 +446,8 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end
 			local daily = state.daily
 			local questCalls = daily ~= nil and (daily.login.canClaim or Parts.questsReady(daily) or daily.weekly ~= nil and Parts.questsReady(daily.weekly))
+			local season = state.season
+			local seasonCalls = season and (#Parts.seasonReady(season) > 0 or season.ownsPass and season.level >= Season.LEVELS and not season.flavor)
 			local codexCalls = false
 			if state.codex then
 				for _, page in state.codex.worlds do
@@ -453,7 +458,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end
 			local altar = state.summon.open and state.summon.free > 0 and (state.tutorial == nil or state.tutorial.altarOpen)
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls) or (id == "Summon" and altar)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls) or (id == "Season" and seasonCalls == true) or (id == "Summon" and altar)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
@@ -481,10 +486,16 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		local boss = state.worldBoss
 		bossPlate.Visible = boss ~= nil and (opened("WorldBoss") or boss.canFight and boss.here and opened("Summon"))
 		local y = if bossPlate.Visible then 78 else 44
-		tiles.Bosses.root.Position = kit:at(0, 86, 0, y)
-		tiles.Quests.root.Position = kit:at(0, if tiles.Bosses.root.Visible then 39 else 86, 0, y)
+		-- Bosses, quests and the event fill the row from the right.
+		local x = 86
+		for _, id in { "Bosses", "Quests", "Season" } do
+			if tiles[id].root.Visible then
+				tiles[id].root.Position = kit:at(0, x, 0, y)
+				x -= 47
+			end
+		end
 		-- The books fill the next row, or move up while neither of those two is open yet.
-		local nextY = if tiles.Bosses.root.Visible or tiles.Quests.root.Visible then y + 51 else y
+		local nextY = if x < 86 then y + 51 else y
 		tiles.Codex.root.Position = kit:at(0, 39, 0, nextY)
 		tiles.Ranks.root.Position = kit:at(0, 86, 0, nextY)
 		if boss then

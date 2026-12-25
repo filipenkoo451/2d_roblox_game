@@ -82,7 +82,7 @@ export type World = {
 
 export type Product = {
 	key: string,
-	section: string, -- "Packs", "Gems" or "Passes"
+	section: string, -- "Packs", "Gems", "Passes", or "Season" (sold on the season screen)
 	name: string,
 	text: string,
 	icon: string, -- atlas name
@@ -94,7 +94,23 @@ export type Product = {
 
 -- `icon` is an atlas name (coin, gem, essence, key, ticket, shard, star_dust, chest, ...). With a
 -- `rarity`, "egg" and a gear slot id such as "Helm" show the real pictures.
-export type Reward = { icon: string, text: string, rarity: string? }
+export type Reward = { icon: string, text: string, rarity: string?, dragon: string? } -- dragon: its id, shown instead of the icon
+
+-- The running event and season pass, as the server sends it. Rewards and prices: Config/Season.
+export type Season = {
+	id: string,
+	endsAt: number, -- server time
+	canes: number, -- to spend
+	level: number,
+	progress: number, -- canes towards the next level
+	perLevel: number,
+	ownsPass: boolean,
+	claimed: { [string]: { [string]: boolean } }, -- by track ("free", "pass"), then by level as text
+	bought: { [string]: number }, -- by shop item id
+	look: number, -- 1 baby, 2 young, 3 adult, 4 final
+	flavor: string?,
+}
+export type SeasonClaim = { track: string, level: number }
 
 -- What the daily rewards are made of, as in Config/Daily. `gold` is an amount the server paid.
 export type Payout = { gems: number?, goldMinutes: number?, gold: number?, egg: string?, secretKeys: number? }
@@ -154,6 +170,7 @@ export type State = {
 	rush: { tickets: number, nextTicketAt: number?, lineup: number, best: number, stage: number? }?,
 	-- Secret bosses; nil hides them. fragments are by boss id; `needed` of them hatch the dragon.
 	secret: { keys: number, fragments: { [string]: number }, needed: number }?,
+	season: Season | false | nil, -- the winter event; false or nil hides it
 	daily: Daily?, -- login gifts and quests; nil hides them
 	-- The guided first ten minutes; nil hides the guide. id is nil once it is done.
 	tutorial: { step: number, id: string?, hint: string?, done: boolean, altarOpen: boolean }?,
@@ -162,7 +179,7 @@ export type State = {
 	codex: { worlds: { CodexWorld } }?, -- nil hides the codex
 	leaderboard: Leaderboard?, -- the board asked for last
 	needsStarter: boolean, -- true until the player has picked their first dragon
-	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests, Codex, Ranks
+	badges: { [string]: boolean }, -- red dot per menu: Dragons, Gear, Eggs, Pets, Worlds, Shop, Summon, Bosses, Quests, Codex, Ranks, Season
 }
 
 -- One world of the codex: what was ever owned, and the rewards for half and all of it.
@@ -239,6 +256,10 @@ export type Actions = {
 	setVolumes: ((music: number, effects: number) -> ())?, -- 0 to 1, a moment after the last change
 	setAmbient: ((on: boolean) -> ())?, -- save it; the settings window has switched the world already
 	claimLogin: (() -> ())?,
+	claimSeason: ((track: string, level: number) -> ())?,
+	claimSeasonAll: ((claims: { SeasonClaim }) -> ())?,
+	buySeasonItem: ((itemId: string) -> ())?,
+	chooseFlavor: ((flavor: string) -> ())?,
 	startRush: (() -> ())?,
 	useSecretKey: ((boss: string) -> ())?,
 	hatchFragments: ((boss: string) -> ())?,
