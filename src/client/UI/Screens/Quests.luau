@@ -154,7 +154,7 @@ local function build(ctx: Context.Context, content: Frame)
 			tab = "Daily"
 		end
 		for id, def in tabs do
-			kit:setSprite(def.root, "tile", if id == tab then C.amber else C.purple)
+			kit:setSprite(def.root, "tile", if id == tab then C.amber else C.main)
 		end
 		tabs.Weekly.root.Visible = weekly ~= nil
 		tabs.Gifts.root.Position = kit:at(0, if weekly then 242 else 121, 0, 0)
@@ -189,7 +189,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local rewards: { Types.Reward } = if login.calendar[i] then Parts.rewards(login.calendar[i]) else {}
 			local taken = i < login.day or i == login.day and login.claimedToday
 			local today = i == login.day
-			kit:setSprite(day.root, "slot", if i == #days then C.gold elseif today then C.green else C.purple)
+			kit:setSprite(day.root, "slot", if i == #days then C.gold elseif today then C.green else C.main)
 			local texts = {}
 			for n, reward in rewards do
 				if n == 1 then

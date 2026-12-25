@@ -3,8 +3,8 @@
 
 local UiTheme = {}
 
--- Uploaded assets/ui/ui_atlas.png. While this is empty the UI draws plain boxes instead.
-UiTheme.ATLAS_IMAGE = "rbxassetid://118723683275284"
+-- The color of all windows: "GreenBlue", "NightBlue" or "Purple". This one word changes the whole UI.
+UiTheme.LOOK = "NightBlue"
 
 -- Item pictures in 64 px frames, one column per rarity. While one is empty, the simpler icons
 -- in the atlas are used.
@@ -19,9 +19,7 @@ UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of
 UiTheme.MIN_CANVAS = Vector2.new(640, 338)
 
 UiTheme.Colors = {
-	ink = Color3.fromRGB(18, 11, 36),
 	white = Color3.fromRGB(255, 255, 255),
-	muted = Color3.fromRGB(178, 164, 220),
 	gold = Color3.fromRGB(255, 200, 48),
 	gem = Color3.fromRGB(82, 219, 255),
 	good = Color3.fromRGB(94, 255, 116),
@@ -30,7 +28,6 @@ UiTheme.Colors = {
 	hpLow = Color3.fromRGB(255, 38, 50),
 	energy = Color3.fromRGB(44, 169, 255),
 	xp = Color3.fromRGB(147, 82, 255),
-	purple = Color3.fromRGB(130, 72, 255),
 	blue = Color3.fromRGB(44, 137, 255),
 	green = Color3.fromRGB(47, 215, 89),
 	orange = Color3.fromRGB(255, 135, 22),
@@ -38,8 +35,53 @@ UiTheme.Colors = {
 	pink = Color3.fromRGB(255, 48, 166),
 	teal = Color3.fromRGB(24, 206, 187),
 	amber = Color3.fromRGB(255, 177, 12),
-	grey = Color3.fromRGB(116, 106, 150),
+	-- These five belong to the look; UiTheme.setLook replaces them.
+	ink = Color3.new(), -- outlines and the shade behind windows
+	main = Color3.new(), -- tabs and plain buttons
+	muted = Color3.new(), -- quiet text
+	grey = Color3.new(), -- buttons that can't be used
+	empty = Color3.new(), -- locked slots and missing stars
 }
+
+type Look = { atlas: string, ink: Color3, main: Color3, muted: Color3, grey: Color3, empty: Color3 }
+-- `atlas` is the uploaded assets/ui/ui_atlas_<look>.png. The frames in it have the same colors, from
+-- LOOKS in assets/ui/build_atlas.py. While it is empty the UI draws plain boxes instead.
+UiTheme.Looks = {
+	GreenBlue = {
+		atlas = "rbxassetid://121613065382424",
+		ink = Color3.fromRGB(6, 20, 28),
+		main = Color3.fromRGB(18, 142, 150),
+		muted = Color3.fromRGB(152, 206, 204),
+		grey = Color3.fromRGB(92, 126, 130),
+		empty = Color3.fromRGB(48, 88, 94),
+	},
+	NightBlue = {
+		atlas = "rbxassetid://124249162943536",
+		ink = Color3.fromRGB(8, 14, 34),
+		main = Color3.fromRGB(48, 104, 230),
+		muted = Color3.fromRGB(158, 182, 226),
+		grey = Color3.fromRGB(98, 114, 150),
+		empty = Color3.fromRGB(54, 74, 112),
+	},
+	Purple = {
+		atlas = "rbxassetid://118723683275284",
+		ink = Color3.fromRGB(18, 11, 36),
+		main = Color3.fromRGB(130, 72, 255),
+		muted = Color3.fromRGB(178, 164, 220),
+		grey = Color3.fromRGB(116, 106, 150),
+		empty = Color3.fromRGB(74, 62, 108),
+	},
+} :: { [string]: Look }
+
+UiTheme.ATLAS_IMAGE = ""
+function UiTheme.setLook(name: string)
+	local look = UiTheme.Looks[name]
+	assert(look, "UiTheme has no look called " .. name)
+	local colors = UiTheme.Colors
+	colors.ink, colors.main, colors.muted, colors.grey, colors.empty = look.ink, look.main, look.muted, look.grey, look.empty
+	UiTheme.ATLAS_IMAGE = look.atlas
+end
+UiTheme.setLook(UiTheme.LOOK)
 
 -- How much of the world shines through the frames (0 is solid). Text and icons always stay solid.
 -- `card` is higher because it lies on top of a panel, which already hides most of the world.

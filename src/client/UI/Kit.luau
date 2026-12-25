@@ -125,7 +125,7 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 	if Theme.ATLAS_IMAGE == "" then
 		-- Not uploaded yet: frames become flat boxes, icons stay empty.
 		target.BackgroundTransparency = if entry.slice then 0 else 1
-		target.BackgroundColor3 = if tint then tint:Lerp(C.ink, 0.35) else Color3.fromRGB(44, 31, 84)
+		target.BackgroundColor3 = if tint then tint:Lerp(C.ink, 0.35) else C.empty
 		return
 	end
 	target.Image = Theme.ATLAS_IMAGE
@@ -356,7 +356,7 @@ function Kit.tap(self: Kit, parent: Instance, name: string, x: number, y: number
 end
 
 function Kit.button(self: Kit, parent: Instance, x: number, y: number, w: number, h: number, options: ButtonOptions, props: Props?): Button
-	local color = options.color or C.purple
+	local color = options.color or C.main
 	local enabled = true
 	local root: ImageButton
 	root = self:tap(parent, "button", x, y, w, h, color, nil, props)
@@ -449,7 +449,7 @@ function Kit.grid(self: Kit, parent: Instance, x: number, y: number, w: number, 
 		Size = self:size(w, h),
 		CanvasSize = UDim2.new(),
 		ScrollBarThickness = self:px(4),
-		ScrollBarImageColor3 = C.purple,
+		ScrollBarImageColor3 = C.main,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
 	}, props), parent) :: ScrollingFrame
@@ -561,7 +561,7 @@ function Kit.stars(self: Kit, parent: Instance, x: number, y: number): (number) 
 	end
 	return function(count: number)
 		for i, image in images do
-			self:setSprite(image, "star", if i <= count then C.gold else Color3.fromRGB(70, 56, 112))
+			self:setSprite(image, "star", if i <= count then C.gold else C.empty)
 		end
 	end
 end

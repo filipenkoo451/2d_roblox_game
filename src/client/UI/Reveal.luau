@@ -582,7 +582,7 @@ function Reveal.welcome(kit: Kit.Kit, gui: ScreenGui, gold: string, away: string
 	local card = kit:image(layer, "panel", 0, 0, 340, 210 + (if xp then 28 else 0) + (if gained > 0 then 16 else 0), nil, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, 0) })
 	kit:text(card, "WELCOME BACK!", 0, 16, 340, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	kit:image(card, "chest", 122, 42, 96, 96)
-	kit:text(card, "YOUR DRAGONS KEPT FIGHTING FOR " .. away, 20, 142, 300, 24, { align = "center", wrap = true })
+	kit:text(card, "YOUR DRAGONS FOUGHT FOR " .. away, 20, 142, 300, 24, { align = "center", wrap = true })
 	local function row(icon: string, text: string, y: number, color: Color3)
 		local width = #text * Theme.TEXT * 2
 		local left = (340 - width - 30) / 2

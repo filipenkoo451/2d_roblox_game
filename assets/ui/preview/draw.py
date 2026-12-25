@@ -12,7 +12,6 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
-ATLAS = Image.open(os.path.join(HERE, "..", "ui_atlas.png")).convert("RGBA")
 ASSETS = os.path.join(HERE, "..", "..")
 FILES = {"icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
@@ -20,12 +19,12 @@ problems = set()
 
 
 def load(ref):
-    if ref == "atlas":
-        return ATLAS
     if ref in images:
         return images[ref]
     if ref in FILES:
         images[ref] = Image.open(FILES[ref]).convert("RGBA")
+    elif ref.startswith("atlas:"):
+        images[ref] = Image.open(os.path.join(HERE, "..", "ui_atlas_%s.png" % ref.split(":")[1])).convert("RGBA")
     elif ref.startswith("enemy:"):
         name = ref.split(":")[1]
         images[ref] = Image.open(os.path.join(ASSETS, "sprites", "bosses" if name.startswith("boss") else "mobs", name + ".png")).convert("RGBA")

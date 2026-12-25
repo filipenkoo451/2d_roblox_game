@@ -62,7 +62,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 	end)
 	local soon = kit:image(content, "card", 0, 34, 570, 206)
-	kit:image(soon, "rays", 189, 0, 192, 192, C.purple, { ImageTransparency = 0.5 })
+	kit:image(soon, "rays", 189, 0, 192, 192, C.main, { ImageTransparency = 0.5 })
 	kit:image(soon, "shop", 237, 34, 96, 96)
 	kit:text(soon, "THE MERCHANT IS UNPACKING", 0, 10, 570, 18, { size = 2, align = "center", color = C.gold, outline = true })
 	kit:text(soon, "NOTHING TO BUY HERE YET. COME BACK SOON!", 0, 150, 570, 12, { align = "center", outline = true })
@@ -78,7 +78,7 @@ local function build(ctx: Context.Context, content: Frame)
 		soon.Visible = #list == 0
 		grid.root.Visible = #list > 0
 		for id, tab in tabs do
-			tab.setColor(if id == section then C.amber else C.purple)
+			tab.setColor(if id == section then C.amber else C.main)
 		end
 	end
 	refresh()

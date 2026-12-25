@@ -60,7 +60,7 @@ function Popups.chooseMythic(ctx: Context.Context)
 	local grid: Kit.Grid
 	grid = kit:grid(body, 0, 2, 384, 144, 123, 100, function(cell)
 		local entry: Types.DragonOdds
-		local root = kit:tap(cell, "slot", 0, 0, 123, 100, C.purple, function()
+		local root = kit:tap(cell, "slot", 0, 0, 123, 100, C.main, function()
 			chosen = entry
 			claim.setText("CLAIM " .. string.upper(entry.name))
 			claim.setEnabled(true)

@@ -18,7 +18,7 @@ local Types = require(UI:WaitForChild("Types"))
 
 local C = Theme.Colors
 local BLACK = Color3.new(0, 0, 0)
-local EMPTY = Color3.fromRGB(150, 134, 200) -- light enough to see the black shape on it
+local EMPTY = C.muted -- light enough to see the black shape on it
 local SHOWN_GEAR = "Epic" -- a gear piece counts in any rarity; the picture needs one
 local RIGHT = 394
 local RIGHT_W = Context.WIDTH - RIGHT
