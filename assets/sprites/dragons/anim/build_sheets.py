@@ -7,6 +7,7 @@ Input:  assets/sprites/dragons/anim/<name>/idle_0..3.png and/or walk_0..2.png,
 Output: assets/sprites/dragons/dragon_<name>_sheet.png        (4 columns x 2 rows)
         assets/sprites/dragons/dragon_<name>_sheet_flash.png  (white silhouettes, same grid)
 Row 0 = idle/fly frames, row 1 = walk frames (stand, left step, right step).
+An optional attack.png (open mouth, same canvas) goes in cell (3,1), shown just after each shot.
 Cell (0,0) is always a full frame: idle_0 if it exists, else the still.
 Run from the repo root: python3 assets/sprites/dragons/anim/build_sheets.py [names...]
 Prints the SpriteSheets `frames` lines for each dragon.
@@ -39,6 +40,12 @@ def build(name):
         sheet.alpha_composite(f, ((i % 4) * F, (i // 4) * F))
     for i, f in enumerate(walk):
         sheet.alpha_composite(f, (i * F, F))
+    attack = A + f"{name}/attack.png"
+    if os.path.exists(attack):
+        assert len(row0) < 8, f"{name}: cell (3,1) is taken by an idle frame"
+        a = Image.open(attack).convert("RGBA")
+        assert a.size == (F, F), f"{name}: attack size {a.size} != still {F}"
+        sheet.alpha_composite(a, (3 * F, F))
     sheet.save(D + f"dragon_{name}_sheet.png")
     flash(sheet).save(D + f"dragon_{name}_sheet_flash.png")
     v = lambda c, r: f"Vector2.new({c}, {r})"
@@ -52,7 +59,8 @@ def build(name):
     else:
         walk_cells = idle_cells
     print(f"{name}: sheet {sheet.size}")
-    print(f"\t\tframes = {{ idle = {{ {', '.join(idle_cells)} }}, walk = {{ {', '.join(walk_cells)} }} }},")
+    extra = f", attack = {{ {v(3, 1)} }}" if os.path.exists(A + f"{name}/attack.png") else ""
+    print(f"\t\tframes = {{ idle = {{ {', '.join(idle_cells)} }}, walk = {{ {', '.join(walk_cells)} }}{extra} }},")
 
 
 if __name__ == "__main__":
