@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-067 (S2, logic and GUI):** at the level cap (50 until World 2 opens) a squad that loses to the world boss farms "until the next level-up", which can't come. The boss is never tried again by itself (one try in 30 minutes), and the note says "BOSS 50 AGAIN AT LV51". The level plate stays at "0/176K", and the welcome-back window promises XP that isn't paid at the cap. Seen on the real server, 2026-12-25.
+- **BUG-067, the texts (S3, GUI):** at the level cap the level plate stays at "0/176K", the retry note has no text for the new countdown (`afterWaves`), and the welcome-back window promises XP that isn't paid. The menus chat is on it.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -89,3 +89,4 @@ Each has a regular test now.
 - **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
 - **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
 - **PRs 216 and 219 (2026-12-25), the cheat check before launch:** a fuse list with a hole used 2 pieces instead of 3. Leaderboard spam used up the server's read budget. A Secret Key was lost by leaving mid-fight, and the first fix let an ultimate, pause and leave keep the reward and the key. Hatch-skip odds were wrong for eggs whose dragon is already chosen.
+- **PR 222 (2026-12-25):** BUG-067 at the level cap a squad that lost to the world boss never tried it again by itself. Now it does after 10 cleared waves.
