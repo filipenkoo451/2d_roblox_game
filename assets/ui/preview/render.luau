@@ -646,6 +646,22 @@ do
 	Hud.init(function(kind, value)
 		table.insert(sent, { kind, value })
 	end)
+	-- Roblox's chat starts closed and stays away from our windows, unless the player is typing.
+	do
+		local core, chat = world.services.StarterGui, world.services.TextChatService
+		local chatWindow, chatBar = chat:FindFirstChild("ChatWindowConfiguration"), chat:FindFirstChild("ChatInputBarConfiguration")
+		world.advance(2)
+		assert(core.ChatActive == false, "the chat should start closed")
+		assert(core[tostring(roblox.Enum.CoreGuiType.PlayerList)] == false, "the player list should be off")
+		assert(chatWindow.Enabled and chatBar.Enabled, "the chat should work during the fight")
+		Hud.app().open("Shop")
+		assert(not chatWindow.Enabled and not chatBar.Enabled, "the chat covers a window")
+		chatBar.IsFocused = true
+		assert(chatWindow.Enabled and chatBar.Enabled, "the chat vanished while typing")
+		chatBar.IsFocused = false
+		Hud.app().close()
+		assert(chatWindow.Enabled and chatBar.Enabled, "the chat didn't come back")
+	end
 	Hud.updateCard(1, 200, 242, 40)
 	Hud.showSkill({ name = "Quake", by = "BOSS", target = "AOE", color = roblox.Color3.fromRGB(230, 60, 60) })
 	Hud.setControls({ speed = 2, auto = true, paused = false })

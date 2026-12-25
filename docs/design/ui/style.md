@@ -26,3 +26,7 @@ After any atlas change: upload `ui_atlas.png` and put the new id in `UiTheme.ATL
 - Every number goes through `Format.short`: at most 6 letters (`15.2QA`, then `1.2E45`), `INF` for infinite and `0` for broken values. `tests/specs/format.luau` checks it.
 - A label that shows a live number gets `fit = true`: if it still gets too long, the text shrinks inside its box. Bars do this by themselves.
 - A bar with text is at least 14 units high, so the outlined letters fill about two thirds of it. The font only looks right at 8 units (or 16), so make the box bigger instead of the text smaller.
+
+## Roblox's own windows
+
+`src/client/UI/RobloxUi.luau` closes the chat at the start, puts it in the middle between our menus, hides it while a window or scene is open, and turns the player list off. Studio screenshots leave these windows out: check them on a real server.

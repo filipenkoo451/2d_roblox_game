@@ -69,7 +69,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 	}
 
 	-- Instances ------------------------------------------------------------------
-	local EVENTS = { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseLeave", "Destroying", "PlayerAdded", "PlayerRemoving", "InputBegan" }
+	local EVENTS = { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseLeave", "Destroying", "PlayerAdded", "PlayerRemoving", "InputBegan", "ChildAdded", "ChildRemoved" }
 	local methods = {}
 	local live = 0
 	local meta = {}
@@ -103,9 +103,15 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			local old = self.props.Parent
 			if old then
 				table.remove(old.children, table.find(old.children, self))
+				if old.events.ChildRemoved then
+					old.events.ChildRemoved:Fire(self)
+				end
 			end
 			if value then
 				table.insert(value.children, self)
+				if value.events.ChildAdded then
+					value.events.ChildAdded:Fire(self)
+				end
 			end
 		end
 		self.props[key] = value
@@ -214,6 +220,24 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			end,
 		},
 	}
+	-- Roblox's own windows: SetCore fails at first, like in a real game.
+	local coreCalls = 0
+	services.StarterGui = new("StarterGui")
+	rawset(services.StarterGui, "SetCore", function(self, name, value)
+		coreCalls += 1
+		assert(coreCalls > 2, "SetCore: " .. name .. " has not been registered by the CoreScripts")
+		self[name] = value
+	end)
+	rawset(services.StarterGui, "SetCoreGuiEnabled", function(self, kind, enabled)
+		self[tostring(kind)] = enabled
+	end)
+	services.TextChatService = new("TextChatService")
+	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration" } do
+		local config = new(name)
+		config.Enabled = true
+		config.IsFocused = false
+		config.Parent = services.TextChatService
+	end
 	services.GuiService.TopbarInset = topbar
 	services.UserInputService.PreferredInput = "Touch"
 	renderSteps = services.RunService.RenderStepped
