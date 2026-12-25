@@ -94,13 +94,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(112, 65), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Blazehorn = {
-		image = "rbxassetid://70758835127438", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://90270406187523",
+		image = "rbxassetid://118104386249826", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://117920425510790",
 		aura = "rbxassetid://74124761590258",
 		size = 192,
 		bust = Vector2.new(157, 55), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(176, 66), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Goldenroot = {
 		image = "rbxassetid://126741728053565", -- sheet: 4 x 2 frames
@@ -165,12 +166,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- Filip 2026-12-23: wings spread, it flies
 	},
 	Borealyx = {
-		image = "rbxassetid://120023193403679",
-		flash = "rbxassetid://112378037469374",
+		image = "rbxassetid://132949486056021", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://117296073225727",
 		aura = "rbxassetid://122413615804158",
 		size = 192,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(158, 78), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		mouth = Vector2.new(165, 92), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Sootling = {
 		image = "rbxassetid://120749043595584", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -221,13 +224,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(114, 73), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Crucibrax = {
-		image = "rbxassetid://101557792733681", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://130933597122281",
+		image = "rbxassetid://80303826647697", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://119299792245225",
 		aura = "rbxassetid://78157279351985",
 		size = 192,
 		bust = Vector2.new(150, 115), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(170, 114), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Umbravex = {
 		image = "rbxassetid://138170289131137",
