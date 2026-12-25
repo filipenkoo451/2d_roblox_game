@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Products = require(ConfigFolder:WaitForChild("Products")) :: any
+local Season = require(ConfigFolder:WaitForChild("Season")) :: any
 local Summons = require(ConfigFolder:WaitForChild("Summons")) :: any
 
 local HatchSkip = require(script.Parent:WaitForChild("HatchSkip"))
@@ -556,12 +557,22 @@ function actions.BuyGems(player, _data, payload)
 	return { ok = true }
 end
 
+-- A season's pass is sold only while that season runs; other passes always are.
+local function passInSeason(passKey: string): boolean
+	for seasonId, info in Season.List do
+		if info.passKey == passKey then
+			return Season.current(os.time()) == seasonId
+		end
+	end
+	return true
+end
+
 function actions.BuyPass(player, _data, payload)
 	local pass = if type(payload.key) == "string" then Products.Passes[payload.key] else nil
 	if not pass then
 		return fail("BadRequest")
 	end
-	if pass.id == 0 or (payload.key == "StarterPack" and not starterPackReady()) then
+	if pass.id == 0 or (payload.key == "StarterPack" and not starterPackReady()) or not passInSeason(payload.key) then
 		return fail("NotForSale")
 	end
 	if sessionOf(player).owned[payload.key] then
