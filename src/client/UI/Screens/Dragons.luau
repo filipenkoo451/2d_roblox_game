@@ -30,6 +30,11 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		return if dragon.level >= dragon.maxLevel then "Stars" else nil
 	end
+	-- How the player's own level goes up, for dragons that have caught up with it.
+	local function raiseLevel(): string
+		local capped, world = Parts.levelCap(state)
+		return if not capped then "WIN WAVES TO GO HIGHER" elseif world then `BEAT WORLD {world}'S BOSS` else "TOP LEVEL REACHED"
+	end
 
 	local squadText = kit:text(content, "", 2, 1, 160, 9, { color = C.gold })
 	local countText = kit:text(content, "", 170, 1, 162, 9, { align = "right", color = C.muted })
@@ -184,7 +189,7 @@ local function build(ctx: Context.Context, content: Frame)
 				setAllCost(Format.short(cheapest))
 			else
 				levelAllLabel.Text = if atMyLevel then "YOUR SQUAD IS AT YOUR LEVEL" else "YOUR SQUAD IS FULLY LEVELED"
-				setAllCost(if atMyLevel then "WIN WAVES TO GO HIGHER" else "STARS RAISE THE LIMIT")
+				setAllCost(if atMyLevel then raiseLevel() else "STARS RAISE THE LIMIT")
 			end
 			levelAll.setEnabled(all.levels > 0)
 			local step = state.tutorial
@@ -226,7 +231,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local cap = levelCap(dragon)
 		local follows = dragon.levelCost == 0 -- the prototype squad levels with the player
 		levelLabel.Text = if follows then "LEVELS UP" elseif cap == "Player" then "AT YOUR LEVEL" elseif cap then "MAX LEVEL" else "LEVEL UP"
-		setCost(if follows then "WITH YOU" elseif cap == "Player" then "WIN WAVES TO GO HIGHER" elseif cap then "NEEDS STARS" else Format.short(dragon.levelCost))
+		setCost(if follows then "WITH YOU" elseif cap == "Player" then raiseLevel() elseif cap then "NEEDS STARS" else Format.short(dragon.levelCost))
 		levelUp.setEnabled(not follows and cap == nil and state.player.gold >= dragon.levelCost)
 		local inSquad = table.find(state.team, dragon.uid) ~= nil
 		squad.setText(if inSquad then "REMOVE" else "JOIN SQUAD")

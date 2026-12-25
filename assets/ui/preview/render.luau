@@ -329,6 +329,30 @@ for _, device in DEVICES do
 	store:patch({ retry = false })
 	assert(world.gui.GameUi.Hud.Retry.props.Visible == false, "the retry button should go")
 	save(world, device, "retry_over")
+	-- At the level cap (BUG-067): no level to wait for, and the next world raises the cap.
+	local old, oldWorlds = store.state.player, store.state.worlds
+	local function atCap(level, opened, after)
+		local p, w = table.clone(old), {}
+		p.level, p.xp, p.xpNeeded = level, 0, 176000
+		for i, item in oldWorlds do
+			w[i] = table.clone(item)
+			w[i].unlocked = i <= opened
+		end
+		store:patch({ player = p, worlds = w, retry = { wave = 50, after = after, boss = true } })
+	end
+	atCap(50, 1, 10)
+	save(world, device, "cap")
+	app.open("Dragons")
+	world.advance(1)
+	save(world, device, "cap_dragons")
+	app.close()
+	atCap(400, 8, 1)
+	save(world, device, "cap_last")
+	app.open("Dragons")
+	world.advance(1)
+	save(world, device, "cap_last_dragons")
+	app.close()
+	store:patch({ player = old, worlds = oldWorlds, retry = false })
 	app.showVictory(1, { gold = 48200, gems = 100, egg = "Epic" })
 	world.advance(2)
 	save(world, device, "victory")
@@ -791,6 +815,16 @@ do
 	world.advance(0.5)
 	save(world, device, "live_offline")
 	reveal():Destroy()
+	-- At the level cap the XP is lost, so the window leaves it out (BUG-067).
+	local level = world.player:GetAttribute("Level")
+	world.player:SetAttribute("Level", 50 * (world.player:GetAttribute("WorldsOpened") or 1))
+	world.advance(2)
+	push("CombatEvent", "OfflineEarnings", { gold = 12400, xp = 543000, levels = 0, seconds = 27120 })
+	world.advance(0.5)
+	assert(not shows(reveal(), "+543K XP"), "no XP arrives at the level cap")
+	save(world, device, "live_offline_cap")
+	reveal():Destroy()
+	world.player:SetAttribute("Level", level)
 	-- The window says how long was paid, not how long the player was away (BUG-060).
 	for _, case in { { "8H (MAX)", false }, { "10H (MAX)", true }, { "8H (MAX)", true, 28800 } } do
 		world.player:SetAttribute("Pass_VIP", case[2])

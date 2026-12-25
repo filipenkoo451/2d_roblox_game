@@ -127,7 +127,12 @@ local function listenToFight()
 				Hud.app().showBoss({ id = boss.id, name = boss.name, title = boss.title, tier = data.bossTier, element = boss.element })
 			end
 		elseif kind == "OfflineEarnings" and (data.gold >= 1 or (data.xp or 0) >= 1) then
-			Hud.app().showWelcome("+" .. Format.short(data.gold), paidTime(data), if (data.xp or 0) >= 1 then "+" .. Format.short(data.xp) .. " XP" else nil, data.levels)
+			-- At the level cap the server drops the XP, so the window doesn't promise it.
+			local capped = (player:GetAttribute("Level") or 1) :: number >= CombatConfig.levelCap((player:GetAttribute("WorldsOpened") or 1) :: number)
+			local xp = if capped then 0 else data.xp or 0
+			if data.gold >= 1 or xp >= 1 or (data.levels or 0) >= 1 then
+				Hud.app().showWelcome("+" .. Format.short(data.gold), paidTime(data), if xp >= 1 then "+" .. Format.short(xp) .. " XP" else nil, data.levels)
+			end
 		end
 	end)
 end

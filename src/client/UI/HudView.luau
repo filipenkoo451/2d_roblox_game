@@ -395,11 +395,12 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local fightLeft: number? = nil -- the world boss fight: seconds left in fight time
 	local function refresh(changedOrNil: { [string]: boolean }?)
 		local changed = changedOrNil or all()
-		if changed.player then
+		if changed.player or changed.worlds then
 			local p = state.player
-			levelText.Text = "LEVEL " .. p.level
-			xpBar.set(p.xp / math.max(1, p.xpNeeded));
-			(xpBar.label :: TextLabel).Text = Format.short(p.xp) .. "/" .. Format.short(p.xpNeeded)
+			local capped, world = Parts.levelCap(state)
+			levelText.Text = `LEVEL {p.level}{if capped then " MAX" else ""}`
+			xpBar.set(if capped then 1 else p.xp / math.max(1, p.xpNeeded));
+			(xpBar.label :: TextLabel).Text = if not capped then Format.short(p.xp) .. "/" .. Format.short(p.xpNeeded) elseif world then "BEAT WORLD " .. world else "TOP LEVEL"
 			goldText.Text = Format.short(p.gold)
 			gemText.Text = Format.short(p.gems)
 		end
@@ -412,7 +413,10 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		if changed.wave or changed.rush or changed.retry then
 			local again = if state.rush and state.rush.stage or fightLeft then nil else state.retry or nil
 			local what = if again and again.boss then "BOSS" else "WAVE"
-			bestText.Text = if again then `{what} {again.wave} AGAIN AT LV{again.level}` else `WORLD {state.wave.world}  BEST {state.wave.best}`
+			bestText.Text = if again and again.level then `{what} {again.wave} AGAIN AT LV{again.level}`
+				elseif again and again.after then `{what} {again.wave} IN {again.after} {if again.after == 1 then "WAVE" else "WAVES"}`
+				elseif again then "UPGRADE YOUR DRAGONS"
+				else `WORLD {state.wave.world}  BEST {state.wave.best}`
 			if again then
 				retry.setText(`FIGHT {what} {again.wave}`)
 			end
