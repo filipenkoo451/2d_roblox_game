@@ -77,7 +77,7 @@ Products.Passes = {
 	},
 	-- Sold only while its season runs (Config/Season); the server checks the dates.
 	Season1 = {
-		id = 0, -- not created on Roblox yet
+		id = 2132933701,
 		robux = 499,
 		name = "Season 1 Pass",
 		description = "Raise Sugarmaw, a Mythic dragon that grows as you play, and unlock the pass rewards of all 30 levels. Season 1 ends on February 14, 2027.",
