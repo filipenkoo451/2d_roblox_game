@@ -23,16 +23,22 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "" }
 end
 
--- The pass dragon as it looks now. Every look is a dragon id of its own (`forms`, the last one is the
--- grown dragon); one without a picture yet shows the grown dragon.
+-- The pass dragon's looks, each a dragon id of its own: first the baby, last the grown dragon.
+-- (`passDragon` is the config from before `forms`.)
+local function formsOf(info: Season.SeasonInfo): { string }
+	local config = info :: any
+	return config.forms or { config.passDragon }
+end
+
+-- The pass dragon as it looks now; a look without a picture yet shows the grown dragon.
 local function lookOf(info: Season.SeasonInfo, season: Types.Season): string
 	local flavored = info.flavors[season.flavor or ""]
 	if flavored then
 		return flavored
 	end
-	local forms: { string } = (info :: any).forms or { info.passDragon }
+	local forms = formsOf(info)
 	local form = forms[math.clamp(season.look, 1, #forms)]
-	return if (SpriteSheets :: any)[form] then form else info.passDragon
+	return if (SpriteSheets :: any)[form] then form else forms[#forms]
 end
 
 -- A dragon standing on the lower edge of a w x h box. Its picture has empty room around the dragon,
@@ -55,7 +61,12 @@ local function build(ctx: Context.Context, content: Frame)
 		return function() end
 	end
 	local info = Season.List[first.id]
-	local passInfo = dragonInfo(info.passDragon)
+	local forms = formsOf(info)
+	local grown = forms[#forms]
+	local passInfo = dragonInfo(grown)
+	-- The levels where it grows. The last look of all, in `growsAt` too, is the flavor.
+	local growth = table.move(info.growsAt, 1, #info.growsAt - 1, 1, {})
+	local flavorAt = info.growsAt[#info.growsAt]
 	local tab = if ctx.arg == "Shop" then "Shop" else "Season"
 	local refresh: () -> ()
 
@@ -99,14 +110,13 @@ local function build(ctx: Context.Context, content: Frame)
 		local plate = kit:image(body, "slot", 0, 0, 118, 118, Theme.Rarity[passInfo.rarity] or C.main)
 		-- The grown dragon, and the level where it looks like this.
 		local _, draw = portrait(kit, plate, 5, 5, 108, 95, 130)
-		draw(info.passDragon, passInfo.element)
-		local forms: { string } = (info :: any).forms or {}
+		draw(grown, passInfo.element)
 		if #forms > 1 then
-			kit:text(plate, "AT LEVEL " .. info.growsAt[#forms - 1], 0, 103, 118, 9, { align = "center", color = C.gold, outline = true })
+			kit:text(plate, "AT LEVEL " .. growth[#growth], 0, 103, 118, 9, { align = "center", color = C.gold, outline = true })
 		end
 		kit:text(body, string.upper(passInfo.displayName), 126, 2, 200, 9, { color = C.gold, outline = true })
 		kit:text(body, string.upper(passInfo.rarity) .. " DRAGON", 330, 2, 122, 9, { align = "right", color = Theme.Rarity[passInfo.rarity] })
-		kit:text(body, `YOURS RIGHT AWAY. IT GROWS AT LEVELS {listed(info.growsAt)}.`, 126, 15, 326, 22, { wrap = true, top = true })
+		kit:text(body, `YOURS RIGHT AWAY. IT GROWS AT LEVELS {listed(growth)}.`, 126, 15, 326, 22, { wrap = true, top = true })
 		local y = 41
 		local function line(icon: string, text: string)
 			kit:image(body, icon, 126, y, 14, 14, if icon == "star" then C.gold else nil)
@@ -255,7 +265,7 @@ local function build(ctx: Context.Context, content: Frame)
 				addCell("pass", 16 + CELL_H + 2)
 			end
 			if season then
-				header.Text = if table.find(info.growsAt, level) then level .. " GROWS" else "LEVEL " .. level
+				header.Text = if table.find(growth, level) then level .. " GROWS" elseif level == flavorAt then level .. " FLAVOR" else "LEVEL " .. level
 				header.TextColor3 = if level <= season.level then C.gold else C.muted
 				for _, update in cells do
 					update(season)
@@ -283,7 +293,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local form = if reward.dragon then dragonInfo(reward.dragon) else nil
 		local plate = kit:image(card, "slot", 13, 7, 86, 76, if form then Theme.Rarity[form.rarity] or C.main else C.main)
 		if reward.dragon then
-			local _, draw = portrait(kit, plate, 4, 3, 78, 69, 92)
+			local _, draw = portrait(kit, plate, 4, 3, 78, 71, 80)
 			draw(reward.dragon, (form :: any).element)
 			if item.reward.star then
 				kit:image(plate, "star", 58, 48, 24, 24, C.gold)
@@ -353,7 +363,7 @@ local function build(ctx: Context.Context, content: Frame)
 		sprite.ImageTransparency = if season.ownsPass then 0 else 0.45
 		asleep.Visible = not season.ownsPass
 		local nextGrowth: number? = nil
-		for _, at in info.growsAt do
+		for _, at in growth do
 			if season.level < at and not nextGrowth then
 				nextGrowth = at
 			end
@@ -362,6 +372,7 @@ local function build(ctx: Context.Context, content: Frame)
 			then "ASLEEP: NEEDS THE PASS"
 			elseif nextGrowth then "GROWS AT LEVEL " .. nextGrowth
 			elseif season.flavor then string.upper(season.flavor) .. " FLAVOR"
+			elseif season.level < flavorAt then "FLAVOR AT LEVEL " .. flavorAt
 			else "FULLY GROWN"
 		levelText.Text = `LEVEL {season.level} OF {Season.LEVELS}`
 		bar.set(season.progress / math.max(1, season.perLevel));
