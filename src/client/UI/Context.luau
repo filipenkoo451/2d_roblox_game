@@ -28,6 +28,7 @@ export type Context = {
 export type Screen = {
 	title: string,
 	icon: string,
+	winter: boolean?, -- drawn in the winter event's own look (UI/Winter)
 	build: (ctx: Context, content: Frame) -> (changed: Changed?) -> (),
 }
 

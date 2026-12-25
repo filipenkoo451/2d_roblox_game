@@ -17,6 +17,7 @@ local Format = require(UI:WaitForChild("Format"))
 local Kit = require(UI:WaitForChild("Kit"))
 local Parts = require(UI:WaitForChild("Parts"))
 local Reveal = require(UI:WaitForChild("Reveal"))
+local Winter = require(UI:WaitForChild("Winter"))
 local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
@@ -161,7 +162,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		return frame
 	end
 
-	local function context(owner: string, arg: any?): Context.Context
+	local function context(owner: string, arg: any?, ownKit: Kit.Kit?): Context.Context
+		local kit = ownKit or kit
 		return {
 			kit = kit,
 			store = store,
@@ -194,6 +196,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				}, dialog).Activated:Connect(closeDialog)
 				local at = window.at
 				local frame = trap(kit:image(dialog, "panel", at.X + (WINDOW.X - w) // 2, at.Y + (WINDOW.Y - h) // 2, w, h, nil, { Active = true, ZIndex = 2 }))
+				if ownKit then
+					Winter.dress(ownKit, frame, w, h)
+				end
 				kit:text(frame, title, 12, 10, w - 60, 14, { color = C.gold, outline = true })
 				local x = kit:button(frame, w - 40, 6, 34, 22, { color = C.red, onTap = closeDialog }, { Name = "Close" })
 				kit:icon(x.root, "close", 13, 5)
@@ -290,13 +295,17 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		local x = math.max(SIDEBAR + 2, (canvas.X - WINDOW.X) / 2)
 		local y = math.max(top, math.min(top + 30, (canvas.Y - WINDOW.Y) / 2))
 		local frame = trap(kit:image(root, "panel", x, y, WINDOW.X, WINDOW.Y, nil, { Active = true, ZIndex = 2 }))
+		local winterKit = if screen.winter then Winter.kit(kit.k) else nil
+		if winterKit then
+			Winter.dress(winterKit, frame, WINDOW.X, WINDOW.Y)
+		end
 		kit:image(frame, screen.icon, 9, 6, 22, 22)
 		kit:text(frame, screen.title, 36, 10, 300, 16, { size = 2, color = C.gold, outline = true })
 		local closeButton = kit:button(frame, WINDOW.X - 40, 6, 34, 22, { color = C.red, onTap = close }, { Name = "Close" })
 		kit:icon(closeButton.root, "close", 13, 5)
 
 		local content = kit:box(frame, 8, 30, Context.WIDTH, Context.HEIGHT, { Name = "Content" })
-		local ctx = context("window", arg)
+		local ctx = context("window", arg, winterKit)
 		local view = { name = name, arg = arg, byGame = byGame, root = root, at = Vector2.new(x, y), closeButton = closeButton.root :: GuiObject, refresh = function(_: Context.Changed?) end }
 		window = view
 		view.refresh = screen.build(ctx, content)

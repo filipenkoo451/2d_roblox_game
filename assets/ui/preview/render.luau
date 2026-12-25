@@ -24,6 +24,7 @@ local overrides = {
 		theme.setLook(look)
 		theme.ATLAS_IMAGE = "atlas:" .. look
 		theme.CANE_IMAGE = "cane"
+		theme.WINTER_IMAGE = if process.args[3] == "nowinter" then "" else "winter"
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
@@ -143,7 +144,7 @@ local function mount(device, newcomer)
 end
 
 -- Opens a dialog the way a player would: by tapping the button that shows `text`.
-local function tap(world, text)
+local function tap(world, text, wait)
 	local function find(inst)
 		if inst.props.Visible == false then
 			return nil
@@ -165,7 +166,7 @@ local function tap(world, text)
 		target = target.props.Parent
 	end
 	target.events.Activated:Fire()
-	world.advance(0.6)
+	world.advance(wait or 0.6)
 end
 
 local function save(world, device, name)
@@ -856,8 +857,9 @@ do
 		return n
 	end
 	Hud.app().open("Season")
-	tap(world, "CLAIM ALL (10)")
-	world.advance(0.3)
+	tap(world, "CLAIM ALL (10)", 0.2)
+	save(world, device, "live_season_burst")
+	world.advance(0.7)
 	assert(count("ClaimAllSeason") == 1 and count("ClaimSeason") == 0, "claim all should be one request")
 	save(world, device, "live_season_claimed")
 	assert(shows(world.gui, "CLAIM ALL (1)"), "the egg that didn't fit should stay")
