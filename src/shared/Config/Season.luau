@@ -49,7 +49,10 @@ local Season = {}
 Season.ENABLED = true
 
 Season.LEVELS = 30
-Season.CANES_PER_LEVEL = 150 -- level 1 is free, so level 30 needs 29 x 150 = 4,350 canes
+-- Level 1 is free, so level 30 needs 29 x 100 = 2,900 canes: 25 days at 30 minutes a day. It was
+-- 150 (37 days), too long for players who can only join in January. Lowering it is safe at any
+-- time; raising it would take levels away from players.
+Season.CANES_PER_LEVEL = 100
 
 -- About 120 canes a day for 30 minutes of play, 160 for 1.5 hours and 260 for 4 hours.
 Season.Earn = {

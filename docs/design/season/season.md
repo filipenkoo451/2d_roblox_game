@@ -33,8 +33,29 @@ Switched on 2026-12-25, while the game is private. A test fails if it is on and 
 When the game goes public:
 
 1. Put the Season 1 Pass on sale at 499 Robux on Roblox at the same time (it is off sale until then). Steps: `docs/design/monetization/product-list.md`.
-2. If that is after about January 7, lower `CANES_PER_LEVEL`. Someone who plays 30 minutes a day needs about 37 days for all 30 levels.
+2. If many players can only join after January 21 (under 16s wait for a Roblox review), lower `CANES_PER_LEVEL` again. See the next section.
 3. Take the pass off sale after February 14.
+
+## Canes per level: 100 (was 150)
+
+Lowered on 2026-12-25, because players under 16 probably can't join before about January 7. Days for all 30 levels, if the player claims every daily quest, and the last day to start and still finish by February 14:
+
+| Play a day | Canes a day | At 150 | At 100 |
+|---|---|---|---|
+| 30 minutes | about 120 | 37 days, January 9 | 25 days, January 21 |
+| 1.5 hours | about 160 | 28 days, January 18 | 19 days, January 27 |
+| 4 hours | about 260 | 17 days, January 29 | 12 days, February 3 |
+
+A player who misses days needs to start earlier. Rewards, shop prices and canes per day are the same, so a faster season gives nothing extra, only sooner. Someone who just reaches level 30 has earned enough canes for both event dragons (2,800).
+
+Day a regular player (1.5 h a day, `player-sim` with the event, the shop and the real season dragons, seeds 1 to 4) beats World 8:
+
+| | At 150 | At 100 |
+|---|---|---|
+| With the pass | 47, 48, 48, 47 (average 47.5) | 43, 42, 44, 41 (average 42.5) |
+| No pass | 83, 56, 56, 91 (average 71.5) | 71, 75, 59, 58 (average 65.8) |
+
+The pass saves about 35% of the time in both cases, inside the 30 to 40% limit of the design doc. The numbers without the pass move a lot with luck.
 
 ## For the season screen
 
