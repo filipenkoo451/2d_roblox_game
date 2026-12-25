@@ -165,6 +165,23 @@ return function()
 		equal(t.earned, 0, "none of them count as earned")
 	end)
 
+	test("claim all gives everything ready once, with one push, and leaves waiting eggs", function()
+		local t = setup()
+		reach(t, 30)
+		t.eggRoom = false
+		local pushes = t.pushes
+		local given, waiting = t.Service.claimAll(t.player)
+		equal(given, 28, "free rewards without the two eggs")
+		equal(waiting, "EggsFull", "why the eggs wait")
+		equal(t.pushes - pushes, 1, "pushes")
+		equal(t.dragons.SugarmawBaby or t.dragons.Sugarmaw, nil, "the pass dragon without the pass")
+		t.pass, t.eggRoom = true, true
+		equal(t.Service.claimAll(t.player), 32, "the pass column and the eggs")
+		equal(t.dragons.Sugarmaw, 1, "Sugarmaw's stars")
+		equal(t.bought, 1000, "Gems from the pass")
+		equal(t.Service.claimAll(t.player), 0, "a second tap")
+	end)
+
 	test("the pass dragon grows at levels 10 and 20 and keeps its stars", function()
 		local t = setup()
 		t.pass = true
