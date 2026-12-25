@@ -182,6 +182,48 @@ return function()
 		equal(t.Service.claimAll(t.player), 0, "a second tap")
 	end)
 
+	test("cheaper levels: an old save keeps its canes and claims, and only the new levels pay", function()
+		local t = setup()
+		t.pass = true
+		t.Season.CANES_PER_LEVEL = 150 -- the cost until 2026-12-25
+		local r = record(t)
+		r.earned, r.canes = 1000, 40 -- level 7, most canes spent
+		local function claimed(): number
+			local n = 0
+			for _, track in r.claimed do
+				for _ in track do
+					n += 1
+				end
+			end
+			return n
+		end
+		for _, track in { "free", "pass" } do
+			for level = 1, 7 do
+				t.Service.claim(t.player, track, level)
+			end
+		end
+		t.dragons.SugarmawBaby = t.dragons.SugarmawBaby or 0
+		local before, canes = claimed(), r.canes
+		t.Season.CANES_PER_LEVEL = 100
+		equal(t.Season.levelFor(r.earned), 11, "the level now")
+		for _, track in { "free", "pass" } do
+			for level = 1, 7 do
+				equal(select(2, t.Service.claim(t.player, track, level)), "AlreadyClaimed", `{track} {level} again`)
+			end
+		end
+		equal(r.canes, canes, "canes")
+		equal(claimed(), before, "claims kept")
+		equal(select(2, t.Service.claim(t.player, "free", 12)), "NotReached", "level 12")
+		equal((t.Service.claimAll(t.player)), 8, "levels 8 to 11 on both tracks")
+		equal(select(2, t.Service.claim(t.player, "free", 11)), "AlreadyClaimed", "level 11 again")
+		equal((t.Service.claimAll(t.player)), 0, "claim all again")
+		t.Service.questClaimed(t.player, false) -- the next levels bring the grown look
+		t.Service.questClaimed(t.player, true)
+		t.Service.questClaimed(t.player, true)
+		t.Service.questClaimed(t.player, true)
+		equal(t.dragons.SugarmawYoung ~= nil, true, "the young look past level 10")
+	end)
+
 	test("the pass dragon grows at levels 10 and 20 and keeps its stars", function()
 		local t = setup()
 		t.pass = true
