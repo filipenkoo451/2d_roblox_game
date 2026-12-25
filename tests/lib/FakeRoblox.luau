@@ -163,6 +163,7 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		friends = {} :: { [number]: { [number]: boolean } }, -- by user id
 		friendsFail = false, -- the friends service is down
 		shop = { prompts = {} :: { any }, ownedPasses = {} :: { [number]: boolean }, restricted = false },
+		funnel = {} :: { any }, -- onboarding funnel steps logged (AnalyticsService)
 	}
 	local listeners: { (Event) -> () } = {}
 	local sleeping: { { thread: thread, wakeAt: number, since: number } } = {}
@@ -396,6 +397,9 @@ function FakeRoblox.start(seed: number?, options: Options?)
 		return { ArePaidRandomItemsRestricted = world.shop.restricted }
 	end
 	game:GetService("AnalyticsService").LogEconomyEvent = function() end
+	game:GetService("AnalyticsService").LogOnboardingFunnelStepEvent = function(_, player, step: number, name: string)
+		table.insert(world.funnel, { player = player, step = step, name = name })
+	end
 
 	local players = game:GetService("Players")
 	function players.GetPlayerByUserId(_, userId: number)
