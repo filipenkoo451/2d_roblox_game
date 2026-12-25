@@ -291,16 +291,24 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 			return give(player, amount, source)
 		end,
 		giveGoldMinutes = function(player, minutes)
-			DailyService.giveGoldMinutes(player, DataService.getData(player), minutes)
+			local data = DataService.getData(player)
+			if not data then
+				return false
+			end
+			DailyService.giveGoldMinutes(player, data, minutes)
 			return true
 		end,
 		giveEgg = function(player, rarity, source)
-			return Roster.giveEgg(player, rarity, DataService.getData(player).world or 1, source) ~= nil
+			local data = DataService.getData(player)
+			return data ~= nil and Roster.giveEgg(player, rarity, data.world or 1, source) ~= nil
 		end,
 		hasEggRoom = Roster.hasEggRoom,
 		giveSecretKeys = function(player, amount)
-			local counters = DataService.getData(player).counters
-			counters.secretKeys = (counters.secretKeys or 0) + amount
+			local data = DataService.getData(player)
+			if not data then
+				return false
+			end
+			data.counters.secretKeys = (data.counters.secretKeys or 0) + amount
 			return true
 		end,
 		giveDragon = function(player, dragonId, source)

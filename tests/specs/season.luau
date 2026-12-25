@@ -72,6 +72,33 @@ return function()
 		end
 	end)
 
+	-- Fails as soon as Season.ENABLED is set to true with something still missing.
+	test("a switched-on season has all its dragons and its pass", function()
+		local world = FakeRoblox.start()
+		local function config(name) return world.module("ReplicatedStorage", "Shared", "Config", name) end
+		local Season, Dragons, Products = config("Season"), config("Dragons"), config("Products")
+		for id, info in Season.List do
+			local forms = { info.passDragon }
+			for _, form in info.flavors do table.insert(forms, form) end
+			local all = table.clone(forms)
+			for _, item in info.shop do
+				if item.reward.dragon then table.insert(all, item.reward.dragon) end
+			end
+			for _, dragonId in all do
+				local dragon = Dragons.List[dragonId]
+				assert(dragon or not Season.ENABLED, `{id}: the dragon {dragonId} doesn't exist`)
+				if dragon then equal(dragon.world, 0, `{dragonId}'s world, so no egg or summon gives it`) end
+			end
+			-- Another rarity would mean another number of gear slots, with gear left in them.
+			local first = Dragons.List[info.passDragon]
+			for _, form in forms do
+				if first and Dragons.List[form] then equal(Dragons.List[form].rarity, first.rarity, `{form}'s rarity`) end
+			end
+			local pass = Products.Passes[info.passKey]
+			assert((pass and pass.id ~= 0) or not Season.ENABLED, `{id}: the pass {info.passKey} isn't on Roblox`)
+		end
+	end)
+
 	test("while the season is switched off, or over, nothing is earned or sold", function()
 		local t = setup()
 		t.Season.ENABLED = false
