@@ -26,12 +26,15 @@ Approved by Filip on 2026-12-25 at 499 Robux. The plan in plain words: https://c
 
 The simulation used Umbravex's stats for Sugarmaw and half-price levels. A second run added the free eggs, 160 canes a day, the pass canes and the event dragons, with the season's shop bought out in order. Pass owners finished on day 51, 50, 53 and 50, so the event adds almost nothing on top of the pass. Without the pass they beat World 4 on day 12 instead of 13, and the end moved both ways with luck.
 
-## Before switching it on (`Season.ENABLED`)
+## The switch (`Season.ENABLED`)
 
-1. The dragons exist in `Dragons.luau` with `world = 0`, so no egg or summon can give them: Sugarmaw, SugarmawMint, SugarmawCinnamon, SugarmawLicorice, Gingerscale, Hollyhorn, SugarmawBaby, SugarmawYoung.
-2. The pass exists on Roblox and in `Products.Passes` as `Season1`, and can only be bought while the season runs.
-3. The season screen is in.
-4. If the game opens to the public after about January 7, lower `CANES_PER_LEVEL`. Someone who plays 30 minutes a day needs about 37 days for all 30 levels.
+Switched on 2026-12-25, while the game is private. A test fails if it is on and a dragon or the pass is missing.
+
+When the game goes public:
+
+1. Put the Season 1 Pass on sale at 499 Robux on Roblox at the same time (it is off sale until then). Steps: `docs/design/monetization/product-list.md`.
+2. If that is after about January 7, lower `CANES_PER_LEVEL`. Someone who plays 30 minutes a day needs about 37 days for all 30 levels.
+3. Take the pass off sale after February 14.
 
 ## For the season screen
 
