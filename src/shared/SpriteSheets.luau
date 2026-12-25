@@ -160,9 +160,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Sootling = {
-		image = "rbxassetid://106191126100827",
-		flash = "rbxassetid://139311653639762",
+		image = "rbxassetid://104451250907015", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://127777412869520",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Rivetpup = {
 		image = "rbxassetid://138317706895516",
@@ -170,14 +172,18 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Gloomwick = {
-		image = "rbxassetid://71041721700353",
-		flash = "rbxassetid://98914231373923",
+		image = "rbxassetid://130454089825883", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://131563366459765",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Hexhorn = {
-		image = "rbxassetid://125436320885990",
-		flash = "rbxassetid://110334337737766",
+		image = "rbxassetid://93849218937062", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://80808255860961",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Forgeling = {
 		image = "rbxassetid://102915873108296",
@@ -192,11 +198,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(110, 72), -- head centre in the frame, for close-up portraits
 	},
 	Crucibrax = {
-		image = "rbxassetid://114258967546180",
-		flash = "rbxassetid://77200055941305",
+		image = "rbxassetid://101557792733681", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://130933597122281",
 		aura = "rbxassetid://78157279351985",
 		size = 192,
 		bust = Vector2.new(150, 115), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Umbravex = {
 		image = "rbxassetid://138170289131137",
