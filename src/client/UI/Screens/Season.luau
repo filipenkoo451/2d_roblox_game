@@ -23,14 +23,16 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "" }
 end
 
--- "Sugarmaw1" to "Sugarmaw4" are the looks; without such a sheet the dragon's own picture is used.
+-- The pass dragon as it looks now. Every look is a dragon id of its own (`forms`, the last one is the
+-- grown dragon); one without a picture yet shows the grown dragon.
 local function lookOf(info: Season.SeasonInfo, season: Types.Season): string
 	local flavored = info.flavors[season.flavor or ""]
 	if flavored then
 		return flavored
 	end
-	local look = info.passDragon .. season.look
-	return if (SpriteSheets :: any)[look] then look else info.passDragon
+	local forms: { string } = (info :: any).forms or { info.passDragon }
+	local form = forms[math.clamp(season.look, 1, #forms)]
+	return if (SpriteSheets :: any)[form] then form else info.passDragon
 end
 
 local function listed(numbers: { number }): string

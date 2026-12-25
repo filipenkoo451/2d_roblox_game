@@ -99,6 +99,7 @@ function Kit.box(self: Kit, parent: Instance, x: number, y: number, w: number, h
 end
 
 local ITEM_FRAME = 64
+local CANE_FRAME = 48
 
 local function showPart(target: any, sheet: string, offset: Vector2, size: Vector2)
 	target.BackgroundTransparency = 1
@@ -116,7 +117,7 @@ function Kit.setSprite(self: Kit, target: any, name: string, tint: Color3?)
 	if name == "cane" then
 		-- The event's candy has its own picture; until it is uploaded, red claws stand in.
 		if Theme.CANE_IMAGE ~= "" then
-			showPart(target, Theme.CANE_IMAGE, Vector2.zero, Vector2.new(ITEM_FRAME, ITEM_FRAME))
+			showPart(target, Theme.CANE_IMAGE, Vector2.zero, Vector2.new(CANE_FRAME, CANE_FRAME))
 			return
 		end
 		name, tint = "claws", C.bad

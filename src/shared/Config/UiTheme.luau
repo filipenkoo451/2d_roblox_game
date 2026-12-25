@@ -13,7 +13,7 @@ UiTheme.GEAR_SHEET = "rbxassetid://131369654572723" -- assets/sprites/gear/gear.
 UiTheme.GearSheetRows = { "Claws", "Helm", "Armor", "Wings", "Tail", "Saddle", "Charm" }
 
 UiTheme.FONT = Enum.Font.Arcade
--- The Claw Cane of the winter event, one 64 px picture. Empty until it is uploaded.
+-- The Claw Cane of the winter event: assets/ui/claw_cane.png, 48 px. Empty until it is uploaded.
 UiTheme.CANE_IMAGE = ""
 
 UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of this

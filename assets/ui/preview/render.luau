@@ -23,6 +23,7 @@ local overrides = {
 		local look = process.args[2] or theme.LOOK
 		theme.setLook(look)
 		theme.ATLAS_IMAGE = "atlas:" .. look
+		theme.CANE_IMAGE = "cane"
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
@@ -69,8 +70,12 @@ local overrides = {
 	end,
 	SpriteSheets = function(sheets)
 		for name, sheet in sheets do
-			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{string.lower(name)}.png`) then
-				sheet.image = "dragon:" .. string.lower(name)
+			local file = string.lower(name)
+			if not fs.isFile(`assets/sprites/dragons/dragon_{file}.png`) then
+				file = string.lower((string.gsub(name, "(%l)(%u)", "%1_%2"))) -- SugarmawBaby: sugarmaw_baby
+			end
+			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{file}.png`) then
+				sheet.image = "dragon:" .. file
 				sheet.aura = if sheet.aura then sheet.image .. "_aura" else nil
 			end
 		end
