@@ -27,20 +27,6 @@ local overrides = {
 		theme.EGG_SHEET = "eggs"
 		theme.GEAR_SHEET = "gear"
 	end,
-	Dragons = function(dragons) -- the event's dragons, until they are in the config
-		if not dragons.List then
-			return
-		end
-		local function add(id, rarity, element, name)
-			dragons.List[id] = dragons.List[id] or { displayName = name or id, rarity = rarity, element = element, role = "Striker" }
-		end
-		add("Sugarmaw", "Mythic", "Light")
-		add("SugarmawMint", "Mythic", "Frost", "Mint Sugarmaw")
-		add("SugarmawCinnamon", "Mythic", "Fire", "Cinnamon Sugarmaw")
-		add("SugarmawLicorice", "Mythic", "Shadow", "Licorice Sugarmaw")
-		add("Gingerscale", "Epic", "Fire")
-		add("Hollyhorn", "Legendary", "Nature")
-	end,
 	Icons = function(icons)
 		if fs.isFile("assets/sprites/icons/icons.png") then
 			icons.SHEET = "icons"

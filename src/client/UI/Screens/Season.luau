@@ -23,20 +23,13 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "" }
 end
 
--- The pass dragon's looks, each a dragon id of its own: first the baby, last the grown dragon.
--- (`passDragon` is the config from before `forms`.)
-local function formsOf(info: Season.SeasonInfo): { string }
-	local config = info :: any
-	return config.forms or { config.passDragon }
-end
-
--- The pass dragon as it looks now; a look without a picture yet shows the grown dragon.
+-- The pass dragon as it looks now. A look without a picture yet shows the grown dragon.
 local function lookOf(info: Season.SeasonInfo, season: Types.Season): string
 	local flavored = info.flavors[season.flavor or ""]
 	if flavored then
 		return flavored
 	end
-	local forms = formsOf(info)
+	local forms = info.forms
 	local form = forms[math.clamp(season.look, 1, #forms)]
 	return if (SpriteSheets :: any)[form] then form else forms[#forms]
 end
@@ -61,7 +54,7 @@ local function build(ctx: Context.Context, content: Frame)
 		return function() end
 	end
 	local info = Season.List[first.id]
-	local forms = formsOf(info)
+	local forms = info.forms -- first the baby, last the grown dragon
 	local grown = forms[#forms]
 	local passInfo = dragonInfo(grown)
 	-- The levels where it grows. The last look of all, in `growsAt` too, is the flavor.
