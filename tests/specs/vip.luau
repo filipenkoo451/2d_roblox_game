@@ -78,4 +78,28 @@ return function()
 		assert(plain > 1000, `the wave bonus is too small to compare ({plain})`)
 		near(vip / plain, 1.1, 0.01, "VIP wave bonus against a player without VIP")
 	end)
+
+	test("Nest locks list only what is still missing (BUG-062)", function()
+		local function locksFor(pass: boolean, bestWave: number, world: number): string
+			local w = FakeRoblox.start(1, {})
+			local Products = w.module("ReplicatedStorage", "Shared", "Config", "Products")
+			Products.Passes.ExtraNest.id = 434343
+			w.shop.ownedPasses[434343] = pass
+			local Roster = w.module("ServerScriptService", "Server", "Dragons", "Roster")
+			local Data = w.module("ServerScriptService", "Server", "Data", "DataService")
+			local player = Player.join(w, "Nester")
+			w.advance(5)
+			local data = Data.getData(player)
+			data.bestWave, data.world, data.worldsOpened = bestWave, world, world
+			local text = table.concat(Roster.nestLocks(player), ",") .. " / " .. Roster.nestCount(player)
+			noErrors(w)
+			return text
+		end
+		-- The case testing saw: wave 38 in World 1 with the pass, only World 3 missing.
+		equal(locksFor(true, 38, 1), "world3 / 3", "wave 38, World 1, with the pass")
+		equal(locksFor(false, 38, 1), "world3,pass / 2", "wave 38, World 1, no pass")
+		equal(locksFor(true, 5, 1), "wave30,world3 / 2", "new player with the pass")
+		equal(locksFor(false, 5, 1), "wave30,world3,pass / 1", "new player")
+		equal(locksFor(true, 50, 3), " / 4", "World 3 with the pass")
+	end)
 end

@@ -319,6 +319,7 @@ function Roster.snapshot(player: Player): any
 	end
 	return {
 		now = now,
+		nestLocks = (Roster :: any).nestLocks(player), -- what still opens the locked nests, in order
 		dragons = dragons,
 		team = table.clone(data.team),
 		levelCap = data.level or 1, -- dragons level up to the player level
@@ -553,6 +554,27 @@ function Roster.getPool(_bannerId: string): { [string]: { string } }
 		pools[rarity] = Dragons.pool(1, rarity :: any)
 	end
 	return pools
+end
+
+-- What still opens a nest, in order, leaving out what the player already has: "wave30",
+-- "world3", "pass". The client shows these on the locked nests (BUG-062: the pass opens
+-- whichever nest is next, so a fixed text per nest number was wrong for pass owners).
+function Roster.nestLocks(player: Player): { string }
+	local data = deps.getData(player)
+	if not data then
+		return { "wave30", "world3", "pass" }
+	end
+	local locks = {}
+	if not (data.bestWave >= 30 or (data.worldsOpened or 1) >= 2) then
+		table.insert(locks, "wave30")
+	end
+	if not ((data.worldsOpened or 1) >= 3) then
+		table.insert(locks, "world3")
+	end
+	if deps.extraNests(player) < 1 then
+		table.insert(locks, "pass")
+	end
+	return locks
 end
 
 function Roster.nestCount(player: Player): number
