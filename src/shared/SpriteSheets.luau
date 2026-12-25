@@ -231,12 +231,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Tidelash = {
-		image = "rbxassetid://123478336462147",
-		flash = "rbxassetid://111893973749537",
+		image = "rbxassetid://101512963623953", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://108973871039823",
 		aura = "rbxassetid://136042319411768",
 		size = 128,
 		bust = Vector2.new(97, 49), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) } },
+		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
 	},
 	Reefwarden = {
 		image = "rbxassetid://107731925283700",
@@ -271,10 +273,12 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Dewwing = {
-		image = "rbxassetid://81566235176554",
-		flash = "rbxassetid://108256503348010",
+		image = "rbxassetid://101120706249384", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://106352924139667",
 		size = 128,
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) } },
+		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
 	},
 	Bloomhorn = {
 		image = "rbxassetid://115651447062019",
@@ -282,10 +286,12 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Lumiwing = {
-		image = "rbxassetid://78491718395394",
-		flash = "rbxassetid://114826523504086",
+		image = "rbxassetid://94489726929473", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://130399417680684",
 		size = 128,
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) } },
+		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
 	},
 	Prismoth = {
 		image = "rbxassetid://82915225606677",
@@ -498,9 +504,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Snowpuff = {
-		image = "rbxassetid://119506603976403",
-		flash = "rbxassetid://108388648478073",
+		image = "rbxassetid://95733904708029", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://98197795865447",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 }
 
