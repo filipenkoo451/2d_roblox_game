@@ -326,6 +326,13 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local resting, restToken = false, 0
 	local passive: GuiObject? = nil -- a strip that is only there to read
 
+	-- The strip makes room for the "fight wave" button, which can come and go while it shows.
+	local function placePassive()
+		if passive then
+			passive.Position = kit:at(0.5, -44, 0, if store.state.retry then 108 else 80)
+		end
+	end
+
 	function nextScene()
 		if not alive or revealing then
 			return
@@ -343,6 +350,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		revealing = true
 		local root = scene.show()
 		passive = if scene.passive then root else nil
+		placePassive()
 		root.Destroying:Once(function()
 			revealing, resting, passive = false, true, nil
 			restToken += 1
@@ -527,6 +535,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 
 	local stopListening = store:onChange(function(changed)
 		hud.refresh(changed)
+		if changed.retry then
+			placePassive()
+		end
 		if changed.needsStarter then
 			updateStarter()
 		end
