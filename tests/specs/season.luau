@@ -260,11 +260,13 @@ return function()
 	test("while off, players see nothing and an old save loads and stays playable", function()
 		local cloud = FakeRoblox.newCloud()
 		local world, m = Player.server(cloud, "A", START)
+		world.module("ReplicatedStorage", "Shared", "Config", "Season").ENABLED = false
 		local player = Player.join(world, "Old")
 		m.Data.getData(player).seasons = nil -- a save from before seasons
 		world.leave(player)
 		world.advance(10)
 		local world2, m2 = Player.server(cloud, "B", world.now + 60)
+		world2.module("ReplicatedStorage", "Shared", "Config", "Season").ENABLED = false
 		local again = Player.join(world2, "Old")
 		equal(type(m2.Data.getData(again).seasons), "table", "the new field")
 		world2.advance(120)
