@@ -62,13 +62,42 @@ local function reach(t, level: number)
 end
 
 return function()
-	test("the pass and the shop hold nothing random", function()
+	test("the pass and the shop hold nothing random, and no Gold, which buys random pet eggs", function()
 		local t = setup()
 		for level = 1, t.Season.LEVELS do
 			equal(t.Season.reward(t.info, "pass", level).egg, nil, `an egg in the pass at level {level}`)
+			equal(t.Season.reward(t.info, "pass", level).goldMinutes, nil, `Gold in the pass at level {level}`)
 		end
 		for _, item in t.info.shop do
 			equal(item.reward.egg, nil, `an egg in the shop item {item.id}`)
+			equal(item.reward.goldMinutes, nil, `Gold in the shop item {item.id}`)
+		end
+	end)
+
+	-- Fails as soon as Season.ENABLED is set to true with something still missing.
+	test("a switched-on season has all its dragons and its pass", function()
+		local world = FakeRoblox.start()
+		local function config(name) return world.module("ReplicatedStorage", "Shared", "Config", name) end
+		local Season, Dragons, Products = config("Season"), config("Dragons"), config("Products")
+		for id, info in Season.List do
+			local forms = { info.passDragon }
+			for _, form in info.flavors do table.insert(forms, form) end
+			local all = table.clone(forms)
+			for _, item in info.shop do
+				if item.reward.dragon then table.insert(all, item.reward.dragon) end
+			end
+			for _, dragonId in all do
+				local dragon = Dragons.List[dragonId]
+				assert(dragon or not Season.ENABLED, `{id}: the dragon {dragonId} doesn't exist`)
+				if dragon then equal(dragon.world, 0, `{dragonId}'s world, so no egg or summon gives it`) end
+			end
+			-- Another rarity would mean another number of gear slots, with gear left in them.
+			local first = Dragons.List[info.passDragon]
+			for _, form in forms do
+				if first and Dragons.List[form] then equal(Dragons.List[form].rarity, first.rarity, `{form}'s rarity`) end
+			end
+			local pass = Products.Passes[info.passKey]
+			assert((pass and pass.id ~= 0) or not Season.ENABLED, `{id}: the pass {info.passKey} isn't on Roblox`)
 		end
 	end)
 
@@ -160,6 +189,30 @@ return function()
 		end
 	end)
 
+	test("canes from the pass never become Gold: they are spent last and end as bought Gems", function()
+		local t = setup()
+		local r = record(t)
+		t.pass = true
+		equal(t.Service.claim(t.player, "pass", 1), true, "the dragon")
+		reach(t, 3)
+		equal(t.Service.claim(t.player, "pass", 2), true, "20 canes")
+		equal(t.Service.claim(t.player, "pass", 3), true, "20 more")
+		equal(r.passCanes, 40, "canes from the pass")
+		r.canes += 190
+		equal(t.Service.buy(t.player, "Gems"), true, "a purchase of 200")
+		equal(r.canes, 30, "canes left")
+		equal(r.passCanes, 30, "all of them from the pass, as 190 free ones went first")
+		for _, track in { "free", "pass" } do
+			for level = 1, 3 do r.claimed[track][tostring(level)] = true end
+		end
+		r.canes += 60
+		local gems = t.bought
+		t.now = t.info.endsAt
+		t.Service.settle(t.player)
+		equal(t.gold, 60 * t.Season.LEFTOVER_GOLD_MINUTES, "Gold, for the 60 free canes only")
+		equal(t.bought - gems, 15, "bought Gems for the 30 from the pass")
+	end)
+
 	test("a full egg bag keeps the egg claimable", function()
 		local t = setup()
 		reach(t, 10)
@@ -233,11 +286,13 @@ return function()
 	test("while off, players see nothing and an old save loads and stays playable", function()
 		local cloud = FakeRoblox.newCloud()
 		local world, m = Player.server(cloud, "A", START)
+		world.module("ReplicatedStorage", "Shared", "Config", "Season").ENABLED = false
 		local player = Player.join(world, "Old")
 		m.Data.getData(player).seasons = nil -- a save from before seasons
 		world.leave(player)
 		world.advance(10)
 		local world2, m2 = Player.server(cloud, "B", world.now + 60)
+		world2.module("ReplicatedStorage", "Shared", "Config", "Season").ENABLED = false
 		local again = Player.join(world2, "Old")
 		equal(type(m2.Data.getData(again).seasons), "table", "the new field")
 		world2.advance(120)

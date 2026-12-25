@@ -9,6 +9,7 @@ local task = require("@lune/task")
 local load = require("./load")
 local Products = require("../../../../src/shared/Config/Products")
 local Summons = require("../../../../src/shared/Config/Summons")
+local Season = require("../../../../src/shared/Config/Season")
 local Wallet = load("Wallet")
 local Summon = load("Summon")
 local Receipts = load("Receipts")
@@ -269,6 +270,16 @@ local function world(options)
 	end
 	products.StarterPack = { dragonId = "EpicA", gems = 500 }
 	w.products = products
+	-- The real season dates, switched on, with a clock the test can move.
+	w.season = table.clone(Season)
+	w.season.ENABLED = true
+	w.now = Season.List.Season1.startsAt
+	w.season.current = function(now)
+		for id, info in w.season.List do
+			if w.season.ENABLED and now >= info.startsAt and now < info.endsAt then return id end
+		end
+		return nil
+	end
 	w.owned = {}
 
 	local player = { UserId = 7, Parent = true, attributes = {} }
@@ -293,7 +304,7 @@ local function world(options)
 		end,
 	}
 	local node = {}
-	function node:WaitForChild(name) return if name == "Products" then "P" elseif name == "Summons" then "S" else node end
+	function node:WaitForChild(name) return if name == "Products" then "P" elseif name == "Summons" then "S" elseif name == "Season" then "Season" else node end
 	local services = {
 		Players = players,
 		MarketplaceService = w.market,
@@ -310,6 +321,7 @@ local function world(options)
 	local modules = {
 		P = products,
 		S = Summons,
+		Season = w.season,
 		Wallet = Wallet,
 		Summon = Summon,
 		Receipts = Receipts,
@@ -325,7 +337,7 @@ local function world(options)
 		},
 		Random = { new = function() return { NextInteger = function(_, low, high) return random(low, high) end } end },
 		Instance = { new = function() w.remote = {} return w.remote end },
-		os = setmetatable({ clock = function() w.clock += 1 return w.clock end }, { __index = os }),
+		os = setmetatable({ clock = function() w.clock += 1 return w.clock end, time = function() return w.now end }, { __index = os }),
 		task = { wait = function() task.wait() end, spawn = task.spawn },
 		warn = function() end,
 	}
@@ -564,6 +576,46 @@ test("service: a player on a trial can still buy the pass", function()
 	w.owned[vip] = { Owned = true, Active = true }
 	w.market.PromptGamePassPurchaseFinished:Fire(w.player, vip, true)
 	eq(w.ask("BuyPass", { key = "VIP" }).error, "AlreadyOwned")
+end)
+
+test("service: the season pass is sold only while its season runs", function()
+	local w = world()
+	w.boot()
+	task.wait()
+	local info = w.season.List.Season1
+	local function buy(at)
+		w.now = at
+		return w.ask("BuyPass", { key = "Season1" })
+	end
+	eq(buy(info.startsAt - 1).error, "NotForSale")
+	eq(buy(info.endsAt).error, "NotForSale")
+	w.season.ENABLED = false
+	eq(buy(info.startsAt).error, "NotForSale")
+	eq(#w.prompts, 0)
+	eq(w.ask("BuyPass", { key = "VIP" }).ok, true) -- the others don't care about seasons
+	w.season.ENABLED = true
+	eq(buy(info.startsAt).ok, true)
+	eq(buy(info.endsAt - 1).ok, true)
+	eq(w.prompts[3], w.products.Passes.Season1.id)
+end)
+
+test("service: season rewards need a real purchase, and the answer is unknown until Roblox gives it", function()
+	local w = world()
+	local id = w.products.Passes.Season1.id
+	w.passFails = true
+	w.boot()
+	eq(w.service.ownsPass(w.player, "Season1"), nil)
+	w.owned[id] = { Owned = false, Active = true }
+	w.passFails = false
+	task.wait(0.2)
+	eq(w.service.hasPass(w.player, "Season1"), true)
+	eq(w.service.ownsPass(w.player, "Season1"), false)
+	w.owned[id] = { Owned = true, Active = true }
+	w.market.PromptGamePassPurchaseFinished:Fire(w.player, id, true)
+	eq(w.service.ownsPass(w.player, "Season1"), true)
+	eq(w.service.addBoughtGems(w.player, 200, "Season1_pass"), true)
+	eq(w.data().boughtGems, 200)
+	eq(w.data().earnedGems, 0)
 end)
 
 test("service: waitForPasses holds until ownership is really known", function()

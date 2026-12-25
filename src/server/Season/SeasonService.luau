@@ -3,7 +3,8 @@
 -- Main calls start(deps). Nothing here yields, so a double tap can't pay twice.
 --
 -- Save: data.seasons[id] = {
---   earned (canes from play, sets the level), canes (to spend), kills (towards the next cane),
+--   earned (canes from play, sets the level), canes (to spend), passCanes (how many of those
+--   came from the pass), kills (towards the next cane),
 --   claimed = { free = { [level] = true }, pass = { ... } } (levels as strings),
 --   bought = { [shop item] = count }, flavor, settled (the season is over and paid out) }
 
@@ -54,6 +55,7 @@ local function recordOf(data: any, id: string): any
 		data.seasons[id] = r
 	end
 	r.earned, r.canes, r.kills = count(r.earned), count(r.canes), count(r.kills)
+	r.passCanes = math.min(count(r.passCanes), r.canes)
 	r.claimed = if type(r.claimed) == "table" then r.claimed else {}
 	for _, track in TRACKS do
 		r.claimed[track] = if type(r.claimed[track]) == "table" then r.claimed[track] else {}
@@ -103,6 +105,9 @@ local function pay(d: Deps, player: Player, info: Season.SeasonInfo, r: any, rew
 	end
 	if reward.canes then
 		r.canes += reward.canes
+		if bought then
+			r.passCanes += reward.canes
+		end
 	end
 	return true
 end
@@ -227,7 +232,11 @@ function SeasonService.buy(player: Player, itemId: any): (boolean, string?)
 			if not pay(d, player, info, r, item.reward, true, id .. "_shop") then
 				return false, "CantGive"
 			end
+			-- Free canes go first. So a pass owner never keeps more free canes, and with them
+			-- more Gold at the end, than the same player would have without the pass.
+			local free = r.canes - r.passCanes
 			r.canes -= item.cost
+			r.passCanes -= math.max(0, item.cost - free)
 			r.bought[item.id] = had + 1
 			d.push(player)
 			return true, nil
@@ -239,7 +248,7 @@ end
 -- After the season -------------------------------------------------------------------
 
 -- Hands out everything that was reached but not claimed, then turns leftover canes into
--- Gold. Safe to call often (on join and every minute): it does nothing until a season is
+-- Gold (free ones) or Gems (from the pass). Safe to call often (on join and every minute): it does nothing until a season is
 -- over, waits while Roblox hasn't said who owns the pass, and keeps trying while the egg
 -- bag is full. Someone who bought the pass but never played still gets the dragon.
 function SeasonService.settle(player: Player)
@@ -279,8 +288,14 @@ function SeasonService.settle(player: Player)
 			end
 		end
 		if r.canes > 0 and complete then
-			d.giveGoldMinutes(player, r.canes * Season.LEFTOVER_GOLD_MINUTES)
-			r.canes = 0
+			local free = r.canes - r.passCanes
+			if free > 0 then
+				d.giveGoldMinutes(player, free * Season.LEFTOVER_GOLD_MINUTES)
+			end
+			if r.passCanes > 0 then
+				d.giveGems(player, math.ceil(r.passCanes * Season.LEFTOVER_GEMS), true, id .. "_leftover")
+			end
+			r.canes, r.passCanes = 0, 0
 			changed = true
 		end
 		if complete then
