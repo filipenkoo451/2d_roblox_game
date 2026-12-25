@@ -54,6 +54,14 @@ The pictures are one sheet, `assets/backgrounds/ambient/ambient.png`, made by `b
 
 After a change, run `lune run docs/design/worlds/ambient-check`.
 
+## Christmas look
+
+While the winter event runs, every world and arena gets snow on roofs and ground, light strings, fir trees, candy canes and presents. `src/shared/Config/Winter.luau` holds the numbers.
+
+- **Picture:** one see-through layer per place over the near layer, `assets/backgrounds/winter/`, made by `build_winter.py` in that folder from our own art. An empty id means it isn't uploaded yet: then only the snow falls and the tint shows. The bulbs that glow are listed in `Winter.Places`; the script prints them.
+- **Falling snow:** 12 small flakes behind the buildings, 18 behind the dragons, and 14 in front of the fight (`src/client/UI/Snow.luau`). Not more than 44 in all. Frostfang has its own snow already, and over Storm Spires it replaces the rain.
+- **On and off:** `Background.setWinter(on)`. `Snow.luau` calls it when the season starts and ends. On the low setting the picture and the tint stay, and nothing falls or glows.
+
 ## Special places
 
 `src/shared/Config/Arenas.luau` holds them.

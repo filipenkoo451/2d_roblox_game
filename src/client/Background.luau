@@ -2,11 +2,12 @@
 -- The scrolling world behind the fight: a far layer (sky and distance), clouds or
 -- fish, a near layer (buildings and ground) and small things in the air (petals,
 -- snow, embers). A curtain covers the trip to another world or arena.
--- How each place looks is set in Shared/Config: Worlds, Arenas and Ambient.
+-- How each place looks is set in Shared/Config: Worlds, Arenas, Ambient and Winter.
 --
 --   Background.setWorld(3)       travel to a world
 --   Background.setArena("BossRush") fight in an arena; nil goes back to the world
 --   Background.setMarching(true) scroll, between waves
+--   Background.setWinter(true)   snow, lights and fir trees everywhere
 --   Background.setAmbient(false) the low setting: no small things, clouds, flashes or curtain
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -18,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Ambient = require(Config:WaitForChild("Ambient"))
 local Arenas = require(Config:WaitForChild("Arenas"))
+local Winter = require(Config:WaitForChild("Winter"))
 local Worlds = require(Config:WaitForChild("Worlds"))
 
 local Background = {}
@@ -48,11 +50,13 @@ local ground: Frame
 local cover: Frame
 local far: Layer
 local near: Layer
+local snow: Layer -- the winter picture, over the near layer
 local moteFrame: Frame
 local drifterFrame: Frame
 local curtain: Frame
 local motes: { Mote } = {}
 local drifters: { Drifter } = {}
+local lights: { [ImageLabel]: { ImageLabel } } = {} -- glowing bulbs, by the tile of the snow layer they hang on
 local spare: { ImageLabel } = {} -- labels waiting to be used again
 local worldId = 1 -- the world the player is in, also while an arena is on screen
 local current: Arenas.Look = Worlds.get(1) -- the place on screen
@@ -61,6 +65,7 @@ local secret = false -- a secret boss darkens the place
 local dark = 0 -- how dark it is now, from 0 to 1
 local travelling = false
 local ambientOn = true
+local winter = false
 local marching = false
 local speed = 0
 local scroll = 0
@@ -81,6 +86,10 @@ local function newLayer(zIndex: number): Layer
 	return { frame = fill(root, zIndex), tiles = {}, speed = 1 }
 end
 
+local function multiply(a: Color3, b: Color3): Color3
+	return Color3.new(a.R * b.R, a.G * b.G, a.B * b.B)
+end
+
 -- Lays enough copies of the picture side by side to cover the screen. Tile sizes
 -- and positions are whole screen pixels, so no gap shows between them.
 local function placeLayer(layer: Layer, image: string, screen: Vector2, tint: Color3)
@@ -96,7 +105,7 @@ local function placeLayer(layer: Layer, image: string, screen: Vector2, tint: Co
 		table.insert(layer.tiles, tile)
 	end
 	for i, tile in layer.tiles do
-		tile.Visible = i <= needed
+		tile.Visible = i <= needed and image ~= ""
 		tile.Image = image
 		tile.ImageColor3 = tint
 		tile.Size = UDim2.fromOffset(width, math.ceil(screen.Y))
@@ -147,10 +156,14 @@ local function resetAmbient()
 	if not ambientOn or not ambient then
 		return
 	end
-	for _, kind in ambient.motes do
+	local kinds: { Ambient.Motes } = if winter and Winter.CLEAR_AIR[current.key] and not secret then {} else table.clone(ambient.motes)
+	if winter and not Winter.OWN_SNOW[current.key] then
+		table.move(Winter.Snow, 1, #Winter.Snow, #kinds + 1, kinds)
+	end
+	for _, kind in kinds do
 		for i = 1, kind.count do
 			local sprite = Ambient.Sprites[kind.sprites[(i - 1) % #kind.sprites + 1]]
-			local label = takeLabel(moteFrame)
+			local label = takeLabel(if kind.distant then drifterFrame else moteFrame)
 			showSprite(label, sprite, kind.colors[(i - 1) % #kind.colors + 1], kind.alpha or 1)
 			table.insert(motes, {
 				label = label,
@@ -160,7 +173,7 @@ local function resetAmbient()
 				y = math.random(),
 				phase = math.random() * math.pi * 2,
 				pace = 0.7 + math.random() * 0.6,
-				scale = if i % Ambient.CLOSE_EVERY == 0 then Ambient.CLOSE_SCALE else 1,
+				scale = if i % Ambient.CLOSE_EVERY == 0 and not kind.distant then Ambient.CLOSE_SCALE else 1,
 				frame = 1,
 			})
 		end
@@ -234,6 +247,48 @@ local function stepAmbient(dt: number, screen: Vector2, marched: number)
 	end
 end
 
+-- Hangs the glowing bulbs of the place on screen on every tile of the winter picture.
+local function resetLights()
+	for _, bulbs in lights do
+		for _, bulb in bulbs do
+			bulb:Destroy()
+		end
+	end
+	table.clear(lights)
+end
+
+local function stepLights()
+	local place = Winter.Places[current.key]
+	if not winter or not ambientOn or not place or place.picture == "" then
+		return
+	end
+	local sprite = Ambient.Sprites.EmberGlow
+	for _, tile in snow.tiles do
+		if not tile.Visible then
+			continue
+		end
+		local bulbs: { ImageLabel } = lights[tile] or {}
+		if not lights[tile] then
+			for _, spot in place.lights do
+				local bulb = Instance.new("ImageLabel")
+				bulb.AnchorPoint = Vector2.new(0.5, 0.5)
+				bulb.BorderSizePixel = 0
+				bulb.ResampleMode = Enum.ResamplerMode.Pixelated
+				bulb.Position = UDim2.fromScale(spot.X / Worlds.LAYER_SIZE.X, spot.Y / Worlds.LAYER_SIZE.Y)
+				bulb.Size = UDim2.fromScale(sprite.size.X / Worlds.LAYER_SIZE.X, sprite.size.Y / Worlds.LAYER_SIZE.Y)
+				showSprite(bulb, sprite, Winter.LIGHT_COLOR, 1)
+				bulb.Parent = tile
+				table.insert(bulbs, bulb)
+			end
+			lights[tile] = bulbs
+		end
+		for i, bulb in bulbs do
+			-- In fifths, so a bulb only changes a few times a second.
+			bulb.ImageTransparency = math.round((0.5 + 0.5 * math.sin(clock * 2 + i * 2.4)) * 5) / 5
+		end
+	end
+end
+
 local function flashLightning()
 	cover.BackgroundColor3 = Color3.fromRGB(225, 235, 255)
 	cover.BackgroundTransparency = 0.55
@@ -246,13 +301,15 @@ local function show(place: Arenas.Look)
 	ground.BackgroundColor3 = place.ground
 	far.speed = place.farSpeed
 	resetAmbient()
+	resetLights()
 	local ambient = ambientOf(place)
 	nextFlash = if ambientOn and ambient and ambient.lightning then clock + FLASH_EVERY[1] else math.huge
 end
 
 local function preload(place: Arenas.Look)
 	local images: { any } = {}
-	for _, image in { place.far, place.near } do
+	local winterPlace = Winter.Places[place.key]
+	for _, image in { place.far, place.near, if winter and winterPlace then winterPlace.picture else "" } do
 		if image ~= "" then
 			local label = Instance.new("ImageLabel")
 			label.Image = image
@@ -280,9 +337,10 @@ function Background.create(parent: GuiObject)
 	far = newLayer(2)
 	drifterFrame = fill(root, 3)
 	near = newLayer(4)
-	moteFrame = fill(root, 5)
-	cover = fill(root, 6)
-	curtain = fill(root, 7)
+	snow = newLayer(5)
+	moteFrame = fill(root, 6)
+	cover = fill(root, 7)
+	curtain = fill(root, 8)
 	-- Players who asked their device for less motion start with the low setting.
 	ambientOn = not GuiService.ReducedMotionEnabled
 
@@ -302,9 +360,14 @@ function Background.create(parent: GuiObject)
 		clock += dt
 		local step = dt / Arenas.Secret.fade
 		dark = math.clamp(dark + (if secret then step else -step), 0, 1)
-		placeLayer(far, current.far, screen, WHITE:Lerp(Arenas.Secret.far, dark))
+		local farTint = WHITE:Lerp(Arenas.Secret.far, dark)
 		local nearDark = dark * (Arenas.Secret.nearShare[current.key] or 1)
-		placeLayer(near, current.near, screen, (current.nearTint or WHITE):Lerp(Arenas.Secret.near, nearDark))
+		local nearTint = (current.nearTint or WHITE):Lerp(Arenas.Secret.near, nearDark)
+		local winterPlace = if winter then Winter.Places[current.key] else nil
+		placeLayer(far, current.far, screen, if winter then multiply(farTint, Winter.FAR_TINT) else farTint)
+		placeLayer(near, current.near, screen, if winter then multiply(nearTint, Winter.NEAR_TINT) else nearTint)
+		placeLayer(snow, if winterPlace then winterPlace.picture else "", screen, nearTint)
+		stepLights()
 		stepAmbient(dt, screen, marched)
 		if clock >= nextFlash then
 			nextFlash = clock + FLASH_EVERY[1] + math.random() * (FLASH_EVERY[2] - FLASH_EVERY[1])
@@ -429,6 +492,19 @@ end
 
 function Background.getAmbient(): boolean
 	return ambientOn
+end
+
+-- The Christmas look, for as long as the winter event runs. Safe to call at any time. On the
+-- low setting the picture and the tint stay, and nothing falls or glows.
+function Background.setWinter(on: boolean)
+	if on == winter then
+		return
+	end
+	winter = on
+	if root then
+		show(current)
+		preload(current)
+	end
 end
 
 -- The squad "marches" between waves: the world scrolls past.
