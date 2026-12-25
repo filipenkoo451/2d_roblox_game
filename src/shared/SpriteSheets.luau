@@ -186,9 +186,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Forgeling = {
-		image = "rbxassetid://102915873108296",
-		flash = "rbxassetid://122018975867587",
+		image = "rbxassetid://96862496747524", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://118791531074370",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Obsidrake = {
 		image = "rbxassetid://77268559349836",
@@ -222,9 +224,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(132, 48), -- head centre in the frame, for close-up portraits
 	},
 	Foamfin = {
-		image = "rbxassetid://87798217064327",
-		flash = "rbxassetid://80957194414694",
+		image = "rbxassetid://114755951389517", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://110248600202810",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Clamcub = {
 		image = "rbxassetid://82742141505944",
@@ -237,9 +241,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Coralhorn = {
-		image = "rbxassetid://133703173407971",
-		flash = "rbxassetid://104909016018115",
+		image = "rbxassetid://100213388182701", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://113190324815975",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Pearlwhisk = {
 		image = "rbxassetid://92411940505332",
@@ -257,11 +263,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
 	},
 	Reefwarden = {
-		image = "rbxassetid://107731925283700",
-		flash = "rbxassetid://85241758672467",
+		image = "rbxassetid://72860934880019", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://135037154065813",
 		aura = "rbxassetid://121965118121865",
 		size = 192,
 		bust = Vector2.new(150, 130), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Maelstryx = {
 		image = "rbxassetid://131494176585380",
