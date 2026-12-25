@@ -15,6 +15,7 @@ local CombatConfig = {}
 
 CombatConfig.WAVE_BREAK = 2.0 -- seconds between a cleared wave and the next one
 CombatConfig.KO_PAUSE = 2.5 -- seconds before retrying after the whole squad faints
+CombatConfig.RETRY_AFTER_WAVES = 10 -- at the level cap: cleared waves before a lost wave is tried again
 CombatConfig.SPEEDS = { 1, 2, 3 } -- 3x needs world 3 opened or the 3x pass (design doc 11)
 CombatConfig.SPEED3_WORLD = 3
 CombatConfig.CRIT_CHANCE = 0.1
