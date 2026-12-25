@@ -198,6 +198,18 @@ function Sample.state(now: number): Types.State
 				allDone = { reward = { gems = 150, egg = "Epic", secretKeys = 1 }, claimed = false },
 			},
 		},
+		season = {
+			id = "Season1",
+			endsAt = now + 86400 * 51 + 3600 * 5,
+			canes = 1240,
+			level = 11,
+			progress = 90,
+			perLevel = 150,
+			ownsPass = false,
+			claimed = { free = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true, ["5"] = true, ["6"] = true, ["7"] = true, ["8"] = true, ["9"] = true }, pass = {} },
+			bought = { Gingerscale = 1, GingerscaleStar = 2 },
+			look = 2,
+		},
 		rush = { tickets = 1, nextTicketAt = now + 3600 * 7, lineup = 3, best = 2 },
 		secret = { keys = 1, fragments = { Goldenroot = 100, Borealyx = 34 }, needed = 100 },
 		petEgg = { cost = 5000 },
@@ -218,6 +230,7 @@ function Sample.state(now: number): Types.State
 			{ key = "Gems2000", section = "Gems", name = "Chest of Gems", text = "2,000 Gems", icon = "chest", price = 399 },
 			{ key = "Gems5500", section = "Gems", name = "Dragon Hoard", text = "5,500 Gems", icon = "chest", price = 999 },
 			{ key = "Gems12000", section = "Gems", name = "Royal Vault", text = "12,000 Gems. These Gems can't be used for summons.", icon = "chest", price = 1999 },
+			{ key = "Season1", section = "Season", name = "Season 1 Pass", text = "", icon = "crown", price = 499 },
 			{ key = "VIP", section = "Passes", name = "VIP", text = "10 hours of offline earnings instead of 8, +10% Gold, and a VIP chat tag.", icon = "crown", price = 399, owned = true },
 			{ key = "ExtraNest", section = "Passes", name = "Extra Nest", text = "One more nest in your Hatchery, so one more egg can hatch at a time.", icon = "nest", price = 249 },
 			{ key = "Speed3x", section = "Passes", name = "3x Speed Early", text = "Use 3x speed right away. Everyone unlocks 3x speed for free at world 3.", icon = "storm", price = 99 },
@@ -423,6 +436,28 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			local daily = state.daily :: Types.Daily
 			daily.login.canClaim, daily.login.claimedToday = false, true
 			store:patch({ daily = daily })
+		end,
+		claimSeason = function(track, level)
+			local season: any = state.season
+			season.claimed[track][tostring(level)] = true
+			store:patch({ season = season })
+		end,
+		claimSeasonAll = function(claims)
+			local season: any = state.season
+			for _, claim in claims do
+				season.claimed[claim.track][tostring(claim.level)] = true
+			end
+			store:patch({ season = season })
+		end,
+		buySeasonItem = function(id)
+			local season: any = state.season
+			season.bought[id] = (season.bought[id] or 0) + 1
+			store:patch({ season = season })
+		end,
+		chooseFlavor = function(flavor)
+			local season: any = state.season
+			season.flavor = flavor
+			store:patch({ season = season })
 		end,
 		startRush = function()
 			local rush = table.clone(state.rush :: any)

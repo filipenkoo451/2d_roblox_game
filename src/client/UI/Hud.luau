@@ -17,6 +17,8 @@ local Format = require(UI:WaitForChild("Format"))
 local LiveState = require(UI:WaitForChild("LiveState"))
 local Purchases = require(UI:WaitForChild("Purchases"))
 local RobloxUi = require(UI:WaitForChild("RobloxUi"))
+local SeasonLink = require(UI:WaitForChild("SeasonLink"))
+local Snow = require(UI:WaitForChild("Snow"))
 local Store = require(UI:WaitForChild("Store"))
 local Types = require(UI:WaitForChild("Types"))
 
@@ -142,10 +144,10 @@ local function listenToCollection()
 		elseif kind == "EggDropped" and data.gift then
 			giftEggs[data.uid] = true
 			if data.source == "Tutorial" then
-				inside = { icon = "egg", rarity = data.rarity, text = "" }
+				inside = { icon = "egg", rarity = data.rarity, text = "" } :: any
 			end
 		elseif kind == "GearDropped" and data.gift then
-			inside = { icon = data.slot, rarity = data.rarity, text = "" }
+			inside = { icon = data.slot, rarity = data.rarity, text = "" } :: any
 		elseif kind == "Gift" then
 			Hud.app().showGift(data.title, data.item, inside)
 			inside = nil
@@ -182,6 +184,8 @@ function Hud.init(send: (kind: string, value: any?) -> ())
 	end
 	Purchases.start(store, Hud.actions, app :: App.App)
 	task.spawn(RobloxUi.start, player:WaitForChild("PlayerGui"):WaitForChild("GameUi"))
+	task.spawn(SeasonLink.start, store, Hud.actions, app :: App.App)
+	task.spawn(Snow.start, store)
 	task.spawn(listenToFight)
 	task.spawn(listenToCollection)
 

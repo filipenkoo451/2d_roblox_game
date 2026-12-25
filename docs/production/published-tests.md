@@ -10,7 +10,7 @@ The place is Dragon Hatchers (78906124364602), published as a **private** game o
 |---|---|
 | Pictures on a real server | Pass, 2026-12-23 |
 | Save and load | Pass, 2026-12-23 (left at wave 13, same wave, level and Gold after rejoining) |
-| Leaderboard, World 1 waves | Pass for writing and reading with one account, 2026-12-23. World boss board not tried |
+| Leaderboard, World 1 waves | Pass for writing and reading with one account, 2026-12-23. World boss board too, 2026-12-25 |
 | Products | A Gem pack and Instant Hatch pass with Studio test purchases, 2026-12-23. The other products not tried |
 | Passes | Perks are on for an owner. Buying one during play not tried |
 | Offline earnings | Pass, 2026-12-25 (45 hours away paid the 10 hours of the VIP cap, in Studio to the exact number) |

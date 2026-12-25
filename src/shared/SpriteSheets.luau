@@ -20,11 +20,12 @@ export type Sheet = { image: string, flash: string?, aura: string?, size: number
 -- uses the same grid. Left out = a still dragon. fps = frames per second (default 8).
 local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
-		image = "rbxassetid://117577580578673", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://124144773524251",
+		image = "rbxassetid://81474341392016", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://77800431369664",
 		size = 128, -- px, square frame
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(108, 67), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Frostnip = {
 		image = "rbxassetid://79493804587014", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -103,13 +104,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Pyrecrest = {
-		image = "rbxassetid://140178526464505", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://110715596283680",
+		image = "rbxassetid://121545892213857", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://118976736911080",
 		aura = "rbxassetid://133457675406578",
 		size = 192,
 		bust = Vector2.new(167, 67), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(180, 63), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Glimmerfrost = {
 		image = "rbxassetid://92376489452365", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -186,9 +188,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Forgeling = {
-		image = "rbxassetid://102915873108296",
-		flash = "rbxassetid://122018975867587",
+		image = "rbxassetid://96862496747524", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://118791531074370",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Obsidrake = {
 		image = "rbxassetid://77268559349836",
@@ -222,9 +226,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(132, 48), -- head centre in the frame, for close-up portraits
 	},
 	Foamfin = {
-		image = "rbxassetid://87798217064327",
-		flash = "rbxassetid://80957194414694",
+		image = "rbxassetid://114755951389517", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://110248600202810",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Clamcub = {
 		image = "rbxassetid://82742141505944",
@@ -237,9 +243,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Coralhorn = {
-		image = "rbxassetid://133703173407971",
-		flash = "rbxassetid://104909016018115",
+		image = "rbxassetid://100213388182701", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://113190324815975",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Pearlwhisk = {
 		image = "rbxassetid://92411940505332",
@@ -247,21 +255,24 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Tidelash = {
-		image = "rbxassetid://101512963623953", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://108973871039823",
+		image = "rbxassetid://83428314236904", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://83038429732563",
 		aura = "rbxassetid://136042319411768",
 		size = 128,
 		bust = Vector2.new(97, 49), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
-		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) } },
+		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) }, attack = { Vector2.new(3, 1) } },
 		fps = 6, -- two-drawing wing beat, slower so it reads as a flap
+		mouth = Vector2.new(108, 51), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Reefwarden = {
-		image = "rbxassetid://107731925283700",
-		flash = "rbxassetid://85241758672467",
+		image = "rbxassetid://72860934880019", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://135037154065813",
 		aura = "rbxassetid://121965118121865",
 		size = 192,
 		bust = Vector2.new(150, 130), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Maelstryx = {
 		image = "rbxassetid://131494176585380",
@@ -533,48 +544,56 @@ local SpriteSheets: { [string]: Sheet } = {
 	-- Winter event dragons (docs/design/dragons/winter-event.md). SugarmawBaby and SugarmawYoung are
 	-- Sugarmaw's growth stages, each its own dragon id.
 	SugarmawBaby = {
+		bust = Vector2.new(94, 62),
 		image = "rbxassetid://96490261014522",
 		flash = "rbxassetid://129471038265626",
 		aura = "rbxassetid://70821050775617",
 		size = 128,
 	},
 	SugarmawYoung = {
+		bust = Vector2.new(135, 117),
 		image = "rbxassetid://134354466149628",
 		flash = "rbxassetid://75596147389739",
 		aura = "rbxassetid://91538025687463",
 		size = 192,
 	},
 	Sugarmaw = { -- adult
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://89119981773738",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawMint = { -- same outline as Sugarmaw, so its flash and aura
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://115250382970154",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawCinnamon = {
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://79282693959138",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	SugarmawLicorice = {
+		bust = Vector2.new(152, 96),
 		image = "rbxassetid://123782569869763",
 		flash = "rbxassetid://93896184944189",
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 	},
 	Gingerscale = {
+		bust = Vector2.new(100, 55),
 		image = "rbxassetid://117445749953859",
 		flash = "rbxassetid://133119557684936",
 		aura = "rbxassetid://105621019714400",
 		size = 128,
 	},
 	Hollyhorn = {
+		bust = Vector2.new(142, 56),
 		image = "rbxassetid://130365085350721",
 		flash = "rbxassetid://93477137115300",
 		aura = "rbxassetid://88166908430827",

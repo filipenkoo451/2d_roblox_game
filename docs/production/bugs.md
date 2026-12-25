@@ -6,8 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-061, S3, logic:** the World Boss tile said "0:00 LEFT" for the first seconds after joining a real server. Fix in PR 174, still to be seen on a real server.
-- **BUG-064, S3, logic:** after losing a boss, "BOSS 20 AGAIN AT LV341" and the FIGHT BOSS button stay on screen after travelling to another world, and the button then does nothing (`Roster.onStarterChosen` in `CombatService` clears the retry but doesn't send the controls).
+None.
 
 ## Playtests
 
@@ -50,6 +49,10 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 - **2026-12-25, Studio and the private real server, PRs 169, 170 and 172:** the World 1 walks and four World 2 dragons move in the fight with all frames right. Roblox's chat starts closed and no longer covers TEAM, and the player list is gone. Offline earnings paid exactly the 10 hours of the VIP cap after 45 hours away. Waves 19 to 40 at 3x, a lost boss 40, and every window opened once: quest, codex and login rewards paid once each, the free summon worked, the pity counters went down, the shop shows owned passes. Found BUG-060 to BUG-063.
 - **2026-12-25, Studio at phone size, PRs 173 to 176:** a tour of all 8 worlds at level 60 to 340 with their biggest dragons, up to 3x: 60 FPS, worst frame 20 ms, 440 to 620 interface objects, no errors. Night blue windows, and four nests stay open back in World 1. Found BUG-064.
 
+- **2026-12-25, private real server, main `ca3cf29`:** the World Boss came at 12:00 UTC to the second and the timer was right from the first frame after joining. One fight at level 33: Bronze, 5 Gems and one gear piece paid once, "1 left" today, no second fight this visit. The server list and the World Boss leaderboard show the damage. Found BUG-065.
+- **2026-12-25, Studio, PRs 179, 180 and 182:** six more World 2 walks and four World 3 walks, all frames cycle, 60 FPS, worst frame 19 ms.
+- **2026-12-25, Studio, main `97d22f4` (season server side, switched off):** a save from before the season loads. One level and "level all" cost exactly what is shown, quests, Gold and the daily bonus pay once, every season request answers "NoSeason", and the Season 1 pass answers "NotForSale". The event dragons fight and look right; their battle card portraits and long names still need fixing (told the dragon and menus chats).
+
 ## Fixed
 
 Each has a regular test now.
@@ -74,3 +77,5 @@ Each has a regular test now.
 - **PRs 144 and 145 (2026-12-23):** BUG-055 a long Gold number touched the Gem icon. BUG-056 numbers past 1000 SP written out in full (seen by Filip at level 2000, which only a test command can set: levels stop at 400, and the strongest possible squad meets at most 271 SP in normal waves and about 6100 SP in a world boss). BUG-057 the world boss leaderboard capped damage at 9 QA, so late-game ranks were random.
 - **PR 170 (2026-12-25), checked on the real server, no test:** BUG-058 Roblox's chat over the TEAM button. BUG-059 Roblox's player list over the Gems and the + button.
 - **PRs 173, 174 and 175 (2026-12-25):** BUG-060 the welcome-back window showed the whole time away, not the paid hours. BUG-062 a locked nest asked for the Extra Nest pass from someone who owns it. BUG-063 Secret Bosses showed the squad's level as if it were the player's. Also nests that closed after travelling back.
+- **PRs 174 and 178 (2026-12-25):** BUG-061 the World Boss tile said "0:00 LEFT" right after joining (seen fixed on a real server). BUG-064 the retry note and FIGHT BOSS button stayed after travelling.
+- **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
