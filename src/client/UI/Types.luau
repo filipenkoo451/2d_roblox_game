@@ -130,8 +130,9 @@ export type Daily = QuestPage & {
 export type State = {
 	player: { level: number, xp: number, xpNeeded: number, gold: number, gems: number, essence: number, starDust: number },
 	wave: { world: number, worldName: string, wave: number, best: number, boss: boolean },
-	-- After a loss: the wave the squad tries again once the player reaches `level`; false or nil hides it.
-	retry: { wave: number, level: number, boss: boolean } | false | nil,
+	-- After a loss: the wave the squad tries again once the player reaches `level`, or at the
+	-- level cap `after` this many cleared waves; false or nil hides it.
+	retry: { wave: number, level: number?, after: number?, boss: boolean } | false | nil,
 	controls: { paused: boolean, speed: number, auto: boolean },
 	social: { online: number, friendsBoost: number }, -- friendsBoost is 0 to 1
 	worldBoss: WorldBossVisit?, -- nil hides it
