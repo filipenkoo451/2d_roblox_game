@@ -11,7 +11,8 @@ Approved by Filip on 2026-12-25 at 499 Robux. The plan in plain words: https://c
 
 ## Rules to keep
 
-- **Nothing random in the pass column or the shop.** Eggs there would be paid random items. A test checks it.
+- **Nothing random in the pass column or the shop, and no Gold.** Eggs there would be paid random items. Gold buys pet eggs, so paid Gold would make those paid random items too. A test checks both.
+- **Leftover canes:** free ones become Gold when the season ends, and canes from the pass become bought Gems at the shop's price. Shopping uses free canes first.
 - **Gems from the pass and the shop count as bought Gems**, so players in regions with limits can't use them for summons.
 - **Pass owners always get everything they reached**, also when they buy late, never open the season screen, or come back after the season. `SeasonService.settle` does this, so never delete an old season from `Season.List`.
 - **Sugarmaw gets one star, not three.** Average day a regular player (1.5 h a day, 4 seeds of `player-sim`) beats each world, with the pass bought on day 1:
@@ -33,7 +34,7 @@ The simulation used Umbravex's stats for Sugarmaw and half-price levels. It leav
 
 ## For the season screen
 
-`State.season` is nil while no season runs. Otherwise it holds `id, endsAt, canes, level, progress, perLevel, ownsPass, claimed = { free, pass }` (levels as text keys), `bought` (by shop item id), `look` (1 baby, 2 young, 3 adult, 4 final) and `flavor`. Rewards and prices come from `Config/Season`.
+`State.season` is nil while no season runs. Otherwise it holds `id, endsAt, canes, level, progress, perLevel, ownsPass, claimed = { free, pass }` (levels as text keys), `bought` (by shop item id), `look` (1 baby, 2 young, 3 adult, 4 final) and `flavor`. After buying the pass, the player attribute `Pass_Season1` changes at once, but `ownsPass` only with the next push, so ask for `GetState` when it changes. Rewards and prices come from `Config/Season`.
 
 | `CollectionRequest` action | Payload | Errors to show |
 |---|---|---|

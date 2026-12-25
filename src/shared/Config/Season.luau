@@ -5,14 +5,16 @@
 -- can be spent in the event shop. Canes that come from rewards can only be spent.
 --
 -- Nothing here is random except the eggs, and eggs may only be in the FREE column: a paid
--- random reward would fall under Roblox's paid random item rules. tests/specs/season.luau
--- checks that. The shop has fixed prices for the same reason, because the pass pays canes.
+-- random reward would fall under Roblox's paid random item rules. Gold can't be in the pass
+-- column or the shop either: it buys pet eggs, which are random, so paid Gold would make
+-- every pet egg a paid random item. The shop has fixed prices, because the pass pays canes.
+-- tests/specs/season.luau checks all of this.
 
 -- Any mix of these. goldMinutes = minutes of 1x online Gold at the player's best wave.
 export type Reward = {
 	canes: number?, -- to spend; never counts towards the level
 	gems: number?, -- from the pass column these count as bought Gems
-	goldMinutes: number?,
+	goldMinutes: number?, -- free column only
 	egg: string?, -- a rarity; free column only
 	secretKeys: number?,
 	dragon: string?, -- a dragon id
@@ -56,16 +58,18 @@ Season.Earn = {
 	allQuests = 40, -- all of today's quests claimed
 }
 
--- Gold for each cane left over when the season ends.
+-- When the season ends, each free cane left over becomes Gold. Canes from the pass become
+-- bought Gems instead, at the shop's price (200 canes = 100 Gems), never Gold.
 Season.LEFTOVER_GOLD_MINUTES = 0.05
+Season.LEFTOVER_GEMS = 0.5
 
 -- The pass dragon levels with half the usual Gold. The player level still caps it.
 Season.PASS_DRAGON_LEVEL_COST = 0.5
 
--- Levels without a reward of their own pay Gold.
+-- Levels without a reward of their own.
 Season.FILLER = {
 	free = { goldMinutes = 5 } :: Reward,
-	pass = { goldMinutes = 15 } :: Reward,
+	pass = { canes = 20 } :: Reward,
 }
 
 Season.List = {
