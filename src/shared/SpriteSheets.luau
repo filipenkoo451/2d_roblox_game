@@ -331,11 +331,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Elderbark = {
-		image = "rbxassetid://112597760966580",
-		flash = "rbxassetid://77699808336525",
+		image = "rbxassetid://108141368799509", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://81713489841625",
 		aura = "rbxassetid://80597379051605",
 		size = 192,
 		bust = Vector2.new(135, 38), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Aurelith = {
 		image = "rbxassetid://114397120055125",
@@ -369,9 +371,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Rockvolt = {
-		image = "rbxassetid://86309476838687",
-		flash = "rbxassetid://115896338586546",
+		image = "rbxassetid://92970556783243", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://74741520978758",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Stormpaw = {
 		image = "rbxassetid://73409930339895",
@@ -386,11 +390,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(112, 93), -- head centre in the frame, for close-up portraits
 	},
 	Spirecrag = {
-		image = "rbxassetid://100765121634262",
-		flash = "rbxassetid://90866502309972",
+		image = "rbxassetid://140205236499141", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://107995768978746",
 		aura = "rbxassetid://128161542225518",
 		size = 192,
 		bust = Vector2.new(150, 125), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Cyclorax = {
 		image = "rbxassetid://128570265853151",
@@ -414,9 +420,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Featherkin = {
-		image = "rbxassetid://126545422059988",
-		flash = "rbxassetid://138068510875804",
+		image = "rbxassetid://140612236553851", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://130089711286031",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Chimeling = {
 		image = "rbxassetid://125941255017367",
@@ -424,14 +432,18 @@ local SpriteSheets: { [string]: Sheet } = {
 		size = 128,
 	},
 	Sunspark = {
-		image = "rbxassetid://101034464983916",
-		flash = "rbxassetid://87150220466105",
+		image = "rbxassetid://83224948552836", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://81627863269836",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Dawnfeather = {
-		image = "rbxassetid://75179133714153",
-		flash = "rbxassetid://115453473713917",
+		image = "rbxassetid://83649920885190", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://110914808267079",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Pegasyr = {
 		image = "rbxassetid://127313317052143",
@@ -483,9 +495,11 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Riftpup = {
-		image = "rbxassetid://81836220870939",
-		flash = "rbxassetid://86230299444835",
+		image = "rbxassetid://135111445729960", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://110727733257858",
 		size = 128,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Starveil = {
 		image = "rbxassetid://140479338856340",
@@ -494,11 +508,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		flies = true, -- wings spread or floating: stands above the squad in battle
 	},
 	Nullhound = {
-		image = "rbxassetid://101544114021677",
-		flash = "rbxassetid://125985044579291",
+		image = "rbxassetid://79081954076611", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://128104865859256",
 		aura = "rbxassetid://95310962819638",
 		size = 128,
 		bust = Vector2.new(117, 82), -- head centre in the frame, for close-up portraits
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		fps = 8,
 	},
 	Eclipsarch = {
 		image = "rbxassetid://81181503962195",
