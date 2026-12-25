@@ -4,7 +4,7 @@
 local UiTheme = {}
 
 -- The color of all windows: "GreenBlue", "NightBlue" or "Purple". This one word changes the whole UI.
-UiTheme.LOOK = "GreenBlue"
+UiTheme.LOOK = "Purple"
 
 -- Item pictures in 64 px frames, one column per rarity. While one is empty, the simpler icons
 -- in the atlas are used.
