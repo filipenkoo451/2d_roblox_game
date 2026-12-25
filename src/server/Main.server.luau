@@ -15,6 +15,7 @@ local DailyService = require(Server:WaitForChild("Daily"):WaitForChild("DailySer
 local TutorialService = require(Server:WaitForChild("Tutorial"):WaitForChild("TutorialService"))
 local CodexService = require(Server:WaitForChild("Codex"):WaitForChild("CodexService"))
 local WorldBossService = require(Server:WaitForChild("WorldBoss"):WaitForChild("WorldBossService"))
+local SeasonService = require(Server:WaitForChild("Season"):WaitForChild("SeasonService"))
 local LeaderboardService = require(Server:WaitForChild("Social"):WaitForChild("LeaderboardService"))
 
 -- The guided first ten minutes.
@@ -114,6 +115,19 @@ local actions: { [string]: (Player, any) -> any } = {
 	end,
 	ClaimCodex = function(player, payload)
 		local ok, err = CodexService.claim(player, payload)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	ClaimSeason = function(player, payload)
+		local p = if type(payload) == "table" then payload else {}
+		local ok, err = SeasonService.claim(player, p.track, p.level)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	BuySeasonItem = function(player, payload)
+		local ok, err = SeasonService.buy(player, type(payload) == "table" and payload.itemId)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	ChooseFlavor = function(player, payload)
+		local ok, err = SeasonService.chooseFlavor(player, type(payload) == "table" and payload.flavor)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	GetLeaderboard = function(player, payload)
@@ -265,5 +279,54 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 	end)
 	Roster.setAutoHatch(function(player)
 		return MonetizationService.passEffect(player, "autoHatch", false) == true
+	end)
+
+	-- The winter event and season pass (Config/Season; does nothing while ENABLED is false).
+	SeasonService.start({
+		getData = DataService.getData,
+		now = os.time,
+		ownsPass = MonetizationService.ownsPass,
+		giveGems = function(player, amount, bought, source)
+			local give = if bought then MonetizationService.addBoughtGems else MonetizationService.addEarnedGems
+			return give(player, amount, source)
+		end,
+		giveGoldMinutes = function(player, minutes)
+			DailyService.giveGoldMinutes(player, DataService.getData(player), minutes)
+			return true
+		end,
+		giveEgg = function(player, rarity, source)
+			return Roster.giveEgg(player, rarity, DataService.getData(player).world or 1, source) ~= nil
+		end,
+		hasEggRoom = Roster.hasEggRoom,
+		giveSecretKeys = function(player, amount)
+			local counters = DataService.getData(player).counters
+			counters.secretKeys = (counters.secretKeys or 0) + amount
+			return true
+		end,
+		giveDragon = function(player, dragonId, source)
+			return Roster.grantDragons(player, { dragonId }, source)
+		end,
+		giveStar = function(player, dragonId)
+			return Roster.giveStar(player, dragonId, "Season")
+		end,
+		changeDragon = Roster.changeDragon,
+		push = Roster.push,
+	})
+	Roster.addSnapshotPart("season", SeasonService.snapshot)
+	DailyService.setListener(function(player, what)
+		if what == "kill" then
+			SeasonService.killed(player)
+		else
+			SeasonService.questClaimed(player, what == "allQuests")
+		end
+	end)
+	-- Rewards nobody claimed before the season ended.
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			for _, player in game:GetService("Players"):GetPlayers() do
+				SeasonService.settle(player)
+			end
+		end
 	end)
 end
