@@ -9,6 +9,9 @@
 --       walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) },
 --   },
 --   fps = 8,
+--   attack = { Vector2.new(3, 1) }, -- optional, inside `frames`: the open-mouth frame(s)
+--   mouth = Vector2.new(150, 70), -- optional, beside `frames`: where shots start, in
+--                                 -- sprite pixels of one frame (0, 0 = its top-left)
 --
 -- A frame's top-left corner is `offset + cell * size`, and cell (0, 0) is the still
 -- picture, so portraits, `bust` and everything that ignores `frames` keep working. The
@@ -17,13 +20,18 @@
 local SpriteAnim = {}
 
 SpriteAnim.DEFAULT_FPS = 8
+SpriteAnim.ATTACK_SECONDS = 0.25 -- how long the attack frame shows, in real time (any game speed)
 
--- Which loop plays now: walking while the squad walks (if the sheet has one), otherwise
--- idle (wing beats for fliers, breathing for the others), otherwise none.
-function SpriteAnim.clipFor(sheet: any, walking: boolean): { Vector2 }?
+-- Which loop plays now: the attack frame(s) just after an attack (if the sheet has
+-- them), walking while the squad walks (if the sheet has one), otherwise idle (wing beats
+-- for fliers, breathing for the others), otherwise none.
+function SpriteAnim.clipFor(sheet: any, walking: boolean, attacking: boolean?): { Vector2 }?
 	local frames = sheet and sheet.frames
 	if not frames then
 		return nil
+	end
+	if attacking and frames.attack and #frames.attack > 0 then
+		return frames.attack
 	end
 	if walking and frames.walk and #frames.walk > 0 then
 		return frames.walk
@@ -45,6 +53,16 @@ function SpriteAnim.frameOffset(sheet: any, clip: { Vector2 }?, clock: number, p
 	local fps = (sheet.fps or SpriteAnim.DEFAULT_FPS) :: number
 	local index = if #clip == 1 or fps <= 0 then 1 else math.floor(clock * fps + phase * #clip) % #clip + 1
 	return base + clip[index] * sheet.size
+end
+
+-- Where a shot starts, in screen pixels, for a sprite drawn at `bodyPosition` (top-left)
+-- and `bodySize` (one frame, on screen). nil when the sheet has no `mouth`.
+function SpriteAnim.mouthAt(sheet: any, bodyPosition: Vector2, bodySize: Vector2): Vector2?
+	local mouth = sheet and sheet.mouth
+	if typeof(mouth) ~= "Vector2" or not sheet.size or sheet.size <= 0 then
+		return nil
+	end
+	return bodyPosition + bodySize * (mouth / sheet.size)
 end
 
 -- A steady, different phase for each dragon (no randomness, so a rebuilt squad keeps it).
