@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-068 (S3, GUI):** the World map card says "CLEARED!" as soon as the player reaches the boss of wave 50, before beating it (`Screens/Worlds.luau` tests `best >= PER_WORLD`). Seen on the real server. The menus chat has it.
+None known.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -91,3 +91,4 @@ Each has a regular test now.
 - **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
 - **PRs 216 and 219 (2026-12-25), the cheat check before launch:** a fuse list with a hole used 2 pieces instead of 3. Leaderboard spam used up the server's read budget. A Secret Key was lost by leaving mid-fight, and the first fix let an ultimate, pause and leave keep the reward and the key. Hatch-skip odds were wrong for eggs whose dragon is already chosen.
 - **PR 222 (2026-12-25):** BUG-067 at the level cap a squad that lost to the world boss never tried it again by itself. Now it does after 10 cleared waves. PR 225 added the texts: LEVEL 50 MAX, the countdown, and no XP promise in the welcome-back window.
+- **PR 227 (2026-12-25), checked on the real server:** BUG-068 the World map card said "CLEARED!" as soon as the world boss was reached. The coin next to "BEAT WORLD 1'S BOSS" is gone too.
