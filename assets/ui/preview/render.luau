@@ -346,6 +346,50 @@ for _, device in DEVICES do
 	world.advance(1)
 	save(world, device, "cap_dragons")
 	app.close()
+	-- The map: a world is cleared once its boss is beaten, not when the boss is reached (BUG-068).
+	local function mapSays(id, opened, best, cleared)
+		local worlds = {}
+		for i, item in oldWorlds do
+			worlds[i] = table.clone(item)
+			worlds[i].unlocked = i <= opened
+			worlds[i].best = if i == id then best else 0
+		end
+		store:patch({ worlds = worlds })
+		app.open("Worlds")
+		world.advance(1)
+		local found = false
+		local function look(inst)
+			found = found or inst.props.Text == "CLEARED!" and inst.props.Visible ~= false
+			for _, child in inst.children do
+				look(child)
+			end
+		end
+		look(world.gui)
+		save(world, device, `map_{id}_{best}_{opened}`)
+		app.close()
+		assert(found == cleared, `world {id} at wave {best} with {opened} open: cleared should be {cleared}`)
+	end
+	mapSays(1, 1, 50, false)
+	mapSays(1, 2, 50, true)
+	-- (With all 8 open, worlds 1 to 7 say it too, so World 8 is checked by eye.)
+	mapSays(8, 8, 50, true)
+	mapSays(8, 8, 51, true)
+	atCap(50, 1, 10)
+	-- A dragon at the player's level: words instead of a price, so no coin.
+	local dragons, equal = store.state.dragons, table.clone(store.state.dragons)
+	for i, dragon in equal do
+		if table.find(store.state.team, dragon.uid) then
+			equal[i] = table.clone(dragon)
+			equal[i].level, equal[i].maxLevel = 50, 60
+		end
+	end
+	local all = store.state.levelAll
+	store:patch({ dragons = equal, levelAll = { levels = 0, gold = 0 } })
+	app.open("Dragons")
+	world.advance(1)
+	save(world, device, "cap_dragons_equal")
+	app.close()
+	store:patch({ dragons = dragons, levelAll = all })
 	atCap(400, 8, 1)
 	save(world, device, "cap_last")
 	app.open("Dragons")

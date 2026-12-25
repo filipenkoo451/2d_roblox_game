@@ -66,7 +66,10 @@ local function build(ctx: Context.Context, content: Frame)
 			name.Text = string.upper(world.name)
 			lock.Visible = not world.unlocked
 			best.Visible = world.unlocked
-			best.Text = if world.best >= Waves.PER_WORLD then "CLEARED!" else "BEST WAVE " .. world.best
+			-- `best` counts the wave of the boss itself, so it can't tell a beaten boss from a reached
+			-- one. Only the last world, which opens nothing, goes on past it.
+			local after = state.worlds[world.id + 1]
+			best.Text = if after and after.unlocked or world.best > Waves.PER_WORLD then "CLEARED!" else "BEST WAVE " .. world.best
 			info.Visible = not world.unlocked
 			info.Text = string.upper(world.lockText or "LOCKED")
 			go.root.Visible = world.unlocked

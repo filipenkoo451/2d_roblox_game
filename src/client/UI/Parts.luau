@@ -96,13 +96,14 @@ function Parts.tenthRule(tenthOdds: Types.Odds): string
 	return ""
 end
 
--- Currency amount with its icon, centred on a button face. Plain words ("MAX") get no icon.
+-- Currency amount with its icon, centred on a button face. Words get no icon ("MAX",
+-- "BEAT WORLD 1'S BOSS"): only an amount starts with a digit or a plus.
 function Parts.price(kit: Kit.Kit, button: Kit.Button, icon: string, w: number, y: number, iconSize: number?): (amount: string) -> ()
 	local size = iconSize or 14
 	local image = kit:image(button.root, icon, 0, y, size, size)
 	local label = kit:text(button.root, "", 0, y + (size - 9) / 2 + 1, w, 9, { outline = true })
 	return function(amount)
-		image.Visible = string.find(amount, "%d") ~= nil
+		image.Visible = string.find(amount, "^%+?%d") ~= nil
 		local iconRoom = if image.Visible then size + 3 else 0
 		local left = math.floor((w - iconRoom - #amount * Theme.TEXT) / 2)
 		image.Position = kit:at(0, left, 0, y)
