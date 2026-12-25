@@ -17,7 +17,7 @@ UiTheme.FONT = Enum.Font.Arcade
 UiTheme.CANE_IMAGE = "rbxassetid://138093570299187"
 
 -- The winter event's own windows: assets/ui/winter.png. While it is empty they look like the others.
-UiTheme.WINTER_IMAGE = ""
+UiTheme.WINTER_IMAGE = "rbxassetid://101588093573959"
 
 UiTheme.TEXT = 8 -- the font is drawn on an 8 px grid, so sizes are multiples of this
 
