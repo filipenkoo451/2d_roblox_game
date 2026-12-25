@@ -104,13 +104,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(176, 66), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Goldenroot = {
-		image = "rbxassetid://126741728053565", -- sheet: 4 x 2 frames
-		flash = "rbxassetid://104085980549949",
+		image = "rbxassetid://72048271359675", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://87583688967687",
 		aura = "rbxassetid://72691825502743",
 		size = 192,
 		bust = Vector2.new(160, 75), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(175, 75), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Pyrecrest = {
 		image = "rbxassetid://121545892213857", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -149,13 +150,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(101, 58), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Glaciarch = {
-		image = "rbxassetid://84567791975365", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://103077822901596",
+		image = "rbxassetid://126835998631787", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://120779824787483",
 		aura = "rbxassetid://111556584070102",
 		size = 192,
 		bust = Vector2.new(100, 50), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(113, 62), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Tempestfang = {
 		image = "rbxassetid://95775376011669",
@@ -297,13 +299,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(108, 51), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Reefwarden = {
-		image = "rbxassetid://72860934880019", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://135037154065813",
+		image = "rbxassetid://82228810895319", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://86776146709284",
 		aura = "rbxassetid://121965118121865",
 		size = 192,
 		bust = Vector2.new(150, 130), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(178, 132), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Maelstryx = {
 		image = "rbxassetid://131494176585380",
@@ -371,13 +374,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(87, 57), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Elderbark = {
-		image = "rbxassetid://108141368799509", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://81713489841625",
+		image = "rbxassetid://83965594766414", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://98464131847476",
 		aura = "rbxassetid://80597379051605",
 		size = 192,
 		bust = Vector2.new(135, 38), -- head centre in the frame, for close-up portraits
-		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) } },
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
+		mouth = Vector2.new(142, 62), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Aurelith = {
 		image = "rbxassetid://114397120055125",
@@ -514,11 +518,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(115, 68), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Solmane = {
-		image = "rbxassetid://90877385697076",
-		flash = "rbxassetid://138810848356566",
+		image = "rbxassetid://104914815391091", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://124551315577791",
 		aura = "rbxassetid://127154689075550",
 		size = 192,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(143, 90), -- head centre in the frame, for close-up portraits
+		mouth = Vector2.new(151, 102), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Empyrix = {
 		image = "rbxassetid://74730988608334", -- sheet: 4 x 2 cells, 6-step wing beat (5 drawings)
@@ -531,12 +537,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	Lumenara = {
-		image = "rbxassetid://113936167326760",
-		flash = "rbxassetid://98970825212046",
+		image = "rbxassetid://110757466242515", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://140378611445040",
 		aura = "rbxassetid://75096076051099",
 		size = 192,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(128, 77), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
+		mouth = Vector2.new(133, 84), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Gloomlet = {
 		image = "rbxassetid://125088595053643", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -689,10 +697,12 @@ local SpriteSheets: { [string]: Sheet } = {
 	},
 	Hollyhorn = {
 		bust = Vector2.new(142, 56),
-		image = "rbxassetid://130365085350721",
-		flash = "rbxassetid://93477137115300",
+		image = "rbxassetid://106317171855286", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://81455210535305",
 		aura = "rbxassetid://88166908430827",
 		size = 192,
+		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
+		mouth = Vector2.new(168, 78), -- open-mouth frame: where the shot starts, in frame px
 	},
 }
 
