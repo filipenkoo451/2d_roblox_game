@@ -560,11 +560,14 @@ function Roster.nestCount(player: Player): number
 	if not data then
 		return 1
 	end
+	-- Earned nests stay earned: bestWave and worldsOpened only ever go up, so travelling
+	-- back to an earlier world keeps them (it used to read the current world). A nest that
+	-- was hidden that way kept its egg in the save and hatched on time; it shows again now.
 	local count = 1
-	if data.bestWave >= 30 or (data.world or 1) > 1 then
+	if data.bestWave >= 30 or (data.worldsOpened or 1) >= 2 then
 		count += 1
 	end
-	if (data.world or 1) >= 3 then
+	if (data.worldsOpened or 1) >= 3 then
 		count += 1
 	end
 	return math.min(4, count + deps.extraNests(player))
