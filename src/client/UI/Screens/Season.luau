@@ -102,7 +102,9 @@ local function build(ctx: Context.Context, content: Frame)
 		line("star", `{stars} STAR AND A FLAVOR AT LEVEL {Season.LEVELS}`)
 		line("gem", gems .. " GEMS" .. (if state.summon.balance then " (NOT FOR SUMMONS)" else ""))
 		line("cane", sweets .. " CLAW CANES TO SPEND")
-		line("coin", gold .. " MINUTES OF GOLD")
+		if gold > 0 then
+			line("coin", gold .. " MINUTES OF GOLD")
+		end
 		line("xp", `ITS LEVELS COST {math.floor((1 - Season.PASS_DRAGON_LEVEL_COST) * 100 + 0.5)}% LESS GOLD`)
 		kit:text(body, `YOU EARN THE LEVELS BY PLAYING, UNTIL THE SEASON ENDS IN {Format.time(first.endsAt - ctx.now())}. YOU GET EVERY REWARD UP TO YOUR LEVEL, ALSO IF YOU BUY LATE.`, 0, 128, 454, 33, { wrap = true, top = true, color = C.muted })
 		local buy = kit:button(body, 254, 170, 200, 38, {
@@ -298,7 +300,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 	end
 	local earn = Season.Earn
-	kit:text(shopPage, `EARN {earn.quest} CANES PER DAILY QUEST, {earn.allQuests} MORE FOR ALL OF THEM, AND 1 PER {earn.killsPerCane} KILLS. LEFTOVERS BECOME GOLD AT THE END.`, 4, 174, 400, 33, { color = C.muted, wrap = true })
+	kit:text(shopPage, `EARN {earn.quest} CANES PER DAILY QUEST, {earn.allQuests} MORE FOR ALL OF THEM, AND 1 PER {earn.killsPerCane} KILLS. LEFT OVER AT THE END: FREE CANES BECOME GOLD, PASS CANES GEMS.`, 4, 174, 410, 33, { color = C.muted, wrap = true })
 	kit:button(shopPage, 420, 174, 150, 34, {
 		color = C.teal,
 		text = "DAILY QUESTS",
