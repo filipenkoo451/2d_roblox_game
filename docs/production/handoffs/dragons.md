@@ -42,3 +42,6 @@ frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vec
 fps = 8,
 ```
 A frame's `ImageRectOffset` is `cell * size` and its `ImageRectSize` is `(size, size)`. Missing `frames` means a still dragon. Keep PR 143's code bob for breathing on top: drawn frames replace the stretch, and the 2 px move is fine.
+
+## Winter event dragons (2026-12-25)
+Sugarmaw (baby, young, adult), Mint, Cinnamon and Licorice Sugarmaw, Gingerscale and Hollyhorn are in `Dragons.luau` with `world = 0`, pictures in `assets/sprites/dragons/` (still, `_flash`, `_aura`). Looks: `docs/design/dragons/winter-event.md`. SpriteSheets entries follow once the pictures are uploaded. The baby and young pictures are growth stages of the one `Sugarmaw` id: the season code picks which picture to show (ids will be listed in the handoff when uploaded). Event candy icon: `/mnt/project-files/art/dragons/event/icon_clawcane_48.png`.

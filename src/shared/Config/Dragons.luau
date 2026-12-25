@@ -21,7 +21,7 @@ export type Dragon = {
 	rarity: Rarity,
 	element: Element,
 	role: Role,
-	world: number, -- egg pool it drops in; 0 = starter only
+	world: number, -- egg pool it drops in; 0 = starter or event dragon (in no egg pool)
 	color: Color3, -- banner and placeholder colour
 	baseHp: number, -- before the rarity multiplier
 	basePower: number,
@@ -1058,6 +1058,88 @@ local list: { [string]: Dragon } = {
 		basePower = 9,
 		attackInterval = 1.0,
 		ultimate = { name = "ERASE", target = "Heal", multiplier = 0.6 },
+	}),
+
+	-- Winter event 2026-27 (ends 2027-02-14). world = 0: no egg or summon gives them;
+	-- the season pass and event shop do. Looks: docs/design/dragons/winter-event.md.
+	-- Sugarmaw grows baby -> young -> adult; its pictures are dragon_sugarmaw_baby/_young.png.
+	Sugarmaw = dragon({
+		id = "Sugarmaw",
+		displayName = "Sugarmaw",
+		rarity = "Mythic",
+		element = "Frost",
+		role = "Striker",
+		world = 0, -- season 1 pass dragon; Umbravex numbers
+		color = Color3.fromRGB(245, 170, 200),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "SUGAR SHATTER", target = "Single", multiplier = 15 },
+	}),
+	SugarmawMint = dragon({
+		id = "SugarmawMint",
+		displayName = "Mint Sugarmaw",
+		rarity = "Mythic",
+		element = "Frost",
+		role = "Striker",
+		world = 0,
+		color = Color3.fromRGB(120, 230, 170),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "PEPPERMINT CHILL", target = "Single", multiplier = 15 },
+	}),
+	SugarmawCinnamon = dragon({
+		id = "SugarmawCinnamon",
+		displayName = "Cinnamon Sugarmaw",
+		rarity = "Mythic",
+		element = "Fire",
+		role = "Striker",
+		world = 0,
+		color = Color3.fromRGB(220, 60, 40),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "CINNAMON BLAZE", target = "Single", multiplier = 15 },
+	}),
+	SugarmawLicorice = dragon({
+		id = "SugarmawLicorice",
+		displayName = "Licorice Sugarmaw",
+		rarity = "Mythic",
+		element = "Shadow",
+		role = "Striker",
+		world = 0,
+		color = Color3.fromRGB(110, 40, 150),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "LICORICE ECLIPSE", target = "Single", multiplier = 15 },
+	}),
+	Gingerscale = dragon({
+		id = "Gingerscale",
+		displayName = "Gingerscale",
+		rarity = "Epic",
+		element = "Fire",
+		role = "Guardian",
+		world = 0, -- between Rare and Legendary guardians
+		color = Color3.fromRGB(190, 120, 60),
+		baseHp = 240,
+		basePower = 6,
+		attackInterval = 1.15,
+		ultimate = { name = "ICING BULWARK", target = "Shield", multiplier = 0.45 },
+	}),
+	Hollyhorn = dragon({
+		id = "Hollyhorn",
+		displayName = "Hollyhorn",
+		rarity = "Legendary",
+		element = "Nature",
+		role = "Striker",
+		world = 0, -- between Epic and Mythic strikers
+		color = Color3.fromRGB(60, 140, 60),
+		baseHp = 110,
+		basePower = 16,
+		attackInterval = 0.8,
+		ultimate = { name = "HOLLY VOLLEY", target = "Single", multiplier = 13 },
 	}),
 }
 Dragons.List = list
