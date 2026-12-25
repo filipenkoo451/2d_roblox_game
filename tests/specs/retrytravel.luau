@@ -29,7 +29,7 @@ return function()
 		noErrors(world)
 	end)
 
-	Suite.knownBug("BUG-067", "at the level cap, a squad that lost to the world boss tries again by itself", function()
+	test("a squad at the level cap that lost to the world boss tries again by itself (BUG-067)", function()
 		local world, m = Player.server()
 		local player = Player.join(world, "Capped")
 		local data = m.Data.getData(player)
@@ -37,7 +37,7 @@ return function()
 		local Config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
 		data.level, data.xp = Config.levelCap(1), 0 -- no level 51 before World 2 opens
 		for _, dragon in data.dragons do
-			dragon.level = 45 -- beats wave 49, loses to boss 50
+			dragon.level = 60 -- beats wave 49, loses to boss 50
 		end
 		data.wave = 50
 		world.advance(1800)
