@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-067, the texts (S3, GUI):** at the level cap the level plate stays at "0/176K", the retry note has no text for the new countdown (`afterWaves`), and the welcome-back window promises XP that isn't paid. The menus chat is on it.
+- **BUG-068 (S3, GUI):** the World map card says "CLEARED!" as soon as the player reaches the boss of wave 50, before beating it (`Screens/Worlds.luau` tests `best >= PER_WORLD`). Seen on the real server. The menus chat has it.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -60,6 +60,7 @@ Polish idea, not a bug: the XP per level drops sharply after each world boss (af
 - **2026-12-25, Studio and the real server, PRs 202 to 210:** all walks, 57 open-mouth attacks, the Christmas event window and the winter look of all 8 worlds and both arenas at phone size: 60 FPS at up to 3x, slowest frame 24 ms, no errors.
 - **2026-12-25, cheat attack (`tests/specs/cheats.luau`):** faked values in every request, floods, double claims, broken fuse and squad lists, leaderboard spam and leaving a Secret Key fight at every bad moment. Three holes found and closed before launch (see PRs 216 and 219 below).
 - **2026-12-25, real server, main 587c276:** season levels at 100 canes on an older save: its claim is kept and it moved up to level 2. Found BUG-067.
+- **2026-12-25, PRs 224 and 225, Studio at PC and phone size, then the real server on main `1d40539`:** 7 more open mouths at 60 FPS at 1x and 2x (worst frame 24 ms), the level-cap texts, and the retry countdown running down to an automatic retry. On the real server every window opens and looks right except BUG-068, and Roblox's error report shows 0 errors and warnings for the last day.
 
 ## Fixed
 
@@ -89,4 +90,4 @@ Each has a regular test now.
 - **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
 - **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
 - **PRs 216 and 219 (2026-12-25), the cheat check before launch:** a fuse list with a hole used 2 pieces instead of 3. Leaderboard spam used up the server's read budget. A Secret Key was lost by leaving mid-fight, and the first fix let an ultimate, pause and leave keep the reward and the key. Hatch-skip odds were wrong for eggs whose dragon is already chosen.
-- **PR 222 (2026-12-25):** BUG-067 at the level cap a squad that lost to the world boss never tried it again by itself. Now it does after 10 cleared waves.
+- **PR 222 (2026-12-25):** BUG-067 at the level cap a squad that lost to the world boss never tried it again by itself. Now it does after 10 cleared waves. PR 225 added the texts: LEVEL 50 MAX, the countdown, and no XP promise in the welcome-back window.
