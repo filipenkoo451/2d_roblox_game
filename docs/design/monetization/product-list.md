@@ -13,7 +13,7 @@ Created on December 23 in the private game Dragon Hatchers (universe 10793338159
 | StarterPack | 2128939245 | Starter Pack | 199 | The Epic dragon Sunpetal and 500 Gems. One per player. |
 | Season1 | 2132933701 | Season 1 Pass | 499 | Raise Sugarmaw, a Mythic dragon that grows as you play, and unlock the pass rewards of all 30 levels. Season 1 ends on February 14, 2027. |
 
-The Season 1 Pass (499 approved by Filip on December 25) stays off sale on Roblox until `Season.ENABLED` is switched on, and goes off sale again right after February 14. The game's own buy button checks the dates itself, but passes can also be bought on Roblox's pages, which don't know about seasons. Roblox keeps no price while a pass is off sale, so when it goes on sale: open its Sales page, turn on "Item for sale", enter 499, leave free trial and Managed Pricing off, and save.
+The Season 1 Pass (499 approved by Filip on December 25) stays off sale on Roblox until Filip makes the game public (a pass on sale can be bought on its own Roblox page even while the game is private), and goes off sale again right after February 14. The game's own buy button checks the dates itself, but passes can also be bought on Roblox's pages, which don't know about seasons. Roblox keeps no price while a pass is off sale, so when it goes on sale: open its Sales page, turn on "Item for sale", enter 499, leave free trial and Managed Pricing off, and save.
 
 ## Developer products
 
