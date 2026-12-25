@@ -88,5 +88,13 @@ Source: Gemini-model images (1024 px), read back at one colour per art-grid cell
 | `dragon_eclipsarch.png` | Eclipsarch (Legendary, Shadow), 192 frame | 181 x 166 px |
 | `dragon_constellith.png` | Constellith (Mythic, Shadow), 192 frame | 185 x 162 px |
 | `dragon_oblivyx.png` | Oblivyx (Secret, Shadow), 192 frame | 182 x 153 px |
+| `dragon_sugarmaw_baby.png` | Sugarmaw baby (winter event, Mythic, Frost) | 102 x 93 px |
+| `dragon_sugarmaw_young.png` | Sugarmaw young, 192 frame | 121 x 104 px |
+| `dragon_sugarmaw.png` | Sugarmaw adult (winter event, Mythic, Frost), 192 frame | 162 x 132 px |
+| `dragon_sugarmawmint.png` | Mint Sugarmaw (Mythic, Frost), 192 frame | 162 x 132 px |
+| `dragon_sugarmawcinnamon.png` | Cinnamon Sugarmaw (Mythic, Fire), 192 frame | 162 x 132 px |
+| `dragon_sugarmawlicorice.png` | Licorice Sugarmaw (Mythic, Shadow), 192 frame | 162 x 132 px |
+| `dragon_gingerscale.png` | Gingerscale (winter event, Epic, Fire) | 122 x 95 px |
+| `dragon_hollyhorn.png` | Hollyhorn (winter event, Legendary, Nature), 192 frame | 171 x 176 px |
 
 Epic and up also have `dragon_<id>_aura.png`, a glow ring in the rarity colour, same frame size (see `docs/design/dragons/rarity-visuals.md`).
