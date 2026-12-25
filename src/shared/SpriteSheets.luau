@@ -531,7 +531,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		fps = 8,
 	},
 	-- Winter event dragons (docs/design/dragons/winter-event.md). SugarmawBaby and SugarmawYoung are
-	-- the growth pictures of the one Sugarmaw id; the season code picks the picture by stage.
+	-- Sugarmaw's growth stages, each its own dragon id.
 	SugarmawBaby = {
 		image = "rbxassetid://96490261014522",
 		flash = "rbxassetid://129471038265626",

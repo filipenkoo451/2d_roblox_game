@@ -7,7 +7,7 @@ All are original designs, four-legged and standing on the ground, facing right.
 
 | Id | Name | Rarity, element, role | Look | Picture |
 |---|---|---|---|---|
-| Sugarmaw | Sugarmaw | Mythic, Frost, Striker | Pass dragon that grows by eating candy. Mint-white frosting scales, pale pink wings and belly, big hungry mouth, pink swirl lollipop on the tail tip | Baby `dragon_sugarmaw_baby.png` (128), young `dragon_sugarmaw_young.png` (192), adult `dragon_sugarmaw.png` (192) with pink candy crystals on its back |
+| Sugarmaw | Sugarmaw | Mythic, Frost, Striker | Pass dragon that grows by eating candy. Mint-white frosting scales, pale pink wings and belly, big hungry mouth, pink swirl lollipop on the tail tip | Ids SugarmawBaby `dragon_sugarmaw_baby.png` (128), SugarmawYoung `dragon_sugarmaw_young.png` (192), Sugarmaw (adult) `dragon_sugarmaw.png` (192) with pink candy crystals on its back |
 | SugarmawMint | Mint Sugarmaw | Mythic, Frost, Striker | Adult recoloured mint green and white | `dragon_sugarmawmint.png` |
 | SugarmawCinnamon | Cinnamon Sugarmaw | Mythic, Fire, Striker | Adult recoloured cinnamon red and gold | `dragon_sugarmawcinnamon.png` |
 | SugarmawLicorice | Licorice Sugarmaw | Mythic, Shadow, Striker | Adult recoloured licorice black and purple | `dragon_sugarmawlicorice.png` |

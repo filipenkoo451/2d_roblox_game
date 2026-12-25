@@ -1062,14 +1062,41 @@ local list: { [string]: Dragon } = {
 
 	-- Winter event 2026-27 (ends 2027-02-14). world = 0: no egg or summon gives them;
 	-- the season pass and event shop do. Looks: docs/design/dragons/winter-event.md.
-	-- Sugarmaw grows baby -> young -> adult; its pictures are dragon_sugarmaw_baby/_young.png.
+	-- Sugarmaw grows SugarmawBaby -> SugarmawYoung -> Sugarmaw: three ids, same numbers;
+	-- the server swaps the id at season levels 10 and 20.
+	SugarmawBaby = dragon({
+		id = "SugarmawBaby",
+		displayName = "Sugarmaw",
+		rarity = "Mythic",
+		element = "Frost",
+		role = "Striker",
+		world = 0, -- growth 1 (season levels 1-9); same numbers as Sugarmaw
+		color = Color3.fromRGB(245, 170, 200),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "SUGAR SHATTER", target = "Single", multiplier = 15 },
+	}),
+	SugarmawYoung = dragon({
+		id = "SugarmawYoung",
+		displayName = "Sugarmaw",
+		rarity = "Mythic",
+		element = "Frost",
+		role = "Striker",
+		world = 0, -- growth 2 (levels 10-19)
+		color = Color3.fromRGB(245, 170, 200),
+		baseHp = 115,
+		basePower = 17,
+		attackInterval = 0.8,
+		ultimate = { name = "SUGAR SHATTER", target = "Single", multiplier = 15 },
+	}),
 	Sugarmaw = dragon({
 		id = "Sugarmaw",
 		displayName = "Sugarmaw",
 		rarity = "Mythic",
 		element = "Frost",
 		role = "Striker",
-		world = 0, -- season 1 pass dragon; Umbravex numbers
+		world = 0, -- adult (level 20+); season 1 pass dragon, Umbravex numbers
 		color = Color3.fromRGB(245, 170, 200),
 		baseHp = 115,
 		basePower = 17,
