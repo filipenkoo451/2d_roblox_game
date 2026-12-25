@@ -45,8 +45,8 @@ export type SeasonInfo = {
 
 local Season = {}
 
--- Off until the art, the screens and the pass exist. While off, nothing is earned or shown.
-Season.ENABLED = false
+-- The master switch. While off, nothing is earned, shown or sold, whatever the dates say.
+Season.ENABLED = true
 
 Season.LEVELS = 30
 Season.CANES_PER_LEVEL = 150 -- level 1 is free, so level 30 needs 29 x 150 = 4,350 canes
