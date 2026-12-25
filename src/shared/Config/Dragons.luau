@@ -346,7 +346,7 @@ local list: { [string]: Dragon } = {
 		ultimate = { name = "AURORA VEIL", target = "Heal", multiplier = 0.6 },
 	}),
 
-	-- World 3: Emberforge Hell (docs/design/dragons/world3-roster.md)
+	-- World 3: Emberforge (docs/design/dragons/world3-roster.md)
 	Sootling = dragon({
 		id = "Sootling",
 		displayName = "Sootling",

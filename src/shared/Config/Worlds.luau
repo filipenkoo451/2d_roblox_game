@@ -13,7 +13,8 @@ export type World = {
 	name: string,
 	tagline: string, -- shown under the name when you arrive
 	elements: { Enemies.Element }, -- what the enemies lean on; the first is the main one
-	gearSet: string,
+	gearSet: string, -- the set's key, kept in saves and the codex: never rename it
+	gearSetName: string?, -- what players read, when it differs from the key
 	intro: string, -- the keeper mentor, on the first visit
 	victory: string, -- the keeper mentor, after the world boss
 	accent: Color3, -- banners, map markers and buttons for this world
@@ -65,10 +66,11 @@ Worlds.List = {
 	},
 	{
 		key = "Emberforge",
-		name = "Emberforge Hell",
+		name = "Emberforge",
 		tagline = "Dragon armour was born here",
 		elements = { "Fire", "Shadow" },
-		gearSet = "Hellforged",
+		gearSet = "Hellforged", -- key only (saves); players read gearSetName
+		gearSetName = "Emberforged", -- renamed for the age rating (2026-12-25)
 		intro = "This is where dragon armour was made. The smiths are gone, but the hammers still ring.",
 		victory = "They were arming the dragons for a war. The last ones fled to the sea.",
 		accent = rgb(240, 96, 40),
@@ -159,6 +161,16 @@ Worlds.COUNT = #Worlds.List
 
 function Worlds.get(world: number): World
 	return Worlds.List[math.clamp(world, 1, Worlds.COUNT)]
+end
+
+-- The name players read for a gear set key ("Hellforged" -> "Emberforged").
+function Worlds.gearSetName(set: string): string
+	for _, w in Worlds.List do
+		if w.gearSet == set then
+			return w.gearSetName or set
+		end
+	end
+	return set
 end
 
 -- A world opens when the world boss of the one before it is beaten.

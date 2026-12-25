@@ -217,7 +217,7 @@ function Sample.state(now: number): Types.State
 		worlds = {
 			{ id = 1, name = "Greenvale Meadows", element = "Nature", unlocked = true, best = 41 },
 			{ id = 2, name = "Frostfang Peaks", element = "Frost", unlocked = true, best = 12, lockText = "Beat the boss of world 1" },
-			{ id = 3, name = "Emberforge Hell", element = "Fire", unlocked = false, best = 0, lockText = "Beat the boss of world 2" },
+			{ id = 3, name = "Emberforge", element = "Fire", unlocked = false, best = 0, lockText = "Beat the boss of world 2" },
 			{ id = 4, name = "Tidecrown Depths", element = "Frost", unlocked = false, best = 0, lockText = "Beat the boss of world 3" },
 			{ id = 5, name = "Crystal Fae Woods", element = "Nature", unlocked = false, best = 0, lockText = "Beat the boss of world 4" },
 			{ id = 6, name = "Storm Spires", element = "Storm", unlocked = false, best = 0, lockText = "Beat the boss of world 5" },

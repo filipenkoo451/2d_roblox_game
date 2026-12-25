@@ -10,7 +10,7 @@ The dragons vanished one night, and only eggs were left. Each world gives one pi
 |---|---|---|
 | 1 | Greenvale Meadows | The nests are empty, but eggs are turning up again |
 | 2 | Frostfang Peaks | Keepers froze their eggs to hide them from a hunter |
-| 3 | Emberforge Hell | The dragons were being armed for a war |
+| 3 | Emberforge | The dragons were being armed for a war |
 | 4 | Tidecrown Depths | A dragon queen sank her palace to keep something out |
 | 5 | Crystal Fae Woods | On one night, every egg in the world went silent |
 | 6 | Storm Spires | The dragons made their last stand here |
@@ -25,7 +25,7 @@ Every world has the same layout, so fights read the same everywhere: open sky at
 |---|---|---|---|
 | 1 | Greenvale Meadows | windmill, hatchery barn, cottages; sleeping stone dragons on the hills | petals, leaves, slow clouds |
 | 2 | Frostfang Peaks | keeper lodge, frozen egg arch, watchtower; aurora | snow |
-| 3 | Emberforge Hell | great forge, giant anvil, chained pillars, dragon-rib gate; lava rivers | rising embers and ash |
+| 3 | Emberforge | great forge, giant anvil, chained pillars, dragon-rib gate; lava rivers | rising embers and ash |
 | 4 | Tidecrown Depths | sunken temple, clam with a pearl egg, coral tower | bubbles, passing fish |
 | 5 | Crystal Fae Woods | mushroom house, crystal cluster, hollow nest tree | fairy lights, petals |
 | 6 | Storm Spires | copper lightning tower, wind temple, dragon-head statue | rain, dark clouds, lightning flashes |
