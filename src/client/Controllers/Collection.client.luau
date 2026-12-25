@@ -39,7 +39,9 @@ local combatEvent = ReplicatedStorage:WaitForChild("CombatEvent") :: RemoteEvent
 -- Boss Rush stage, from the fight (nil outside a run).
 local rushStage: number? = nil
 
-local NEST_UNLOCKS = { "", "REACH WAVE 30", "REACH WORLD 3", "EXTRA NEST PASS" }
+-- The text on a locked nest, by what still opens it (the server's state.nestLocks, in order).
+local NEST_LOCK_TEXT = { wave30 = "REACH WAVE 30", world3 = "REACH WORLD 3", pass = "EXTRA NEST PASS" }
+local NEST_UNLOCKS = { "", "REACH WAVE 30", "REACH WORLD 3", "EXTRA NEST PASS" } -- older servers without nestLocks
 local MAX_NESTS = 4
 
 -- The battle view mounts the HUD; wait until it has.
@@ -247,10 +249,14 @@ local function apply(state)
 
 	local inNest = {}
 	local nests: { any } = {}
+	local locked = 0
 	for i = 1, MAX_NESTS do
 		local nest = state.nests[i]
 		if nest == nil then
-			nests[i] = { unlocked = false, unlockText = NEST_UNLOCKS[i] }
+			-- The first locked nest shows the first thing still missing, the next the second...
+			locked += 1
+			local lock = if type(state.nestLocks) == "table" then state.nestLocks[locked] else nil
+			nests[i] = { unlocked = false, unlockText = if lock then NEST_LOCK_TEXT[lock] or "" else if type(state.nestLocks) == "table" then "" else NEST_UNLOCKS[i] }
 		elseif nest.empty then
 			nests[i] = { unlocked = true }
 		else
