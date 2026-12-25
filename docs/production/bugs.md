@@ -8,6 +8,8 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 None.
 
+Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
+
 ## Playtests
 
 - **2026-12-21, Studio, the logic chat's working copy (PR 14 on top of main):** waves 1 to 14 at 1x and 2x. Speed, Auto, Pause, an ultimate tap and a menu button all worked. 60 fps on Filip's PC, no growth in UI objects over 10 seconds, and no errors in the output. Saving itself can't be tested in Studio until the place is published.
@@ -54,6 +56,7 @@ None.
 - **2026-12-25, Studio, main `97d22f4` (season server side, switched off):** a save from before the season loads. One level and "level all" cost exactly what is shown, quests, Gold and the daily bonus pay once, every season request answers "NoSeason", and the Season 1 pass answers "NotForSale". The event dragons fight and look right; their battle card portraits and long names still need fixing (told the dragon and menus chats).
 - **2026-12-25, Studio, main `a2c24b4` with the season switched on in the test copy only:** the whole season test list. Level and quest canes, kills, pass locks, a double tap in the candy shop buying once, a full egg bag, the pass dragon's half level cost, growing at 10 and 20 with level and gear kept, stars, flavors, a jump to level 30, and the end of the season paying leftovers once (305 free canes to Gold, 1,060 pass canes to 530 Gems). Every window fits at 667 x 375. World 4 with a level 200 squad: 60.1 FPS with snow and 60.1 without, worst frame 20 ms. Not covered: rejoining with a real save, the real purchase, and the snow frame rate in the other worlds. Slow "Claim all": one request since PR 193.
 - **2026-12-25, Studio, PRs 191 and 192:** the World 4 walks play all their frames. Open-mouth attacks for Tidelash, Emberling and Pyrecrest: every shot starts in the mouth, and the frame rate is 60.1 at 1x, 2x and 3x, with and without them, at phone and PC size (worst frame 23 ms). Studio on a PC caps at 60, so a weak phone still needs a check. Published privately as main `18a99d7`; Pyrecrest's open mouth seen on the real server.
+- **2026-12-25, private game, main `8a71af0`, season on:** event button and snow show, level 1 gives 50 canes, a daily quest 20, and canes and claims are still there after rejoining. In Studio at phone size all 8 worlds hold 60 FPS with snow (worst frame 20 ms), and "Claim all" and the opening level (PR 196) work. The game owner's account counts as owning the pass, so the real purchase and the view without the pass need another account.
 
 ## Fixed
 
@@ -81,3 +84,4 @@ Each has a regular test now.
 - **PRs 173, 174 and 175 (2026-12-25):** BUG-060 the welcome-back window showed the whole time away, not the paid hours. BUG-062 a locked nest asked for the Extra Nest pass from someone who owns it. BUG-063 Secret Bosses showed the squad's level as if it were the player's. Also nests that closed after travelling back.
 - **PRs 174 and 178 (2026-12-25):** BUG-061 the World Boss tile said "0:00 LEFT" right after joining (seen fixed on a real server). BUG-064 the retry note and FIGHT BOSS button stayed after travelling.
 - **PR 187 (2026-12-25):** BUG-065 between visits the World Boss window named the boss that had just left as the next one.
+- **PR 199 (2026-12-25), checked on the real server, no test:** BUG-066 the World Boss tile said "20812D 12H LEFT" right after joining. It now shows "..." for a second, then the right time.
