@@ -170,7 +170,7 @@ local function build(ctx: Context.Context, content: Frame)
 			local set, slot = string.match(entry.key, "^(.+):(.+)$")
 			local info = Gear.Slots[slot :: any]
 			name.Text = string.upper(if info then info.name else entry.key)
-			kindText.Text = string.upper(set or "")
+			kindText.Text = string.upper(if set then Worlds.gearSetName(set) else "")
 			kindText.TextColor3 = Worlds.get(world).accent:Lerp(C.white, 0.35)
 			local chance = Gear.slotChance(world, slot :: any)
 			enemy, boss = chance, chance
@@ -218,7 +218,7 @@ local function build(ctx: Context.Context, content: Frame)
 			selected = if first then first.key else ""
 		end
 		dragonsTitle.Text = if #dragons == 0 then "DRAGONS" else `DRAGONS {page.dragons.have}/{page.dragons.total}`
-		gearTitle.Text = string.upper(`{look.gearSet} gear {page.gear.have}/{page.gear.total}`)
+		gearTitle.Text = string.upper(`{Worlds.gearSetName(look.gearSet)} gear {page.gear.have}/{page.gear.total}`)
 		dragonGrid.set(dragons)
 		gearGrid.set(gear)
 

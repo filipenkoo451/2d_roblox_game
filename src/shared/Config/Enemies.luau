@@ -123,7 +123,7 @@ Enemies.Mobs = {
 		effect = { kind = "Slow", amount = 0.25, seconds = 3 },
 		sprite = "mob_rime_hexer",
 	},
-	-- World 3: Emberforge Hell
+	-- World 3: Emberforge
 	CinderImp = {
 		name = "Cinder Imp",
 		world = 3,

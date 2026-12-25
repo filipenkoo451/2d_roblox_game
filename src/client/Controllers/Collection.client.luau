@@ -142,9 +142,10 @@ local function toGear(uid: string, item: any)
 	end
 	return {
 		uid = uid,
-		-- World-set gear is named after its set ("HELLFORGED HELM"); the card shows the rarity too.
-		name = string.upper((item.set or item.rarity) .. " " .. (if slotInfo then slotInfo.name else item.slot)),
-		set = item.set,
+		-- World-set gear is named after its set ("EMBERFORGED HELM"); the card shows the rarity
+		-- too. The save keeps the set's key; players read its name (Worlds.gearSetName).
+		name = string.upper((if item.set then Worlds.gearSetName(item.set) else item.rarity) .. " " .. (if slotInfo then slotInfo.name else item.slot)),
+		set = if item.set then Worlds.gearSetName(item.set) else nil,
 		slot = item.slot,
 		rarity = item.rarity,
 		level = item.level,

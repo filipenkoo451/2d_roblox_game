@@ -496,7 +496,7 @@ function GearService.snapshot(data): any
 			main = main, -- [stat] = value, 0.12 = +12%
 			bonuses = bonuses, -- { { stat, value } }
 			stats = GearService.itemStats(item),
-			set = item.set, -- world set name, e.g. "Hellforged"
+			set = item.set, -- world set key, e.g. "Hellforged" (players read Worlds.gearSetName)
 			passive = GearService.ability(item, "passive"), -- { name, text, ... } from Epic
 			active = GearService.ability(item, "active"), -- { name, text, cooldown, ... } from Legendary
 			abilityLocked = who ~= nil and data.dragons[who] ~= nil and not abilityUnlocked(item, data.dragons[who]) or nil,
