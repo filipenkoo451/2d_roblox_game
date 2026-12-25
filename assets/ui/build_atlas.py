@@ -28,7 +28,7 @@ LOOKS = {
     "Purple": ((18, 11, 36), [(150, 112, 240), (98, 68, 182), (70, 46, 134), (52, 32, 106), (34, 20, 72)]),
 }
 LOOK = sys.argv[1] if len(sys.argv) > 1 else None
-INK, BASE = LOOKS[LOOK or "GreenBlue"]
+INK, BASE = LOOKS[LOOK or "NightBlue"]
 
 
 def rgba(c, a=255):
