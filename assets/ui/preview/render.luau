@@ -15,6 +15,10 @@ local names = {}
 local ART = { "Ember", "Frostnip", "Sproutwing", "Mossling", "Cinderpup", "Clovertail", "Hearthscale", "Bramblefang", "Sunpetal", "Blazehorn", "Pyrecrest", "Goldenroot" }
 local BIG = { Blazehorn = true, Pyrecrest = true, Goldenroot = true }
 local overrides = {
+	Ambient = function(ambient)
+		ambient.SHEET = "ambient"
+		return ambient
+	end,
 	CombatConfig = function(config)
 		-- Until the evolution stages are in main.
 		config.Evolution = config.Evolution or { { name = "Hatchling", level = 1 }, { name = "Juvenile", level = 20 }, { name = "Adult", level = 50 }, { name = "Elder", level = 100 } }
@@ -345,6 +349,13 @@ for _, device in DEVICES do
 	assert(not world.gui.GameUi:FindFirstChild("Window"), "arriving should close the map")
 	world.advance(1)
 	save(world, device, "world_intro")
+	-- Losing right after arriving: the button must not cover the tip.
+	store:patch({ retry = { wave = 1, level = 60 } })
+	save(world, device, "world_intro_lost")
+	local strip, button = world.gui.GameUi.WorldIntro, world.gui.GameUi.Hud.Retry
+	assert(button.props.Visible and strip.Position.Y.Offset >= button.Position.Y.Offset + button.Size.Y.Offset, "the button covers the world tip")
+	store:patch({ retry = false })
+	assert(strip.Position.Y.Offset < button.Position.Y.Offset + button.Size.Y.Offset, "the world tip should go back up")
 	world.advance(5)
 	assert(not world.gui.GameUi:FindFirstChild("WorldIntro"), "the world intro should go away by itself")
 	app.showBoss({ id = "ForgemasterKragmaul", name = "Forgemaster Kragmaul", title = "Smith of the Pit", tier = "World", element = "Fire" })

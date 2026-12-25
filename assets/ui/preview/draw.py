@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT, FONT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 ASSETS = os.path.join(HERE, "..", "..")
-FILES = {"winter": os.path.join(HERE, "..", "winter.png"), "cane": os.path.join(HERE, "..", "claw_cane.png"), "icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
+FILES = {"ambient": os.path.join(ASSETS, "backgrounds", "ambient", "ambient.png"), "winter": os.path.join(HERE, "..", "winter.png"), "cane": os.path.join(HERE, "..", "claw_cane.png"), "icons": os.path.join(ASSETS, "sprites", "icons", "icons.png"), "pets": os.path.join(ASSETS, "sprites", "pets", "pets.png"), "pets_golden": os.path.join(ASSETS, "sprites", "pets", "pets_golden.png"), "eggs": os.path.join(ASSETS, "sprites", "eggs", "eggs.png"), "gear": os.path.join(ASSETS, "sprites", "gear", "gear.png")}
 images, fonts = {}, {}
 problems = set()
 
