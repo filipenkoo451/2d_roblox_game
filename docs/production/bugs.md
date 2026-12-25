@@ -6,7 +6,9 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-None.
+- **BUG-066 (menus):** in the first seconds after joining a real server, the World Boss tile says "20812D 12H LEFT", because GetServerTimeNow() is still 0.
+
+Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
 ## Playtests
 
@@ -54,6 +56,7 @@ None.
 - **2026-12-25, Studio, main `97d22f4` (season server side, switched off):** a save from before the season loads. One level and "level all" cost exactly what is shown, quests, Gold and the daily bonus pay once, every season request answers "NoSeason", and the Season 1 pass answers "NotForSale". The event dragons fight and look right; their battle card portraits and long names still need fixing (told the dragon and menus chats).
 - **2026-12-25, Studio, main `a2c24b4` with the season switched on in the test copy only:** the whole season test list. Level and quest canes, kills, pass locks, a double tap in the candy shop buying once, a full egg bag, the pass dragon's half level cost, growing at 10 and 20 with level and gear kept, stars, flavors, a jump to level 30, and the end of the season paying leftovers once (305 free canes to Gold, 1,060 pass canes to 530 Gems). Every window fits at 667 x 375. World 4 with a level 200 squad: 60.1 FPS with snow and 60.1 without, worst frame 20 ms. Not covered: rejoining with a real save, the real purchase, and the snow frame rate in the other worlds. Slow "Claim all": one request since PR 193.
 - **2026-12-25, Studio, PRs 191 and 192:** the World 4 walks play all their frames. Open-mouth attacks for Tidelash, Emberling and Pyrecrest: every shot starts in the mouth, and the frame rate is 60.1 at 1x, 2x and 3x, with and without them, at phone and PC size (worst frame 23 ms). Studio on a PC caps at 60, so a weak phone still needs a check. Published privately as main `18a99d7`; Pyrecrest's open mouth seen on the real server.
+- **2026-12-25, private game, main `8a71af0`, season on:** event button and snow show, level 1 gives 50 canes, a daily quest 20, and canes and claims are still there after rejoining. In Studio at phone size all 8 worlds hold 60 FPS with snow (worst frame 20 ms), and "Claim all" and the opening level (PR 196) work. The game owner's account counts as owning the pass, so the real purchase and the view without the pass need another account.
 
 ## Fixed
 
