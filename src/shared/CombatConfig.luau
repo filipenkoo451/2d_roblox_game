@@ -350,13 +350,40 @@ function CombatConfig.evolutionOf(level: number): any
 	return stage
 end
 
+-- Merging: 5 of the same dragon make a Golden one, 5 Golden a Diamond, 5 Diamond a Rainbow.
+-- `copies` counts every copy ever owned, the first dragon included, so nothing is used up
+-- twice: 5, 25 and 125. `bonus` multiplies HP and Power. A merge keeps level, stars, gear and
+-- squad place, so it can only make a dragon stronger. A Rainbow stays just below a dragon two
+-- rarities up with the same stars, so rare dragons stay special (pacing: progression.md).
+CombatConfig.MergeTiers = {
+	{ name = "Golden", copies = 5, bonus = 1.2 },
+	{ name = "Diamond", copies = 25, bonus = 1.45 },
+	{ name = "Rainbow", copies = 125, bonus = 1.8 },
+}
+
+-- The first tier that needs at least this many copies: "copy 12 of 25". nil past the last.
+function CombatConfig.mergeGoal(copies: number): any
+	for _, tier in CombatConfig.MergeTiers do
+		if copies <= tier.copies then
+			return tier
+		end
+	end
+	return nil
+end
+
+-- A dragon's merge tier (0 = normal), whatever the save holds.
+function CombatConfig.mergeTier(tier: any): number
+	return if type(tier) == "number" then math.clamp(math.floor(tier), 0, #CombatConfig.MergeTiers) else 0
+end
+
 -- A dragon's fighting stats. `dragon` is an id (or an index into Team, for old callers).
-function CombatConfig.dragonStats(dragon: string | number, level: number, stars: number?)
+function CombatConfig.dragonStats(dragon: string | number, level: number, stars: number?, tier: number?)
 	local id: string = if type(dragon) == "number" then CombatConfig.Team[dragon].name else dragon :: string
 	local baseHp, basePower = Dragons.baseStats(id)
 	local starBonus = 1 + CombatConfig.STAR_BONUS * (stars or 0)
 	local stage = CombatConfig.evolutionOf(level)
-	local bump = 1 + stage.statBonus
+	local merged = CombatConfig.MergeTiers[CombatConfig.mergeTier(tier)]
+	local bump = (1 + stage.statBonus) * (if merged then merged.bonus else 1)
 	return {
 		maxHp = math.floor(baseHp * starBonus * bump * CombatConfig.HP_GROWTH ^ (level - 1)),
 		-- Kept as a decimal so every level counts; damage is rounded when dealt.

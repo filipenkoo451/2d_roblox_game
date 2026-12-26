@@ -68,7 +68,7 @@ end
 local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
 	local level = dragon.level or playerLevel -- its own level (Gold), capped by the player level
 	local def = Dragons.List[dragon.id]
-	local stats = CombatConfig.dragonStats(dragon.id, level, dragon.stars)
+	local stats = CombatConfig.dragonStats(dragon.id, level, dragon.stars, dragon.tier)
 	local rarityInfo = Dragons.Rarity[dragon.rarity :: any]
 	return {
 		uid = uid,
@@ -80,6 +80,8 @@ local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
 		level = level,
 		maxLevel = dragon.maxLevel or cap, -- the cap from rarity and stars; the screen also compares with player.level
 		stars = dragon.stars,
+		tier = dragon.tier, -- merged: 1 Golden, 2 Diamond, 3 Rainbow
+		copies = dragon.copies,
 		hp = stats.maxHp,
 		power = math.floor(stats.power),
 		levelCost = dragon.levelCost or 0, -- Gold for the next level (0 = levels up with you, old servers)
@@ -221,7 +223,22 @@ local function dailyPart(state: any): any
 	return out
 end
 
+-- Common copies hatch without a scene, so say it when a dragon has enough for a merge.
+local function announceMerges(old: any, new: any)
+	for uid, dragon in new.dragons do
+		local before = old.dragons[uid]
+		local tier = CombatConfig.MergeTiers[(dragon.tier or 0) + 1]
+		if before and tier and before.tier == dragon.tier and before.copies < tier.copies and dragon.copies >= tier.copies then
+			local def = Dragons.List[dragon.id]
+			Hud.showToast(string.format("%s can become %s! Open DRAGONS", if def then def.displayName else dragon.id, tier.name))
+		end
+	end
+end
+
 local function apply(state)
+	if latest and latest ~= state then
+		announceMerges(latest, state)
+	end
 	latest = state
 	-- The saved volumes, once per session (the sliders change them after that).
 	if not volumesApplied and state.volumes then
@@ -406,6 +423,8 @@ local function result(r, okText: string?)
 		MaxLevel = "Already at the top level",
 		NeedsStars = "This dragon needs more stars to level further",
 		AtPlayerLevel = "Dragons can't pass your level: earn XP to raise it",
+		NotEnoughCopies = "Not enough copies of this dragon yet",
+		MaxMerge = "Already a Rainbow dragon",
 		NotWorn = "Nobody is wearing that",
 		Full = "Your gear bag is full",
 		Mismatch = "Fuse needs three of the same slot and rarity",
@@ -464,6 +483,10 @@ end
 -- Dragon levels cost Gold, up to the player level (design doc 4.4).
 Hud.actions.levelDragon = function(dragonUid: string)
 	result(ask("LevelDragon", { dragonUid = dragonUid }))
+end
+-- Merging: 5 make a Golden dragon, 25 a Diamond, 125 a Rainbow. The scene follows on DragonMerged.
+Hud.actions.mergeDragon = function(dragonUid: string)
+	result(ask("MergeDragon", { dragonUid = dragonUid }))
 end
 (Hud.actions :: any).levelAll = function()
 	local r = ask("LevelAll", {})
@@ -665,6 +688,16 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			rarity = data.rarity,
 			element = if def then def.element else "Fire",
 			isNew = data.outcome == "new",
+			stars = if data.outcome == "star" then data.stars else nil,
+			copies = data.copies,
+		})
+	elseif kind == "DragonMerged" then
+		local def = Dragons.List[data.dragonId]
+		Hud.app().showMerge({
+			name = if def then def.displayName else data.dragonId,
+			art = data.dragonId,
+			element = if def then def.element else "Fire",
+			tier = data.tier,
 		})
 	-- (PetHatched: the UI plays the pet hatch scene by itself.)
 	-- (Gift, Tutorial, EggDropped and GearDropped: the HUD shows its own guide and gift scene.)

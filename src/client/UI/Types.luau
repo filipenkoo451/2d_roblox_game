@@ -18,6 +18,8 @@ export type Dragon = {
 	maxLevel: number,
 	stage: string?, -- evolution stage, a name from CombatConfig.Evolution
 	stars: number, -- 0 to 5
+	tier: number?, -- merged: 1 Golden, 2 Diamond, 3 Rainbow
+	copies: number?, -- how many of it the player has had, for the next merge
 	hp: number,
 	power: number,
 	levelCost: number, -- gold for the next level; 0 while dragons level with the player
@@ -233,6 +235,7 @@ export type Actions = {
 	retryWave: (() -> ())?, -- fight the wave in State.retry right away
 	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
+	mergeDragon: ((uid: string) -> ())?, -- one tier up; the app shows the scene (showMerge)
 	startWorldBoss: (() -> ())?,
 	claimCodex: ((world: number, kind: string, tier: string) -> ())?,
 	loadLeaderboard: ((board: string) -> ())?, -- answers by patching `leaderboard`

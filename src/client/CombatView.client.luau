@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PixelSprites = require(Shared:WaitForChild("PixelSprites"))
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local SquadLayout = require(Shared:WaitForChild("SquadLayout"))
+local MergeLook = require(Shared:WaitForChild("MergeLook"))
 local SpriteAnim = require(Shared:WaitForChild("SpriteAnim"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
@@ -196,7 +197,7 @@ end
 local function squadKey(team): string
 	local parts = {}
 	for _, d in team do
-		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage) .. (if isSurprise(d.id) then ":surprise" else ""))
+		table.insert(parts, d.uid .. ":" .. d.id .. ":" .. tostring(d.stage) .. ":" .. tostring(d.tier) .. (if isSurprise(d.id) then ":surprise" else ""))
 	end
 	return table.concat(parts, "|")
 end
@@ -285,6 +286,7 @@ type Animated = {
 	sheet: any,
 	body: ImageLabel,
 	flash: ImageLabel?,
+	layers: { ImageLabel }, -- a merged dragon's look, drawn on top of the body
 	phase: number,
 	shown: Vector2?,
 	attackAt: number?, -- os.clock() of the last attack: shows frames.attack for a moment
@@ -324,11 +326,13 @@ local function rebuildSquad(team)
 			breathe(image, 1.1)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
+			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier) else {}
 			if sheet and sheet.frames and body then
 				local a: Animated = {
 					sheet = sheet,
 					body = body,
 					flash = body:FindFirstChild("Flash") :: ImageLabel?,
+					layers = layers,
 					phase = SpriteAnim.phaseOf(d.id, i),
 				}
 				table.insert(animated, a)
@@ -497,6 +501,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 			a.body.ImageRectOffset = offset
 			if a.flash then
 				a.flash.ImageRectOffset = offset
+			end
+			for _, layer in a.layers do
+				layer.ImageRectOffset = offset
 			end
 		end
 	end
@@ -1026,10 +1033,13 @@ end
 -- Dragons bought levels with Gold: new stats (and maybe a bigger stage) mid-fight.
 function handlers.DragonLevel(data)
 	rebuildSquad(data.team)
-	SoundPlayer.play("LevelUp")
 	for i, d in data.team do
 		updateCard(i, d.hp, d.maxHp, d.energy)
 	end
+	if #data.changes == 0 then
+		return -- a merge: new stats and look, and it has its own scene
+	end
+	SoundPlayer.play("LevelUp")
 	local count = 0
 	for _, change in data.changes do
 		count += change.to - change.from

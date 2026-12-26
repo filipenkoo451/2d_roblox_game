@@ -1,0 +1,140 @@
+--!strict
+-- Merging: 5 of a dragon make a Golden one, 25 a Diamond, 125 a Rainbow.
+
+local FakeRoblox = require("../lib/FakeRoblox")
+local Player = require("../lib/Player")
+local Suite = require("../lib/Suite")
+local test, equal, near, noErrors = Suite.test, Suite.equal, Suite.near, Suite.noErrors
+
+local function setup(name: string, cloud: any?, jobId: string?, startAt: number?): (any, any, any, any, any)
+	local world, m = Player.server(cloud, jobId, startAt)
+	local config = world.module("ReplicatedStorage", "Shared", "CombatConfig")
+	local player = Player.join(world, name)
+	return world, m, config, player, m.Data.getData(player)
+end
+
+local function give(m, player, id: string, count: number)
+	for _ = 1, count do
+		equal(m.Roster.grantDragons(player, { id }, "Test"), true, "a copy")
+	end
+end
+
+local function uidOf(data, id: string): string
+	for uid, dragon in data.dragons do
+		if dragon.id == id then
+			return uid
+		end
+	end
+	error("no " .. id)
+end
+
+return function()
+	test("5, 25 and 125 copies merge into Golden, Diamond and Rainbow, and never earlier", function()
+		local world, m, _, player, data = setup("Merger")
+		give(m, player, "Mossling", 4)
+		local uid = uidOf(data, "Mossling")
+		equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).error, "NotEnoughCopies", "with 4")
+		local had = 4
+		for tier, need in { 5, 25, 125 } do
+			give(m, player, "Mossling", need - 1 - had)
+			equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).error, "NotEnoughCopies", `one short of tier {tier}`)
+			give(m, player, "Mossling", 1)
+			had = need
+			equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).ok, true, `tier {tier}`)
+			equal(data.dragons[uid].tier, tier, "tier")
+		end
+		equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).error, "MaxMerge", "past Rainbow")
+		local seen = Player.ask(world, player, "GetState").state.dragons[uid]
+		equal(seen.tier, 3, "the tier the client sees")
+		equal(seen.copies, 125, "the copies the client sees")
+		equal(seen.stars, 5, "stars")
+		noErrors(world)
+	end)
+
+	test("a merge keeps level, stars, gear and squad place, and makes the fighter stronger at once", function()
+		local world, m, config, player, data = setup("Keeper")
+		local uid = data.team[1]
+		local id = data.dragons[uid].id
+		data.level, data.dragons[uid].level = 30, 27
+		give(m, player, id, 4)
+		data.dragons[uid].gear = { Saddle = "x" }
+		local before = table.clone(data.dragons[uid])
+		local place = table.find(data.team, uid)
+		equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).ok, true, "merge")
+		for _, key in { "id", "rarity", "level", "stars", "copies", "gear" } do
+			equal(data.dragons[uid][key], before[key], key)
+		end
+		equal(table.find(data.team, uid), place, "squad place")
+		data.dragons[uid].gear = {}
+		local plain, golden = config.dragonStats(id, 27, 4), config.dragonStats(id, 27, 4, 1)
+		near(golden.power / plain.power, config.MergeTiers[1].bonus, 0.001, "power")
+		near(golden.maxHp / plain.maxHp, config.MergeTiers[1].bonus, 0.01, "health")
+		local told = nil
+		for _, event in world.eventsOf("DragonLevel", player) do
+			told = event.data.team[place :: number]
+		end
+		equal(told and told.tier, 1, "the battle view hears the new tier")
+		equal(told.maxHp >= golden.maxHp, true, "the fighter has the golden health already")
+		equal(data.counters.levelledDragon, nil, "a merge doesn't count as levelling up in the tutorial")
+		noErrors(world)
+	end)
+
+	test("made-up merge requests change nothing", function()
+		local world, m, _, player, data = setup("Cheater")
+		local other = Player.join(world, "Owner")
+		give(m, other, "Mossling", 30)
+		local theirs = uidOf(m.Data.getData(other), "Mossling")
+		for _, payload in { { dragonUid = theirs }, { dragonUid = 5 }, { dragonUid = {} }, {}, { dragonUid = "nope", tier = 3 }, "text", 7 } :: { any } do
+			equal(Player.ask(world, player, "MergeDragon", payload).error, "NotOwned", "a made-up request")
+		end
+		equal(Player.ask(world, player, "MergeDragon").error, "NotOwned", "no payload")
+		equal(Player.ask(world, player, "MergeDragon", { dragonUid = data.team[1] }).error, "NotEnoughCopies", "own dragon without copies")
+		equal(m.Data.getData(other).dragons[theirs].tier, 0, "the other player's dragon")
+		noErrors(world)
+	end)
+
+	test("old saves: stars count as copies, unused Essence turns back into copies, junk is repaired", function()
+		local world, m, config, player, data = setup("Veteran")
+		give(m, player, "Mossling", 6)
+		give(m, player, "Cinderpup", 6)
+		give(m, player, "Clovertail", 3)
+		for _, dragon in data.dragons do
+			dragon.copies, dragon.tier = nil, nil
+		end
+		data.counters.essence = 7
+		m.Roster.ensureStarter(data)
+		local moss, cinder = data.dragons[uidOf(data, "Mossling")], data.dragons[uidOf(data, "Cinderpup")]
+		equal(moss.copies + cinder.copies, 6 + 6 + 7, "copies of the two 5 star dragons")
+		equal(math.abs(moss.copies - cinder.copies), 1, "shared out evenly")
+		equal(data.dragons[uidOf(data, "Clovertail")].copies, 3, "2 stars are 3 copies")
+		equal(data.counters.essence, nil, "Essence left")
+		m.Roster.ensureStarter(data)
+		equal(moss.copies + cinder.copies, 19, "loading again gives nothing more")
+		moss.tier = 99
+		m.Roster.ensureStarter(data)
+		equal(moss.tier, #config.MergeTiers, "a broken tier")
+		noErrors(world)
+	end)
+
+	test("the tier and copies survive leaving and joining another server", function()
+		local cloud = FakeRoblox.newCloud()
+		local world, m, _, player, data = setup("Saver", cloud, "one")
+		give(m, player, "Mossling", 8)
+		local uid = uidOf(data, "Mossling")
+		equal(Player.ask(world, player, "MergeDragon", { dragonUid = uid }).ok, true, "merge")
+		world.leave(player)
+		world.advance(5)
+		local _, _, _, _, again = setup("Saver", cloud, "two", 60)
+		equal(again.dragons[uid] and again.dragons[uid].tier, 1, "tier")
+		equal(again.dragons[uid].copies, 8, "copies")
+	end)
+
+	test("every dragon has the white picture the merged looks are drawn with", function()
+		local world = Player.server()
+		local sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")
+		local dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
+		for id in dragons.List do
+			equal(type(sheets[id] and sheets[id].flash), "string", id .. "'s flash picture")
+		end
+	end)
+end

@@ -254,7 +254,7 @@ local function build(ctx: Context.Context, content: Frame)
 		name.Text = Parts.cardName(dragon.name, 12)
 		rarityText.Text = string.upper(dragon.rarity) .. " LV" .. dragon.level
 		rarityText.TextColor3 = Theme.Rarity[dragon.rarity]
-		draw(dragon.art, dragon.element)
+		draw(dragon.art, dragon.element, nil, dragon.tier)
 		hpText.Text = Format.short(dragon.hp)
 		powerText.Text = Format.short(dragon.power)
 		essenceText.Text = Format.short(state.player.essence) .. " ESSENCE"
