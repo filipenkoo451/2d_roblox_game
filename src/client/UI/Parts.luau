@@ -19,6 +19,18 @@ Parts.Targets = { Front = "FRONT DRAGON", Back = "BACK DRAGON", All = "ALL DRAGO
 
 Parts.NAME_LETTERS = 20 -- the longest Roblox name
 
+-- The next merge tier of a dragon (nil at the top), and whether it has the copies for it.
+function Parts.nextMerge(dragon: Types.Dragon): (any, boolean)
+	local tier = CombatConfig.MergeTiers[(dragon.tier or 0) + 1]
+	return tier, tier ~= nil and (dragon.copies or 1) >= tier.copies
+end
+
+-- "GOLDEN EMBERLING"
+function Parts.fullName(dragon: Types.Dragon): string
+	local tier = CombatConfig.MergeTiers[dragon.tier or 0]
+	return string.upper((if tier then tier.name .. " " else "") .. dragon.name)
+end
+
 -- Display names can hold any alphabet, so cut between characters, not bytes.
 function Parts.playerName(name: string): string
 	local cut = utf8.offset(name, Parts.NAME_LETTERS + 1)

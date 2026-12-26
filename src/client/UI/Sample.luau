@@ -15,7 +15,7 @@ local Sample = {}
 local function dragon(uid: string, name: string, rarity: string, element: string, role: string, level: number, stars: number, slots: number): Types.Dragon
 	return {
 		uid = uid, name = name, art = name, rarity = rarity, element = element, role = role,
-		level = level, maxLevel = 50 + stars * 10, stars = stars,
+		level = level, maxLevel = 50 + stars * 10, stars = stars, tier = 0, copies = 1 + stars,
 		hp = math.floor(180 * 1.1 ^ level), power = math.floor(14 * 1.12 ^ level),
 		stage = if level >= 20 then "Juvenile" else "Hatchling",
 		levelCost = math.floor(25 * 1.15 ^ level), gearSlots = slots,
@@ -285,6 +285,16 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			if d and d.level < d.maxLevel and spend("gold", d.levelCost) then
 				state.dragons[i] = dragon(d.uid, d.name, d.rarity, d.element, d.role, d.level + 1, d.stars, d.gearSlots)
 				store:patch({ dragons = state.dragons })
+			end
+		end,
+		mergeDragon = function(uid)
+			local d, i = find(state.dragons, uid)
+			if d and select(2, Parts.nextMerge(d)) then
+				local merged = table.clone(d)
+				merged.tier = (d.tier or 0) + 1
+				state.dragons[i] = merged
+				store:patch({ dragons = state.dragons })
+				getApp().showMerge({ name = d.name, art = d.art, element = d.element, tier = merged.tier })
 			end
 		end,
 		claimCodex = function(world, kind, tier)

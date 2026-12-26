@@ -30,8 +30,10 @@ Roster.onHatched(function(player)
 	FunnelService.hatched(player)
 end)
 GearService.onEquipped(TutorialService.gearEquipped)
-Roster.onLevelled(function(player)
-	TutorialService.dragonLevelled(player)
+Roster.onLevelled(function(player, changes)
+	if #changes > 0 then -- a merge refreshes the fight the same way, without a level
+		TutorialService.dragonLevelled(player)
+	end
 end)
 
 -- Where new players stop (Analytics > Funnels > Onboarding). Checked as soon as a save
@@ -177,6 +179,11 @@ local actions: { [string]: (Player, any) -> any } = {
 	end,
 	UnequipGear = function(player, payload)
 		local ok, err = GearService.unequip(player, type(payload) == "table" and payload.gearUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
+	-- 5 of a dragon -> Golden, 25 -> Diamond, 125 -> Rainbow (CombatConfig.MergeTiers).
+	MergeDragon = function(player, payload)
+		local ok, err = Roster.mergeDragon(player, type(payload) == "table" and payload.dragonUid)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
 	LevelDragon = function(player, payload)

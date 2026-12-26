@@ -106,25 +106,55 @@ local function findOwned(data: any, dragonId: string): string?
 	return nil
 end
 
--- Adds one dragon. A duplicate adds a star; past 5 stars it becomes Essence.
--- Returns uid, isNew, and what happened ("new", "star", "essence").
+-- How many of this dragon the player has had. Saves from before merging have no count:
+-- there, every star was one copy.
+local function copiesOf(dragon: any): number
+	return if type(dragon.copies) == "number" then dragon.copies else 1 + (dragon.stars or 0)
+end
+
+-- Adds one dragon. Every duplicate counts as a copy for merging, and the first five also
+-- add a star. Returns uid and what happened ("new", "star", "copy").
 local function addDragon(data: any, dragonId: string): (string, string)
 	local uid: any = findOwned(data, dragonId)
 	if uid then
 		local dragon = data.dragons[uid]
+		dragon.copies = copiesOf(dragon) + 1
 		if dragon.stars < Roster.MAX_STARS then
 			dragon.stars += 1
 			return uid, "star"
 		end
-		data.counters.essence = (data.counters.essence or 0) + 1
-		return uid, "essence"
+		return uid, "copy"
 	end
 	uid = deps.newUid()
-	data.dragons[uid] = { id = dragonId, rarity = Dragons.List[dragonId].rarity, stars = 0, level = 1, gear = {}, gotAt = deps.now() }
+	data.dragons[uid] = { id = dragonId, rarity = Dragons.List[dragonId].rarity, stars = 0, copies = 1, tier = 0, level = 1, gear = {}, gotAt = deps.now() }
 	if #data.team < CombatConfig.SQUAD_SIZE then
 		table.insert(data.team, uid)
 	end
 	return uid, "new"
+end
+
+-- Before merging, a copy of a 5 star dragon only raised one shared Essence number that
+-- nothing used. Those copies go back to the 5 star dragons, shared out evenly.
+local function returnEssenceCopies(data: any)
+	local essence = data.counters.essence
+	if type(essence) ~= "number" or essence < 1 then
+		return
+	end
+	local full = {}
+	for uid, dragon in data.dragons do
+		if dragon.stars >= Roster.MAX_STARS then
+			table.insert(full, uid)
+		end
+	end
+	if #full == 0 then
+		return
+	end
+	table.sort(full)
+	for i, uid in full do
+		local share = essence // #full + (if i <= essence % #full then 1 else 0)
+		data.dragons[uid].copies = copiesOf(data.dragons[uid]) + share
+	end
+	data.counters.essence = nil
 end
 
 -- Gives new players their starter. Safe to call on every load.
@@ -139,6 +169,11 @@ function Roster.ensureStarter(data: any)
 			dragon.level = math.max(1, data.level or 1)
 		end
 	end
+	for _, dragon in data.dragons do
+		dragon.copies = copiesOf(dragon)
+		dragon.tier = CombatConfig.mergeTier(dragon.tier)
+	end
+	returnEssenceCopies(data)
 	-- Drop squad entries that no longer exist (bad data never breaks the fight).
 	local clean: { string } = {}
 	for _, uid in data.team do
@@ -175,13 +210,13 @@ local function levelCost(data, uid: string, level: number): number
 	return math.ceil(CombatConfig.dragonLevelCost(level) * Season.levelCostFactor(data.dragons[uid].id))
 end
 
--- The squad, front to back: { uid, id, stars, level }.
-function Roster.squad(data): { { uid: string, id: string, stars: number, level: number } }
+-- The squad, front to back: { uid, id, stars, tier, level }.
+function Roster.squad(data): { { uid: string, id: string, stars: number, tier: number, level: number } }
 	local list = {}
 	for _, uid in data.team do
 		local dragon = data.dragons[uid]
 		if dragon then
-			table.insert(list, { uid = uid, id = dragon.id, stars = dragon.stars, level = Roster.levelOf(data, uid) })
+			table.insert(list, { uid = uid, id = dragon.id, stars = dragon.stars, tier = CombatConfig.mergeTier(dragon.tier), level = Roster.levelOf(data, uid) })
 		end
 	end
 	return list
@@ -220,6 +255,34 @@ function Roster.levelDragon(player: Player, uid: any): (boolean, string?)
 	data.gold -= cost
 	data.dragons[uid].level = level + 1
 	levelledNow(player, { { uid = uid, from = level, to = level + 1 } })
+	return true, nil
+end
+
+-- The next merge tier of a dragon the player has enough copies for, or nil.
+local function nextMerge(dragon: any): any
+	local tier = CombatConfig.MergeTiers[CombatConfig.mergeTier(dragon.tier) + 1]
+	return if tier and copiesOf(dragon) >= tier.copies then tier else nil
+end
+
+-- Merges one dragon a tier up (normal, Golden, Diamond, Rainbow). It keeps its level,
+-- stars, gear and squad place.
+function Roster.mergeDragon(player: Player, uid: any): (boolean, string?)
+	local data = deps.getData(player)
+	if not data or type(uid) ~= "string" or not data.dragons[uid] then
+		return false, "NotOwned"
+	end
+	local dragon = data.dragons[uid]
+	local tier = CombatConfig.mergeTier(dragon.tier)
+	if tier >= #CombatConfig.MergeTiers then
+		return false, "MaxMerge"
+	end
+	if not nextMerge(dragon) then
+		return false, "NotEnoughCopies"
+	end
+	dragon.copies = copiesOf(dragon)
+	dragon.tier = tier + 1
+	deps.notify(player, "DragonMerged", { uid = uid, dragonId = dragon.id, tier = dragon.tier })
+	levelledNow(player, {}) -- a squad dragon gets stronger in the middle of the fight
 	return true, nil
 end
 
@@ -316,6 +379,8 @@ function Roster.snapshot(player: Player): any
 			id = dragon.id,
 			rarity = dragon.rarity,
 			stars = dragon.stars,
+			tier = CombatConfig.mergeTier(dragon.tier), -- 0 normal, 1 Golden, 2 Diamond, 3 Rainbow
+			copies = copiesOf(dragon), -- how many the player has had, for merging
 			level = Roster.levelOf(data, uid), -- its own level, capped by the player level
 			levelCost = levelCost(data, uid, Roster.levelOf(data, uid)), -- Gold for the next level
 			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars, dragon.rarity), -- the cap from rarity and stars (the player level caps it too)
@@ -334,7 +399,6 @@ function Roster.snapshot(player: Player): any
 		eggs = eggs,
 		eggsFull = not (Roster :: any).hasEggRoom(player), -- the egg bag is full: egg rewards wait
 		nests = nests,
-		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),
 		gearEssence = data.counters.gearEssence or 0,
 		pets = PetService.snapshot(data),
@@ -482,7 +546,7 @@ function Roster.joinInPlaceOfWeakest(data, uid: string): any
 		if def then
 			local only = (def.role == "Guardian" or def.role == "Mystic") and roles[def.role] == 1
 			if not only then
-				local power = CombatConfig.dragonStats(d.id, Roster.levelOf(data, member), d.stars).power
+				local power = CombatConfig.dragonStats(d.id, Roster.levelOf(data, member), d.stars, d.tier).power
 				if power < pickPower then
 					pick, pickPower = i, power
 				end
@@ -790,6 +854,7 @@ local function hatch(player: Player, data: any, eggUid: string)
 		rarity = egg.rarity,
 		outcome = outcome,
 		stars = data.dragons[uid].stars,
+		copies = copiesOf(data.dragons[uid]),
 		replaced = replaced, -- { uid, dragonId } it took the place of, or nil
 	})
 	if replaced then

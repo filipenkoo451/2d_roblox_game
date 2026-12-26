@@ -145,6 +145,7 @@ local function teamSnapshot(state: State)
 			id = d.id,
 			level = level,
 			stage = stage.name, -- evolution stage (design doc 4.4)
+			tier = Config.mergeTier(state.data.dragons[d.uid] and state.data.dragons[d.uid].tier), -- merge look (Golden, Diamond, Rainbow)
 			size = stage.size, -- sprite scale for that stage
 			hp = d.hp,
 			maxHp = d.maxHp,
@@ -220,7 +221,7 @@ local MAX_DEFENSE = 0.6
 -- A dragon's fighting numbers: level, stars and equipped gear (design doc 4 and 5).
 local function memberStats(data: any, uid: string, id: string)
 	local dragon = data.dragons[uid]
-	local stats = Config.dragonStats(id, Roster.levelOf(data, uid), dragon and dragon.stars or 0)
+	local stats = Config.dragonStats(id, Roster.levelOf(data, uid), dragon and dragon.stars or 0, dragon and dragon.tier)
 	local gear = GearService.totalsFor(data, uid)
 	local pets = PetService.buffs(data) -- squad-wide multipliers
 	local friends = 1 + FriendsService.boost(playerOf[data]) -- +10% a friend in the server
@@ -474,7 +475,7 @@ local function onDragonsLevelled(player: Player, changes: any)
 		local before = Config.evolutionOf(change.from)
 		local after = Config.evolutionOf(change.to)
 		if after.name ~= before.name then
-			remote:FireClient(player, "Evolved", { uid = change.uid, stage = after.name, size = after.size, level = change.to })
+			remote:FireClient(player, "Evolved", { uid = change.uid, stage = after.name, from = before.name, size = after.size, level = change.to })
 		end
 	end
 end

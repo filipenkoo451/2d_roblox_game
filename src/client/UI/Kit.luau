@@ -17,6 +17,7 @@ local Pets = require(Shared:WaitForChild("Config"):WaitForChild("Pets"))
 local IconsModule = Shared:WaitForChild("Config"):FindFirstChild("Icons")
 local Icons: { SHEET: string, Frames: { [string]: Vector2 } }? = if IconsModule then (require :: any)(IconsModule) else nil
 local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
+local MergeLook = require(Shared:WaitForChild("MergeLook"))
 local Atlas = require(script.Parent:WaitForChild("Atlas"))
 local SoundPlayer = require(script.Parent.Parent:WaitForChild("SoundPlayer"))
 
@@ -506,7 +507,8 @@ end
 -- A dragon picture that can be pointed at another dragon later. "full" fits the whole sprite in
 -- the square; "bust" zooms in on the head and chest. Epic and better dragons glow: the picture
 -- itself holds the aura (a `hidden` one is only a black shape) and the dragon sits on top of it, so both move and grow together.
-function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string, hidden: boolean?) -> ())
+-- `tier`: merged dragons are golden, diamond or rainbow (0 or nil is normal).
+function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: number, mode: string?, props: Props?): (ImageLabel, (art: string, element: string, hidden: boolean?, tier: number?) -> ())
 	local holder = make("ImageLabel", merge({
 		Name = "Dragon",
 		BackgroundTransparency = 1,
@@ -520,8 +522,11 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 	}, holder)
+	image.ZIndex = 2
 	local pulse: Tween? = nil
-	return holder, function(art: string, element: string, hidden: boolean?)
+	local look: { ImageLabel } = {}
+	local lookTier, lookArt = 0, ""
+	return holder, function(art: string, element: string, hidden: boolean?, tier: number?)
 		local sheet = (SpriteSheets :: any)[art]
 		local aura = if sheet then sheet.aura else nil
 		if sheet then
@@ -542,14 +547,25 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 				local trim = if px <= 128 and not aura then math.floor(px / 7) else 0
 				offset, rect = Vector2.new(trim // 2, trim), px - trim
 			end
-			for _, layer in { holder, image } do
+			local wanted = if hidden or not sheet.flash then 0 else tier or 0
+			if wanted ~= lookTier or art ~= lookArt then
+				for _, layer in look do
+					layer:Destroy()
+				end
+				lookTier, lookArt = wanted, art
+				-- Small cards keep the shine still: a full list would run a tween for each.
+				look = if wanted > 0 then MergeLook.layers(holder, sheet.flash, wanted, UDim.new(0, self:px(1)), 1, size >= 88) else {}
+			end
+			local drawn = { holder, image }
+			table.move(look, 1, #look, 3, drawn)
+			for _, layer in drawn do
 				layer.ImageRectOffset = offset
 				layer.ImageRectSize = Vector2.new(rect, rect)
 				-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
 				layer.ResampleMode = if self:px(size) >= rect then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 			end
 			image.Image = sheet.image
-			image.ImageColor3 = if hidden then BLACK else C.white
+			image.ImageColor3 = if hidden then BLACK else MergeLook.bodyColor(wanted)
 			image.ScaleType = Enum.ScaleType.Stretch
 		else
 			self:setSprite(image, "dragon_shadow", if hidden then BLACK else Theme.Element[element] or C.muted)

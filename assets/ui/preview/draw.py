@@ -6,7 +6,7 @@
 FONT is Press Start 2P (Roblox's Arcade font). Reports text that doesn't fit its box, buttons
 that leave the screen, and buttons too small for a finger on the phone.
 """
-import json, os, sys
+import json, math, os, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +49,33 @@ def tint(im, color, transparency):
     if transparency:
         a = a.point([int(i * (1 - transparency)) for i in range(256)])
     return Image.merge("RGBA", (r, g, b, a))
+
+
+def ramp(points, t):
+    """The value of a ColorSequence or NumberSequence at t."""
+    t = min(1, max(0, t))
+    for (a, va), (b, vb) in zip(points, points[1:]):
+        if t <= b:
+            u = (t - a) / (b - a) if b > a else 0
+            return [x + (y - x) * u for x, y in zip(va, vb)] if isinstance(va, list) else va + (vb - va) * u
+    return points[-1][1]
+
+
+def shade(im, grad):
+    """A UIGradient: multiplies colour and opacity along a line through the middle."""
+    w, h = im.size
+    angle = math.radians(grad.get("Rotation", 0))
+    dx, dy = math.cos(angle), math.sin(angle)
+    reach = abs(w * dx) + abs(h * dy)
+    shift = grad.get("Offset", [0, 0])
+    line = [i / 255 for i in range(256)]
+    colors = [ramp(grad["Color"], t) if "Color" in grad else [255, 255, 255] for t in line]
+    clear = [ramp(grad["Transparency"], t) if "Transparency" in grad else 0 for t in line]
+    place = Image.new("L", (w, h))
+    place.putdata([int(255 * min(1, max(0, 0.5 + ((x - w / 2 - shift[0] * w) * dx + (y - h / 2 - shift[1] * h) * dy) / reach))) for y in range(h) for x in range(w)])
+    r, g, b, a = im.split()
+    r, g, b = (ImageChops.multiply(ch, place.point([int(c[i]) for c in colors])) for i, ch in enumerate((r, g, b)))
+    return Image.merge("RGBA", (r, g, b, ImageChops.multiply(a, place.point([int(255 * (1 - c)) for c in clear]))))
 
 
 def sprite(node, w, h, s):
@@ -107,6 +134,9 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
             layer = Image.new("RGBA", (iw, ih), (*node.get("BackgroundColor3", [163, 162, 165]), int(255 * (1 - bg))))
         if node.get("Image"):
             im = sprite(node, iw, ih, s)
+            grad = next((c for c in node["children"] if c["class"] == "UIGradient"), None)
+            if grad:
+                im = shade(im, grad)
             layer = im if layer is None else Image.alpha_composite(layer, im)
         if cls in ("ImageButton",) and node.get("Selectable", True):
             if x < -3 * s or y < -3 * s or x + w > canvas.width + 3 * s or y + h > canvas.height + 3 * s:
