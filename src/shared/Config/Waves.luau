@@ -59,6 +59,19 @@ Waves.BossDrops = {
 	},
 } :: { [Bosses.Tier]: BossDrop }
 
+-- Full egg bag (launch check: an idle player filled it in about 1 h 40 min, then lost
+-- every find). A found egg then makes room: the lowest-rarity spare egg (waiting, not in
+-- a nest, from a drop) is paid out in Gold, or the new egg is if it is no rarer.
+-- goldSeconds: seconds of 1x online Gold at the best wave, by rarity. Kept small: with
+-- eggs about every 2.5 minutes this adds roughly 5% (World 1) to 7% (World 8) Gold.
+Waves.FullEggBag = {
+	-- Finds that make room. Rewards that check for room (quests, Codex, season) wait.
+	makesRoom = { Wave = true, Boss = true, WorldBoss = true, WorldClear = true },
+	-- Eggs that may be paid out. Gifts, fixed eggs and rewards never are.
+	spare = { Wave = true, Boss = true, WorldBoss = true },
+	goldSeconds = { Common = 2, Uncommon = 4, Rare = 10, Epic = 20, Legendary = 60, Mythic = 240, Secret = 240 },
+} :: { makesRoom: { [string]: boolean }, spare: { [string]: boolean }, goldSeconds: { [string]: number } }
+
 -- Percent chance that a mob in this world drops an egg or a gear piece, before the
 -- player's own bonuses. The server and the Codex must both use these.
 function Waves.eggChance(world: number): number

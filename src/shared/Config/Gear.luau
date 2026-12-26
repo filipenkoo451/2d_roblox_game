@@ -85,6 +85,16 @@ Gear.SetBonuses = {
 Gear.FUSE_COUNT = 3 -- three of the same rarity and slot make one of the next rarity
 Gear.MAX_STORED = 150
 
+-- Full gear bag (launch check: an idle player filled it in under 4 hours, then lost every
+-- find). A found piece then makes room: the weakest spare piece (not worn, from a drop)
+-- turns into Essence, or the new piece does if it is no stronger. Salvage values as usual.
+Gear.FullBag = {
+	-- Finds that make room. Rewards (Codex, World Boss start) check for room and wait.
+	makesRoom = { Wave = true, Boss = true, WorldBoss = true },
+	-- Pieces that may be turned into Essence. Gifts, fused and rewarded gear never are.
+	spare = { Wave = true, Boss = true, WorldBoss = true },
+} :: { makesRoom: { [string]: boolean }, spare: { [string]: boolean } }
+
 -- Gear abilities (design doc 5.2 and 5.4). They only work when the gear is not
 -- rarer than its dragon. Epic and up: a passive. Legendary and up: an attack of its
 -- own on a timer, with the skill banner. Mythic and Secret make both stronger.

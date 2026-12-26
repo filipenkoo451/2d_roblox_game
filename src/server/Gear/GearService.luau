@@ -265,12 +265,62 @@ function GearService.setNotifier(n: (Player, string, any) -> (), p: (Player) -> 
 	notify, push = n, p
 end
 
+-- Full bags: the "BagFull" notice goes out once per bag per server visit, so a full bag
+-- doesn't toast on every drop. `bag` is "gear" or "eggs". Roster uses this for eggs.
+local bagNoticeSent: { [Player]: { [string]: boolean } } = setmetatable({} :: any, { __mode = "k" })
+function GearService.bagFullNotice(player: Player, bag: string)
+	local sent = bagNoticeSent[player]
+	if not sent then
+		sent = {}
+		bagNoticeSent[player] = sent
+	end
+	if not sent[bag] then
+		sent[bag] = true
+		notify(player, "BagFull", { bag = bag })
+	end
+end
+
+-- Whether the gear bag holds Gear.MAX_STORED pieces (the menus show "FULL").
+function GearService.isFull(data): boolean
+	return count(data.gear) >= Gear.MAX_STORED
+end
+
+-- Higher is stronger: rarity first, then upgrade level.
+local function strength(item): number
+	return rarityIndex(item.rarity) * 1000 + (item.level or 0)
+end
+
+-- The weakest spare piece: not worn, and from a drop (Gear.FullBag.spare). Ties go to
+-- the oldest. nil if every piece is worn or protected.
+function GearService.weakestSpare(data): string?
+	local worn: { [string]: boolean } = {}
+	for _, dragon in data.dragons do
+		for _, uid in dragon.gear or {} do
+			worn[uid] = true
+		end
+	end
+	local best, bestItem = nil, nil
+	for uid, item in data.gear do
+		if not worn[uid] and Gear.FullBag.spare[item.source or ""] then
+			local better = not bestItem
+				or strength(item) < strength(bestItem)
+				or strength(item) == strength(bestItem)
+					and ((item.gotAt or 0) < (bestItem.gotAt or 0) or (item.gotAt or 0) == (bestItem.gotAt or 0) and uid < best)
+			if better then
+				best, bestItem = uid, item
+			end
+		end
+	end
+	return best
+end
+
 function GearService.give(player: Player, rarity: string, source: string, slot: string?, world: number?, set: string?): string?
 	local data = DataService.getData(player)
 	if not data then
 		return nil
 	end
-	if count(data.gear) >= Gear.MAX_STORED then
+	local full = count(data.gear) >= Gear.MAX_STORED
+	if full and not Gear.FullBag.makesRoom[source] then
 		return nil
 	end
 	local item = GearService.roll(rarity, slot or (if world then Gear.pickSlot(world, math.random()) else nil))
@@ -279,6 +329,19 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 	local w = Worlds.List[world or 1]
 	item.set = set or (w and w.gearSet) or nil
 	item.gotAt = os.time()
+	if full then
+		-- Make room: the weakest spare piece becomes Essence, or this one if it is no stronger.
+		local weakUid = GearService.weakestSpare(data)
+		local weak = weakUid and data.gear[weakUid]
+		GearService.bagFullNotice(player, "gear")
+		if not weak or strength(item) <= strength(weak) then
+			data.counters.gearEssence = (data.counters.gearEssence or 0) + GearService.salvageValue(item)
+			push(player)
+			return nil
+		end
+		data.gear[weakUid :: string] = nil
+		data.counters.gearEssence = (data.counters.gearEssence or 0) + GearService.salvageValue(weak)
+	end
 	local uid = DataService.newUid()
 	data.gear[uid] = item
 	notify(player, "GearDropped", { uid = uid, slot = item.slot, rarity = rarity, source = source, gift = source == "Tutorial" or nil })
