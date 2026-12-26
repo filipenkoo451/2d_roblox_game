@@ -1098,6 +1098,11 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 		-- Gifts get their own announcement from the tutorial or reward flow.
 	elseif kind == "EggDropped" then
 		Hud.showToast(string.upper(data.rarity) .. " egg found!")
+	elseif kind == "BagFull" then
+		-- Sent once per bag per visit: from now on finds make room by themselves.
+		Hud.showToast(if data.bag == "eggs"
+			then "Egg bag full! Your lowest spare eggs now become Gold"
+			else "Gear bag full! Your weakest spare gear now becomes Essence")
 	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]
 		local name = if def then def.displayName else data.dragonId
