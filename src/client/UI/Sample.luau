@@ -330,6 +330,9 @@ function Sample.actions(store: Store.Store, now: () -> number, getApp: () -> any
 			team[table.find(team, outUid) or 1] = inUid
 			store:patch({ team = team })
 		end,
+		setTeam = function(team)
+			store:patch({ team = team })
+		end,
 		toggleTeam = function(uid)
 			local at = table.find(state.team, uid)
 			if at and #state.team > 1 then

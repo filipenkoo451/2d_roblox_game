@@ -353,11 +353,12 @@ end
 -- Merging: 5 of the same dragon make a Golden one, 5 Golden a Diamond, 5 Diamond a Rainbow.
 -- `copies` counts every copy ever owned, the first dragon included, so nothing is used up
 -- twice: 5, 25 and 125. `bonus` multiplies HP and Power. A merge keeps level, stars, gear and
--- squad place, so it can only make a dragon stronger.
+-- squad place, so it can only make a dragon stronger. A Rainbow stays just below a dragon two
+-- rarities up with the same stars, so rare dragons stay special (pacing: progression.md).
 CombatConfig.MergeTiers = {
-	{ name = "Golden", copies = 5, bonus = 1.25 },
-	{ name = "Diamond", copies = 25, bonus = 1.6 },
-	{ name = "Rainbow", copies = 125, bonus = 2.2 },
+	{ name = "Golden", copies = 5, bonus = 1.2 },
+	{ name = "Diamond", copies = 25, bonus = 1.45 },
+	{ name = "Rainbow", copies = 125, bonus = 1.8 },
 }
 
 -- The first tier that needs at least this many copies: "copy 12 of 25". nil past the last.

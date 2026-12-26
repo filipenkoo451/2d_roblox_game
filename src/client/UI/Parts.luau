@@ -6,6 +6,7 @@ local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Dragons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dragons"))
+local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Season = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Season"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -175,6 +176,11 @@ function Parts.seasonRewards(reward: Season.Reward): { Types.Reward }
 		table.insert(list, { icon = "coin", text = reward.goldMinutes .. " min Gold" })
 	end
 	return list
+end
+
+-- Enough of the same pet to merge them into its golden one.
+function Parts.petReady(pet: Types.Pet?): boolean
+	return pet ~= nil and not pet.golden and pet.count >= Pets.MERGE_COUNT
 end
 
 -- The season rewards that can be claimed now, lowest level first.

@@ -81,11 +81,13 @@ local starCapped, checksIn = {}, {}
 local fragWins, secretTries = {}, 0
 local firstMerge = {}
 local marks, codex, summons, lastSummonError = {}, 0, 0, nil
--- Value of a dragon once it is levelled as far as its stars allow
+-- Value of a dragon once it is levelled as far as its stars allow. A rarer dragon wears
+-- more gear, so `perSlot`, what one worn piece adds now, counts for each of its slots.
+local perSlot = 0
 local function dscore(d, level)
 	local reach = math.min(level, (Config :: any).dragonMaxLevel(d.stars, d.rarity))
 	local merged = Config.MergeTiers[d.tier or 0]
-	return Dragons.Rarity[d.rarity].statMultiplier * (if merged then merged.bonus else 1) * (1 + Config.STAR_BONUS * d.stars) * Config.POWER_GROWTH ^ (reach - level)
+	return Dragons.Rarity[d.rarity].statMultiplier * (if merged then merged.bonus else 1) * (1 + perSlot * #GearS.slotsFor(d.rarity)) * (1 + Config.STAR_BONUS * d.stars) * Config.POWER_GROWTH ^ (reach - level)
 end
 local function manage(player)
 	local data = DataS.getData(player)
@@ -104,6 +106,17 @@ local function manage(player)
 		end
 	end
 	-- squad
+	local worn, pieces = 0, 0
+	for _, uid in data.team do
+		for _, gearUid in data.dragons[uid].gear do
+			local item = data.gear[gearUid]
+			if item then
+				worn += itemScore(item)
+				pieces += 1
+			end
+		end
+	end
+	perSlot = if pieces > 0 then worn / pieces else 0
 	local list = {}
 	for uid, d in data.dragons do table.insert(list, { uid = uid, d = d, s = dscore(d, data.level), role = Dragons.List[d.id].role }) end
 	table.sort(list, function(x, y) return if x.s == y.s then x.uid < y.uid else x.s > y.s end)

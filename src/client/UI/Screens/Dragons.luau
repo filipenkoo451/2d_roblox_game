@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BestSquad = require(Shared:WaitForChild("BestSquad"))
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local MergeLook = require(Shared:WaitForChild("MergeLook"))
 local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
@@ -42,7 +43,7 @@ local function build(ctx: Context.Context, content: Frame)
 
 	local refresh: () -> ()
 	local canLevelAll = state.levelAll ~= nil
-	local grid = kit:grid(content, 0, 14, 340, if canLevelAll then 186 else 226, 64, 74, function(cell)
+	local grid = kit:grid(content, 0, 14, 340, 186, 64, 74, function(cell)
 		local uid = ""
 		local slot = kit:tap(cell, "slot", 0, 0, 64, 74, nil, function()
 			selected = uid
@@ -73,16 +74,41 @@ local function build(ctx: Context.Context, content: Frame)
 	local setAllCost: (string) -> ()
 	local allPointer: GuiObject
 	if canLevelAll then
-		local button = kit:button(content, 0, 206, 334, 34, {
+		local button = kit:button(content, 0, 206, 226, 34, {
 			color = C.green,
 			onTap = function()
 				ctx.act("levelAll")
 			end,
 		})
-		levelAllLabel = kit:text(button.root, "", 0, 5, 334, 9, { align = "center", outline = true })
-		setAllCost = Parts.price(kit, button, "coin", 334, 15, 12)
+		levelAllLabel = kit:text(button.root, "", 0, 5, 226, 9, { align = "center", outline = true })
+		setAllCost = Parts.price(kit, button, "coin", 226, 15, 12)
 		levelAll = button
-		allPointer = kit:pointer(button.root, 334, 34, "top") -- for the tutorial
+		allPointer = kit:pointer(button.root, 226, 34, "top") -- for the tutorial
+	end
+
+	-- One tap for the strongest squad. Off while the squad already is that.
+	local bestSquad: { string }? = nil
+	local equipBest = kit:button(content, if canLevelAll then 230 else 0, 206, if canLevelAll then 104 else 334, 34, {
+		color = C.amber,
+		onTap = function()
+			if bestSquad then
+				ctx.act("setTeam", bestSquad)
+			end
+		end,
+	})
+	local function findBest()
+		local known = {}
+		local waiting = false -- a squad member's hatch scene is still to come: leave the squad alone
+		for _, dragon in state.dragons do
+			if not ctx.isSurprise(dragon) then
+				table.insert(known, dragon)
+			elseif table.find(state.team, dragon.uid) then
+				waiting = true
+			end
+		end
+		bestSquad = if waiting then nil else BestSquad.pick(known :: any, state.gear :: any, state.team, state.teamSize)
+		equipBest.setText(if bestSquad then "EQUIP BEST" else "BEST SQUAD")
+		equipBest.setEnabled(bestSquad ~= nil)
 	end
 
 	-- Details of the chosen dragon.
@@ -280,7 +306,11 @@ local function build(ctx: Context.Context, content: Frame)
 		squad.setEnabled(not inSquad or #state.team > 1)
 	end
 	refresh()
+	findBest()
 	return function(changed: Context.Changed?)
+		if not changed or changed.dragons or changed.team or changed.gear then
+			findBest()
+		end
 		if not changed or changed.dragons or changed.team or changed.player or changed.levelAll or changed.tutorial then
 			refresh()
 		end

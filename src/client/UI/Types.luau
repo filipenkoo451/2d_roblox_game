@@ -34,6 +34,8 @@ export type Gear = {
 	level: number,
 	maxLevel: number,
 	stat: string, -- main stat, ready to show: "+120 HEALTH"
+	stats: { [string]: number }?, -- all of its numbers, 0.12 = +12%
+	set: string?, -- its world set
 	bonuses: { string },
 	ability: string?,
 	abilityText: string?,
@@ -253,6 +255,7 @@ export type Actions = {
 	togglePet: ((uid: string) -> ())?,
 	mergePet: ((uid: string) -> ())?,
 	swapTeam: ((outUid: string, inUid: string) -> ())?, -- the new dragon takes the old one's place
+	setTeam: ((team: { string }) -> ())?, -- the whole squad at once ("Equip best")
 	claimQuest: ((id: string) -> ())?,
 	claimWeeklyQuest: ((id: string) -> ())?,
 	claimWeeklyBonus: (() -> ())?,
