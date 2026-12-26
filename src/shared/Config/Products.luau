@@ -45,7 +45,7 @@ Products.DeveloperProducts = {
 	Hatch12h = { id = 3750570862, robux = 69, name = "Instant Hatch (up to 12 h)", hatchTier = "Up12h" },
 
 	-- Shown with the packs. Can be bought again and again.
-	HatcheryPack = { id = 0, robux = 99, name = "Hatchery Pack", skips = { Up2h = 3, Up6h = 2, Up12h = 1 } },
+	HatcheryPack = { id = 3753137791, robux = 99, name = "Hatchery Pack", skips = { Up2h = 3, Up6h = 2, Up12h = 1 } },
 } :: { [string]: Product }
 
 -- Cheapest first. A skip works on any egg with this much time left or less.
@@ -89,19 +89,19 @@ Products.Passes = {
 	},
 	-- Limited: Products.Packs says when it ends.
 	LaunchPack = {
-		id = 0,
+		id = 2133550201,
 		robux = 399,
 		name = "Launch Pack",
 		description = "The Legendary dragon Blazehorn, 2,500 Gems and 5 Instant Hatches (up to 2 h). One per player. Sold until January 3, 2027.",
 	},
 	FrostPack = {
-		id = 0,
+		id = 2133759076,
 		robux = 299,
 		name = "Frost Pack",
 		description = "The Epic dragon Crystalmane and 1,200 Gems. One per player.",
 	},
 	GlacierPack = {
-		id = 0,
+		id = 2133886771,
 		robux = 699,
 		name = "Glacier Pack",
 		description = "The Legendary dragon Glaciarch and 4,000 Gems. One per player.",
