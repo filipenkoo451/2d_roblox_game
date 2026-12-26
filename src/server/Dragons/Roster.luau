@@ -333,7 +333,8 @@ function Roster.snapshot(player: Player): any
 		levelCap = data.level or 1, -- dragons level up to the player level
 		levelAll = Roster.levelAllPreview(data), -- { levels, gold } one tap buys for the squad; 0 = nothing to buy
 		eggs = eggs,
-		eggsFull = not (Roster :: any).hasEggRoom(player), -- the egg bag is full: egg rewards wait
+		eggsFull = not (Roster :: any).hasEggRoom(player), -- the egg bag is full: egg rewards wait, finds make room
+		gearFull = GearService.isFull(data), -- the gear bag is full: finds turn the weakest spare piece into Essence
 		nests = nests,
 		essence = data.counters.essence or 0,
 		gear = GearService.snapshot(data),
@@ -738,6 +739,33 @@ function Roster.hasEggRoom(player: Player): boolean
 	return count < Roster.MAX_STORED_EGGS
 end
 
+-- The lowest-rarity spare egg: waiting (in no nest), from a drop (Waves.FullEggBag.spare),
+-- not fixed and not instant. Ties go to the oldest. nil if none.
+function Roster.lowestSpareEgg(data: any): string?
+	local nested: { [string]: boolean } = {}
+	for _, nest in data.nests do
+		if nest and nest.eggUid then
+			nested[nest.eggUid] = true
+		end
+	end
+	local best, bestEgg = nil, nil
+	for uid, egg in data.eggs do
+		if not nested[uid] and not egg.fixed and not egg.instant and Waves.FullEggBag.spare[egg.source or ""] then
+			local a, b = rarityIndex(egg.rarity), bestEgg and rarityIndex(bestEgg.rarity) or math.huge
+			if a < b or a == b and ((egg.gotAt or 0) < (bestEgg.gotAt or 0) or (egg.gotAt or 0) == (bestEgg.gotAt or 0) and uid < best) then
+				best, bestEgg = uid, egg
+			end
+		end
+	end
+	return best
+end
+
+-- An egg that found no room, paid out as a little Gold (Waves.FullEggBag.goldSeconds).
+local function payOutEgg(player: Player, data: any, rarity: string)
+	local seconds = Waves.FullEggBag.goldSeconds[rarity] or 0
+	DailyService.giveGoldMinutes(player, data, seconds / 60)
+end
+
 -- A dropped egg. Its dragon is rolled now and saved (monetization rule).
 -- `fixedDragon` is for story rewards. Returns the egg uid, or nil if storage is full.
 function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): string?
@@ -749,11 +777,26 @@ function Roster.giveEgg(player: Player, rarity: string, world: number, source: s
 	for _ in data.eggs do
 		count += 1
 	end
-	if count >= Roster.MAX_STORED_EGGS then
+	local full = count >= Roster.MAX_STORED_EGGS
+	if full and (fixedDragon or not Waves.FullEggBag.makesRoom[source]) then
 		return nil
 	end
 	local pool, poolRarity = Roster.eggPool(world, rarity)
 	local dragonId = fixedDragon or pool[math.random(1, #pool)]
+	if full then
+		-- Make room: the lowest spare egg is paid out in Gold, or this one if it is no rarer.
+		local weakUid = Roster.lowestSpareEgg(data)
+		local weak = weakUid and data.eggs[weakUid]
+		GearService.bagFullNotice(player, "eggs")
+		if not weak or rarityIndex(poolRarity) <= rarityIndex(weak.rarity) then
+			payOutEgg(player, data, poolRarity)
+			Roster.push(player)
+			return nil
+		end
+		data.eggs[weakUid :: string] = nil
+		payOutEgg(player, data, weak.rarity)
+		count -= 1
+	end
 	local uid = deps.newUid()
 	data.eggs[uid] = {
 		rarity = if fixedDragon then Dragons.List[fixedDragon].rarity else poolRarity,
