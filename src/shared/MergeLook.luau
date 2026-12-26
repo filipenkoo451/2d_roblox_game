@@ -32,10 +32,10 @@ local STYLES: { Style } = {
 	},
 	{
 		edge = rgb(150, 235, 255),
-		body = rgb(215, 240, 255),
+		body = rgb(110, 200, 255), -- takes the red out, or warm dragons stay orange
 		colors = { { 0, rgb(140, 230, 255) }, { 0.44, rgb(140, 230, 255) }, { 0.5, rgb(255, 255, 255) }, { 0.56, rgb(140, 230, 255) }, { 1, rgb(140, 230, 255) } },
-		clear = 0.56,
-		shine = 0.25,
+		clear = 0.4,
+		shine = 0.15,
 	},
 	{
 		edge = rgb(255, 255, 255), -- takes the rainbow below
