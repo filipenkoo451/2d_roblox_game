@@ -23,18 +23,20 @@ end
 local giveGems: (Player, number, string) -> boolean = function()
 	return false
 end
-local eggRoom: (Player) -> boolean = function()
+local eggRoom: (Player, string) -> boolean = function()
 	return true
 end
 
--- Main wires this to the roster's egg storage check.
-function DailyService.setEggRoom(fn: (Player) -> boolean)
+-- Main wires this to the roster: room for an egg of this rarity, made by paying out a
+-- lower spare egg when the bag is full (Roster.makeEggRoom).
+function DailyService.setEggRoom(fn: (Player, string) -> boolean)
 	eggRoom = fn
 end
 
 -- A reward that gives an egg can only be claimed while there is room for it.
 local function roomFor(player: Player, reward): boolean
-	return reward.egg == nil or eggRoom(player)
+	local egg: string? = reward.egg
+	return egg == nil or eggRoom(player, egg)
 end
 
 -- Main wires these: the State push, eggs (Roster) and earned gems (monetization).

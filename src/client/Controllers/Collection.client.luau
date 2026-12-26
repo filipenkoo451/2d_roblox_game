@@ -731,7 +731,6 @@ end
 local WORLD_BOSS_REFUSED = {
 	NotHere = "The world boss isn't here right now",
 	AlreadyFought = "You already fought this world boss: it comes back in 2 hours",
-	BagsFull = "Make room first: your egg or gear bag is full",
 }
 local function worldBossRewards(result: any): { { icon: string, text: string } }
 	local list = {}
@@ -744,6 +743,13 @@ local function worldBossRewards(result: any): { { icon: string, text: string } }
 	end
 	if rewards.egg then
 		table.insert(list, { icon = "egg_" .. string.lower(rewards.egg), text = string.upper(rewards.egg) .. " EGG" })
+	end
+	-- A full bag with nothing spare weaker: the reward came as Essence or Gold instead.
+	if rewards.gearEssence then
+		table.insert(list, { icon = "essence", text = "+" .. tostring(rewards.gearEssence) .. " ESSENCE (GEAR BAG FULL)" })
+	end
+	if rewards.eggGold then
+		table.insert(list, { icon = "coin", text = "+" .. tostring(rewards.eggGold) .. " GOLD (EGG BAG FULL)" })
 	end
 	return list
 end

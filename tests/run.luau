@@ -5,7 +5,7 @@
 local process = require("@lune/process")
 local Suite = require("./lib/Suite")
 
-for _, spec in { "config", "drops", "combat", "saving", "roster", "merge", "pets", "travel", "bosses", "daily", "purchases", "social", "worldboss", "codex", "formation", "format", "longrun", "anim", "vip", "nests", "retrytravel", "season", "funnel", "cheats", "security", "fightend", "capretry", "names", "summonpool", "bestsquad" } do
+for _, spec in { "config", "drops", "combat", "saving", "roster", "merge", "pets", "travel", "bosses", "daily", "purchases", "social", "worldboss", "codex", "formation", "format", "longrun", "anim", "vip", "nests", "retrytravel", "season", "funnel", "cheats", "security", "fightend", "capretry", "names", "summonpool", "bestsquad", "fullbags" } do
 	if #process.args > 0 and not table.find(process.args, spec) then
 		continue
 	end

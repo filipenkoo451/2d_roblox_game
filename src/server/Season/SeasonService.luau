@@ -21,7 +21,7 @@ export type Deps = {
 	giveGems: (Player, number, bought: boolean, source: string) -> boolean,
 	giveGoldMinutes: (Player, number) -> boolean,
 	giveEgg: (Player, string, string) -> boolean,
-	hasEggRoom: (Player) -> boolean,
+	hasEggRoom: (Player, string) -> boolean, -- room for an egg of this rarity, made if a lower spare egg can go
 	giveSecretKeys: (Player, number) -> boolean,
 	giveDragon: (Player, string, string) -> boolean, -- a dragon the player doesn't own yet
 	giveStar: (Player, string) -> boolean, -- false if they don't own it
@@ -97,7 +97,7 @@ end
 -- Pays one reward. Only an egg, a dragon or a star can be refused, and no reward mixes
 -- those with an earlier payment, so false means nothing was given.
 local function pay(d: Deps, player: Player, info: Season.SeasonInfo, r: any, reward: Season.Reward, bought: boolean, source: string): boolean
-	if reward.egg and not (d.hasEggRoom(player) and d.giveEgg(player, reward.egg, source)) then
+	if reward.egg and not (d.hasEggRoom(player, reward.egg) and d.giveEgg(player, reward.egg, source)) then
 		return false
 	end
 	if reward.dragon then
