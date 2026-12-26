@@ -360,7 +360,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			return { Time = t or 1, Style = if style then style.Name else "Quad", In = direction ~= nil and direction.Name == "In", Loops = repeats == -1, Back = back == true }
 		end },
 	}
-	for _, key in { "Color3", "UDim", "UDim2", "Vector2", "Rect", "ColorSequence", "NumberSequence" } do
+	for _, key in { "Color3", "UDim", "UDim2", "Vector2", "Rect", "ColorSequence", "NumberSequence", "ColorSequenceKeypoint", "NumberSequenceKeypoint" } do
 		env[key] = roblox[key]
 	end
 	for key, value in { math = math, table = table, string = string, coroutine = coroutine, utf8 = utf8, assert = assert, error = error, pcall = pcall, print = print, select = select, setmetatable = setmetatable, tostring = tostring, tonumber = tonumber, type = type, typeof = typeof, next = next, pairs = pairs, ipairs = ipairs, unpack = unpack, rawget = rawget, rawset = rawset } do

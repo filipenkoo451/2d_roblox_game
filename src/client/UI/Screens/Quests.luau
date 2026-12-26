@@ -14,7 +14,7 @@ local C = Theme.Colors
 local ROW_H = 38
 local DAY_W, DAY_GAP = 78, 4
 
-type Row = { root: ImageLabel, set: (title: string, have: number, need: number, rewards: { Types.Reward }, claimed: boolean, eggsFull: boolean) -> () }
+type Row = { root: ImageLabel, set: (title: string, have: number, need: number, rewards: { Types.Reward }, claimed: boolean, refused: boolean) -> () }
 
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
@@ -62,14 +62,11 @@ local function build(ctx: Context.Context, content: Frame)
 		local check = kit:image(root, "check", w - 65, top + 8, 20, 16, C.good)
 		return {
 			root = root,
-			set = function(title, have, need, rewards, claimed, eggsFull)
+			set = function(title, have, need, rewards, claimed, refused)
 				local ready = have >= need
-				local egg = false
-				for _, reward in rewards do
-					egg = egg or reward.icon == "egg"
-				end
-				-- The server keeps the reward until its egg fits.
-				full = eggsFull and egg and ready and not claimed
+				-- With a full egg bag the server first tries to make room; only after it
+				-- refused does the reward wait for the player to hatch one.
+				full = refused and ready and not claimed
 				text.Text = if full then "EGG BAG FULL! HATCH ONE TO CLAIM THIS." else string.upper(title)
 				text.TextColor3 = if full then C.gold elseif claimed then C.muted else C.white
 				bar.set(math.clamp(have / math.max(need, 1), 0, 1));
@@ -96,6 +93,10 @@ local function build(ctx: Context.Context, content: Frame)
 		}
 	end
 
+	local function refused(key: string): boolean
+		return state.eggsFull == true and state.eggsRefused ~= nil and state.eggsRefused[key] == true
+	end
+
 	-- Tasks -----------------------------------------------------------------------------------
 	local tasks = kit:box(content, 0, 32, 570, 208)
 	local grid = kit:grid(tasks, 0, 0, 570, 150, 562, ROW_H, function(cell)
@@ -105,7 +106,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end)
 		return function(quest)
 			id = quest.id
-			row.set(quest.text, quest.progress, quest.goal, Parts.rewards(quest.reward), quest.claimed, state.eggsFull == true)
+			row.set(quest.text, quest.progress, quest.goal, Parts.rewards(quest.reward), quest.claimed, refused((if tab == "Weekly" then "ClaimWeeklyQuest:" else "ClaimQuest:") .. quest.id))
 		end
 	end)
 	local bonus = makeRow(tasks, 0, 154, 570, 54, "plate", function()
@@ -182,7 +183,7 @@ local function build(ctx: Context.Context, content: Frame)
 			claimed += if quest.claimed then 1 else 0
 		end
 		grid.set(list)
-		bonus.set("Claim all " .. #page.quests .. " quests", claimed, #page.quests, Parts.rewards(page.allDone.reward), page.allDone.claimed, state.eggsFull == true)
+		bonus.set("Claim all " .. #page.quests .. " quests", claimed, #page.quests, Parts.rewards(page.allDone.reward), page.allDone.claimed, refused(if tab == "Weekly" then "ClaimWeeklyBonus" else "ClaimDailyBonus"))
 
 		local login = daily.login
 		for i, day in days do
@@ -208,7 +209,7 @@ local function build(ctx: Context.Context, content: Frame)
 	refresh()
 	ctx.onTick(refreshTimer)
 	return function(changed: Context.Changed?)
-		if not changed or changed.daily or changed.eggsFull then
+		if not changed or changed.daily or changed.eggsFull or changed.eggsRefused then
 			refresh()
 		end
 	end

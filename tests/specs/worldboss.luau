@@ -126,26 +126,28 @@ return function()
 		noErrors(world)
 	end)
 
-	test("with a full gear bag the fight is refused and the visit is kept", function()
+	test("full bags don't block the fight: rewards with nothing spare come as Essence and Gold", function()
 		local world, m, player, data = fighter()
-		local uids = {}
 		while size(data.gear) < 150 do
-			local before = table.clone(data.gear)
-			assert(m.Gear.give(player, "Common", "Test", nil, 1), "couldn't fill the bag")
-			for uid in data.gear do
-				if not before[uid] then
-					table.insert(uids, uid)
-				end
-			end
+			assert(m.Gear.give(player, "Common", "Test", nil, 1), "couldn't fill the gear bag")
 		end
-		world.send(player, "CombatEvent", "StartWorldBoss")
-		world.advance(1)
-		equal(world.eventsOf("WorldBossRefused", player)[1].data.error, "BagsFull", "the refusal")
-		data.gear[uids[1]] = nil -- room for one again
-		assert(fight(world, player).rewards.gear, "gear from the fight")
+		local Roster = world.module("ServerScriptService", "Server", "Dragons", "Roster")
+		while size(data.eggs) < Roster.MAX_STORED_EGGS do
+			assert(Roster.giveEgg(player, "Common", 1, "Test"), "couldn't fill the egg bag")
+		end
+		local essence = data.counters.gearEssence or 0
+		local result = fight(world, player)
+		equal(#world.eventsOf("WorldBossRefused", player), 0, "refusals")
+		local rewards = result.rewards
+		assert(rewards.gearEssence and rewards.gear == nil, "the reward gear became Essence")
+		equal(data.counters.gearEssence, essence + rewards.gearEssence, "Essence paid")
+		equal(size(data.gear), 150, "the gear bag")
+		if rewards.eggGold then
+			assert(rewards.egg == nil and rewards.eggGold > 0, "the reward egg became Gold")
+		end
+		equal(size(data.eggs), Roster.MAX_STORED_EGGS, "the egg bag")
 		noErrors(world)
 	end)
-
 	test("a squad at the pace of its waves lasts long enough for more than Bronze", function()
 		local world, _, player = fighter(nil, 25)
 		local began = world.now

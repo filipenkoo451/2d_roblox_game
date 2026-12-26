@@ -30,8 +30,10 @@ Roster.onHatched(function(player)
 	FunnelService.hatched(player)
 end)
 GearService.onEquipped(TutorialService.gearEquipped)
-Roster.onLevelled(function(player)
-	TutorialService.dragonLevelled(player)
+Roster.onLevelled(function(player, changes)
+	if #changes > 0 then -- a merge refreshes the fight the same way, without a level
+		TutorialService.dragonLevelled(player)
+	end
 end)
 
 -- Where new players stop (Analytics > Funnels > Onboarding). Checked as soon as a save
@@ -179,6 +181,11 @@ local actions: { [string]: (Player, any) -> any } = {
 		local ok, err = GearService.unequip(player, type(payload) == "table" and payload.gearUid)
 		return if ok then { ok = true } else { ok = false, error = err }
 	end,
+	-- 5 of a dragon -> Golden, 25 -> Diamond, 125 -> Rainbow (CombatConfig.MergeTiers).
+	MergeDragon = function(player, payload)
+		local ok, err = Roster.mergeDragon(player, type(payload) == "table" and payload.dragonUid)
+		return if ok then { ok = true } else { ok = false, error = err }
+	end,
 	LevelDragon = function(player, payload)
 		local ok, err = Roster.levelDragon(player, type(payload) == "table" and payload.dragonUid)
 		return if ok then { ok = true } else { ok = false, error = err }
@@ -232,7 +239,7 @@ end, function(player, amount, source)
 	return if earnedGems then earnedGems(player, amount, source) == true else false
 end)
 
-DailyService.setEggRoom(Roster.hasEggRoom)
+DailyService.setEggRoom(Roster.makeEggRoom)
 -- Quest progress goes out as a small "Daily" push instead of the whole State.
 DailyService.setDailySender(function(player, daily)
 	Roster.notify(player, "Daily", { now = os.time(), daily = daily })
@@ -315,7 +322,7 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 			local data = DataService.getData(player)
 			return data ~= nil and Roster.giveEgg(player, rarity, data.world or 1, source) ~= nil
 		end,
-		hasEggRoom = Roster.hasEggRoom,
+		hasEggRoom = Roster.makeEggRoom,
 		giveSecretKeys = function(player, amount)
 			local data = DataService.getData(player)
 			if not data then

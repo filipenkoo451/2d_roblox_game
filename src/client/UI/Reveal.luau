@@ -2,9 +2,12 @@
 -- Full-screen reveals: an egg cracking open, and the results of a summon.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
+local MergeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MergeLook"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Pets"))
 local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
@@ -26,8 +29,11 @@ local GRAND_FROM = 6 -- Mythic: the screen shakes under a second ring of light
 local Reveal = {}
 Reveal.WORLD_SECONDS = 5 -- long enough to read two lines
 
--- For a copy of a dragon the player owns: `stars` it has now, or `essence` when it had all 5.
-export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, essence: number? }
+-- For a copy of a dragon the player owns: `stars` it has now, unless it had all 5 already.
+-- `copies` counts every one the player has had, this one included.
+export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, copies: number? }
+export type Merged = { name: string, art: string, element: string, tier: number }
+export type Evolved = { name: string, art: string, element: string, tier: number?, stage: string, from: string, gain: number }
 
 local function colorOf(rarity: string): Color3
 	if rarity == "Secret" then
@@ -190,12 +196,15 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		local function line(text: string, y: number, size: number, color: Color3)
 			kit:text(layer, text, 0, 0, 440, size * 8 + 4, { size = size, align = "center", color = color, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
 		end
-		line(if isGift and isGift() then "YOUR GIFT HATCHED!" elseif prize.isNew then "NEW DRAGON!" elseif prize.stars or prize.essence then "ONE MORE!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
+		line(if isGift and isGift() then "YOUR GIFT HATCHED!" elseif prize.isNew then "NEW DRAGON!" elseif prize.copies and prize.copies > 1 then "ONE MORE!" elseif eggIcon == "orb" then "SUMMONED!" else "IT HATCHED!", if lift > 0 then -150 else -104, 2, C.white)
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
-		if prize.essence then
-			line(`YOURS HAS ALL 5 STARS. THIS COPY GIVES {prize.essence} ESSENCE`, 118, 1, C.gold)
-		elseif prize.stars then
+		local copies = prize.copies or 1
+		local goal = CombatConfig.mergeGoal(copies)
+		if copies > 1 and goal then
+			line(`COPY {copies} OF {goal.copies} FOR {string.upper(goal.name)}`, if prize.stars then 130 else 118, 1, C.gold)
+		end
+		if prize.stars then
 			line(`YOUR {string.upper(prize.name)} NOW HAS {prize.stars} {if prize.stars == 1 then "STAR" else "STARS"} AND IS STRONGER!`, 118, 1, C.gold)
 		end
 
@@ -253,9 +262,11 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 			kit:text(cell, string.upper(prize.rarity), 2, 83, cellW - 4, 9, { align = "center", color = color })
 			if prize.isNew then
 				kit:text(cell, "NEW", 6, 6, 30, 9, { color = C.gold, outline = true })
-			elseif prize.essence or prize.stars then
-				kit:image(cell, if prize.essence then "essence" else "star", 6, 4, 12, 12, if prize.essence then nil else C.gold)
-				kit:text(cell, if prize.essence then "+" .. prize.essence else tostring(prize.stars), 20, 7, 30, 9, { color = C.gold, outline = true })
+			elseif prize.stars then
+				kit:image(cell, "star", 6, 4, 12, 12, C.gold)
+				kit:text(cell, tostring(prize.stars), 20, 7, 30, 9, { color = C.gold, outline = true })
+			elseif prize.copies then
+				kit:text(cell, "COPY " .. prize.copies, 6, 6, 80, 9, { color = C.gold, outline = true })
 			end
 			task.wait(0.09)
 		end
@@ -265,6 +276,103 @@ function Reveal.summon(kit: Kit.Kit, gui: ScreenGui, prizes: { Prize }): GuiObje
 		end
 	end)
 	return layer
+end
+
+-- Five dragons fly together and one of the next tier stands there.
+local FLY_SECONDS = 0.65 -- the merge sound lands then
+function Reveal.merge(kit: Kit.Kit, gui: ScreenGui, dragon: Merged): GuiObject
+	local layer, allowClose = backdrop(kit, gui)
+	local tier = CombatConfig.MergeTiers[dragon.tier]
+	local color = MergeLook.Colors[dragon.tier]
+	local size = Kit.dragonSize(dragon.art)
+	local lift = (size - 128) / 2
+	SoundPlayer.play("Merge")
+	local parts: { GuiObject } = {}
+	for i = 1, 5 do
+		local angle = (i / 5 - 0.25) * 2 * math.pi
+		local picture, draw = kit:dragon(layer, 0, 0, 72, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, math.cos(angle) * 190, 0.5, -10 + math.sin(angle) * 110) })
+		draw(dragon.art, dragon.element, nil, dragon.tier - 1)
+		TweenService:Create(picture, TweenInfo.new(FLY_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = kit:at(0.5, 0, 0.5, -14 - lift) }):Play()
+		parts[i] = picture
+	end
+	task.spawn(function()
+		task.wait(FLY_SECONDS)
+		if not layer.Parent then
+			return
+		end
+		for _, picture in parts do
+			picture:Destroy()
+		end
+		local shown = if dragon.tier == #CombatConfig.MergeTiers then "Secret" else "Legendary" -- a Secret's rays run through the rainbow
+		local rays = sunburst(kit, layer, -10 - lift, shown, 3 + dragon.tier * 0.5)
+		if shown ~= "Secret" then
+			rays.ImageColor3 = color
+		end
+		local picture, draw = kit:dragon(layer, 0, 0, size, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, -14 - lift) })
+		draw(dragon.art, dragon.element, nil, dragon.tier)
+		kit:pop(picture, 0.5)
+		local function line(text: string, y: number, textSize: number, tint: Color3)
+			kit:text(layer, text, 0, 0, 640, textSize * 8 + 4, { size = textSize, align = "center", color = tint, outline = true }, { AnchorPoint = MIDDLE, Position = kit:at(0.5, 0, 0.5, y) })
+		end
+		line("MERGED!", if lift > 0 then -150 else -104, 2, C.white)
+		line(string.upper(tier.name), 72, 3, color)
+		line(string.upper(dragon.name), 97, 2, C.white)
+		local before = CombatConfig.MergeTiers[dragon.tier - 1]
+		line(`{math.round((tier.bonus / (if before then before.bonus else 1) - 1) * 100)}% MORE HEALTH AND POWER`, 118, 1, C.good)
+		flash(kit, layer, C.white, 0.5)
+		burst(kit, layer, -10 - lift, color, 12 + dragon.tier * 8)
+		if dragon.tier == #CombatConfig.MergeTiers then
+			quake(kit, layer, 0.7)
+		else
+			task.wait(0.4)
+		end
+		if layer.Parent then
+			allowClose()
+		end
+	end)
+	return layer
+end
+
+-- A band across the screen when dragons reach their next evolution stage. It never blocks taps
+-- and leaves by itself.
+function Reveal.evolved(kit: Kit.Kit, gui: ScreenGui, dragons: { Evolved }): GuiObject
+	local band = kit:box(gui, 0, 0, 0, 0, {
+		Name = "Evolved",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.45),
+		Size = UDim2.new(1, 0, 0, kit:px(132)),
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.12,
+		ZIndex = 9,
+	})
+	for _, y in { 0, 1 } do
+		kit:box(band, 0, 0, 0, 0, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, kit:px(3)), BackgroundColor3 = C.gold, BackgroundTransparency = 0 })
+	end
+	local count = math.min(4, #dragons)
+	local function line(text: string, y: number, textSize: number, tint: Color3)
+		kit:text(band, text, 0, 0, 600, textSize * 8 + 4, { size = textSize, align = "center", color = tint, outline = true }, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, 0, 0, y) })
+	end
+	local first = dragons[1]
+	line(if count == 1 then `{string.upper(first.name)} EVOLVED!` else `{count} DRAGONS EVOLVED!`, 9, 2, C.gold)
+	local cellW = 134
+	for i = 1, count do
+		local dragon = dragons[i]
+		local x = (i - 1 - (count - 1) / 2) * cellW
+		local rays = kit:image(band, "rays", 0, 0, 84, 84, C.gold, { AnchorPoint = MIDDLE, Position = kit:at(0.5, x, 0, 64), ImageTransparency = 0.5 })
+		TweenService:Create(rays, TweenInfo.new(3, Enum.EasingStyle.Linear), { Rotation = 90 }):Play()
+		local picture, draw = kit:dragon(band, 0, 0, 72, "full", { AnchorPoint = MIDDLE, Position = kit:at(0.5, x, 0, 62), ZIndex = 2 })
+		draw(dragon.art, dragon.element, nil, dragon.tier)
+		kit:pop(picture, 0.6)
+		kit:text(band, string.upper(if count == 1 then `{dragon.from} > {dragon.stage}` else dragon.stage), 0, 0, 300, 10, { align = "center", outline = true }, { AnchorPoint = Vector2.new(0.5, 0), Position = kit:at(0.5, x, 0, 102), ZIndex = 3 })
+	end
+	line(if count == 1 then `BIGGER, AND {first.gain}% STRONGER` else "BIGGER AND STRONGER", 115, 1, C.good)
+	if not GuiService.ReducedMotionEnabled then
+		burst(kit, band, -2, C.gold, 14)
+	end
+	task.delay(2.6, function()
+		band:Destroy()
+	end)
+	return band
 end
 
 -- A pet egg: one quick wobble, because players open many in a row.

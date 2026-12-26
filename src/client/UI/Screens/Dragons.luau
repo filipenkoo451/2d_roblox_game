@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BestSquad = require(Shared:WaitForChild("BestSquad"))
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+local MergeLook = require(Shared:WaitForChild("MergeLook"))
 local Theme = require(Shared:WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent.Parent
 local Context = require(UI:WaitForChild("Context"))
@@ -52,11 +53,14 @@ local function build(ctx: Context.Context, content: Frame)
 		local level = kit:text(slot, "", 0, 60, 60, 9, { align = "right", outline = true })
 		local mark = kit:image(slot, "check", 5, 5, 10, 8, C.good)
 		local canLevel = kit:image(slot, "plus", 49, 5, 10, 10, C.good)
+		local canMerge = kit:icon(slot, "dot", 4, 55)
 		local ring = kit:image(slot, "select", -1, -1, 66, 76)
 		return function(dragon: Types.Dragon)
 			uid = dragon.uid
 			kit:setSprite(slot, "slot", Theme.Rarity[dragon.rarity])
-			draw(dragon.art, dragon.element)
+			draw(dragon.art, dragon.element, nil, dragon.tier)
+			local _, ready = Parts.nextMerge(dragon)
+			canMerge.Visible = ready
 			level.Text = "LV" .. dragon.level
 			canLevel.Visible = dragon.levelCost > 0 and levelCap(dragon) == nil and state.player.gold >= dragon.levelCost
 			mark.Visible = table.find(state.team, dragon.uid) ~= nil
@@ -127,14 +131,46 @@ local function build(ctx: Context.Context, content: Frame)
 	kit:image(card, "swords", 114, 138, 16, 16)
 	local powerText = kit:text(card, "", 133, 142, 84, 9)
 
-	local levelUp = kit:button(card, 8, 160, 208, 34, {
+	local levelUp = kit:button(card, 8, 156, 208, 30, {
 		color = C.green,
 		onTap = function()
 			ctx.act("levelDragon", selected)
 		end,
 	})
-	local levelLabel = kit:text(levelUp.root, "LEVEL UP", 0, 5, 208, 9, { align = "center", outline = true })
-	local setCost = Parts.price(kit, levelUp, "coin", 208, 15, 12)
+	local levelLabel = kit:text(levelUp.root, "LEVEL UP", 0, 3, 208, 9, { align = "center", outline = true })
+	local setCost = Parts.price(kit, levelUp, "coin", 208, 12, 12)
+
+	-- What 5, 25 and 125 of this dragon become, and the button that does it.
+	local function openMerge()
+		local dragon = ctx.findDragon(selected)
+		if not dragon then
+			return
+		end
+		local uid, tier, copies = dragon.uid, dragon.tier or 0, dragon.copies or 1
+		local goal, ready = Parts.nextMerge(dragon)
+		local body, close = ctx.dialog("MERGE " .. string.upper(dragon.name), 452, 232)
+		local cellW = 142
+		for i, step in CombatConfig.MergeTiers do
+			local color = MergeLook.Colors[i]
+			local slot = kit:image(body, "slot", (i - 1) * (cellW + 5), 0, cellW, 134, color)
+			local _, draw = kit:dragon(slot, 27, 5, 88)
+			draw(dragon.art, dragon.element, nil, i)
+			kit:text(slot, string.upper(step.name), 0, 95, cellW, 9, { align = "center", color = color, outline = true })
+			kit:text(slot, `+{math.round((step.bonus - 1) * 100)}% HP + POWER`, 0, 107, cellW, 8, { align = "center", color = C.good })
+			local text = if tier >= i then "DONE" elseif not Parts.canReach(dragon, step.copies) then "NOT YET" else `{math.min(copies, step.copies)}/{step.copies} COPIES`
+			kit:text(slot, text, 0, 119, cellW, 8, { align = "center", color = if tier >= i or copies >= step.copies then C.gold else C.muted })
+		end
+		kit:text(body, "IT KEEPS ITS LEVEL, STARS AND GEAR", 0, 140, 436, 9, { align = "center", color = C.muted })
+		kit:button(body, 0, 154, 436, 34, {
+			text = if not goal then "RAINBOW IS THE TOP!" elseif ready then `MERGE INTO {string.upper(goal.name)}!` else `{goal.copies - copies} MORE {if goal.copies - copies == 1 then "COPY" else "COPIES"} FOR {string.upper(goal.name)}`,
+			color = C.amber,
+			onTap = function()
+				close()
+				ctx.act("mergeDragon", uid)
+			end,
+		}).setEnabled(ready)
+	end
+	local mergeButton = kit:button(card, 8, 188, 208, 22, { color = C.main, onTap = openMerge }, { Name = "Merge" })
 	-- The squad is full: who makes room for the selected dragon?
 	local function chooseWhoLeaves()
 		local joins = selected
@@ -150,14 +186,14 @@ local function build(ctx: Context.Context, content: Frame)
 					ctx.act("swapTeam", uid, joins)
 				end)
 				local _, draw = kit:dragon(slot, 20, 6, 64)
-				draw(dragon.art, dragon.element)
-				kit:text(slot, string.upper(dragon.name), 3, 72, cellW - 6, 20, { align = "center", outline = true, wrap = true })
+				draw(dragon.art, dragon.element, nil, dragon.tier)
+				kit:text(slot, Parts.fullName(dragon), 3, 72, cellW - 6, 20, { align = "center", outline = true, wrap = true })
 				kit:text(slot, "LV" .. dragon.level, 0, 94, cellW, 9, { align = "center", color = C.gold })
 				kit:text(slot, Format.short(dragon.power), 0, 106, cellW, 9, { align = "center", color = C.muted })
 			end
 		end
 	end
-	local squad = kit:button(card, 8, 200, 102, 32, {
+	local squad = kit:button(card, 8, 212, 102, 24, {
 		color = C.blue,
 		onTap = function()
 			if table.find(state.team, selected) or #state.team < state.teamSize then
@@ -167,10 +203,10 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end,
 	})
-	kit:button(card, 114, 200, 102, 32, {
+	kit:button(card, 114, 212, 102, 24, {
 		text = "GEAR",
 		icon = "helmet",
-		iconSize = 20,
+		iconSize = 16,
 		onTap = function()
 			ctx.open("Gear", selected)
 		end,
@@ -229,9 +265,10 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		selected = dragon.uid
 		local color = Theme.Rarity[dragon.rarity]
-		name.Text = string.upper(dragon.name)
+		name.Text = Parts.fullName(dragon)
+		name.TextColor3 = MergeLook.Colors[dragon.tier or 0] or C.white
 		kit:setSprite(stage, "slot", color)
-		drawBig(dragon.art, dragon.element)
+		drawBig(dragon.art, dragon.element, nil, dragon.tier)
 		kit:setSprite(rarityPill, "pill", color)
 		rarityText.Text = string.upper(dragon.rarity)
 		kit:setSprite(elementIcon, string.lower(dragon.element))
@@ -254,6 +291,11 @@ local function build(ctx: Context.Context, content: Frame)
 		hpText.Text = Format.short(dragon.hp)
 		powerText.Text = Format.short(dragon.power)
 
+		local goal, ready = Parts.nextMerge(dragon)
+		-- Hidden for a dragon that can't get enough copies: no promise the game can't keep.
+		mergeButton.root.Visible = goal ~= nil or dragon.tier == #CombatConfig.MergeTiers
+		mergeButton.setText(if not goal then "RAINBOW" elseif ready then `MERGE: {string.upper(goal.name)}!` else `MERGE {dragon.copies or 1}/{goal.copies}`)
+		mergeButton.setColor(if ready then C.amber else C.main)
 		local cap = levelCap(dragon)
 		local follows = dragon.levelCost == 0 -- the prototype squad levels with the player
 		levelLabel.Text = if follows then "LEVELS UP" elseif cap == "Player" then "AT YOUR LEVEL" elseif cap then "MAX LEVEL" else "LEVEL UP"

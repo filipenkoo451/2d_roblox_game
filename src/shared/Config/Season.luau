@@ -170,4 +170,35 @@ function Season.reward(info: SeasonInfo, track: string, level: number): Reward
 	return list[level] or (if track == "pass" then Season.FILLER.pass else Season.FILLER.free)
 end
 
+-- The most copies of a dragon one player can get from the season that runs now: the dragon
+-- itself and its stars, from both reward columns and the shop. 0 without a season.
+function Season.copiesOf(dragonId: string, now: number): number
+	local info = Season.List[Season.current(now) or ""]
+	if not info then
+		return 0
+	end
+	-- Rewards name the pass dragon by its first form, whatever it looks like by then.
+	local id = dragonId
+	if table.find(info.forms, dragonId) then
+		id = info.forms[1]
+	end
+	for _, form in info.flavors do
+		if form == dragonId then
+			id = info.forms[1]
+		end
+	end
+	local total = 0
+	local function add(reward: Reward, times: number)
+		total += (if reward.dragon == id then times else 0) + (if reward.star == id then times else 0)
+	end
+	for level = 1, Season.LEVELS do
+		add(Season.reward(info, "free", level), 1)
+		add(Season.reward(info, "pass", level), 1)
+	end
+	for _, item in info.shop do
+		add(item.reward, item.limit)
+	end
+	return total
+end
+
 return Season

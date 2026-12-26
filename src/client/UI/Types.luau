@@ -18,6 +18,9 @@ export type Dragon = {
 	maxLevel: number,
 	stage: string?, -- evolution stage, a name from CombatConfig.Evolution
 	stars: number, -- 0 to 5
+	tier: number?, -- merged: 1 Golden, 2 Diamond, 3 Rainbow
+	copies: number?, -- how many of it the player has had, for the next merge
+	copyLimit: number?, -- the most copies the player can get now; nil = no limit
 	hp: number,
 	power: number,
 	levelCost: number, -- gold for the next level; 0 while dragons level with the player
@@ -145,7 +148,9 @@ export type State = {
 	gear: { Gear },
 	gearUnlock: { string }, -- rarity a dragon needs for slot 1, 2, 3...
 	eggs: { Egg },
-	eggsFull: boolean?, -- no room for one more: rewards with an egg say why they wait
+	eggsFull: boolean?, -- no room for one more
+	eggsRefused: { [string]: boolean }?, -- quest rewards the server refused for that: "ClaimQuest:<id>", "ClaimWeeklyQuest:<id>", "ClaimDailyBonus", "ClaimWeeklyBonus"
+	gearFull: boolean?, -- the gear bag is at its limit
 	nests: { Nest },
 	autoNest: boolean, -- Auto-Hatch pass: eggs go into free nests by themselves
 	summon: {
@@ -233,6 +238,7 @@ export type Actions = {
 	retryWave: (() -> ())?, -- fight the wave in State.retry right away
 	chooseStarter: ((dragonId: string) -> ())?, -- id from Dragons.StarterIds
 	levelDragon: ((uid: string) -> ())?,
+	mergeDragon: ((uid: string) -> ())?, -- one tier up; the app shows the scene (showMerge)
 	startWorldBoss: (() -> ())?,
 	claimCodex: ((world: number, kind: string, tier: string) -> ())?,
 	loadLeaderboard: ((board: string) -> ())?, -- answers by patching `leaderboard`

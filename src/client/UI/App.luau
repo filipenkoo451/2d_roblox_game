@@ -90,6 +90,8 @@ export type App = {
 	showWave: (text: string, color: Color3?) -> (),
 	toast: (text: string, color: Color3?) -> (),
 	showHatch: (dragon: Reveal.Prize) -> (),
+	showMerge: (dragon: Reveal.Merged) -> (),
+	showEvolved: (dragons: { Reveal.Evolved }) -> (),
 	showBoss: (boss: Types.BossIntro) -> (),
 	showWorld: (id: number) -> (), -- the first visit to a world
 	showVictory: (world: number, rewards: Types.Payout) -> (), -- this world's boss was beaten for the first time
@@ -448,6 +450,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end
 	end
 
+	local evolvedBand: GuiObject? = nil
 	local gifted: { [string]: boolean } = {}
 	-- `known`: the player picked this dragon, so it may stand on the field before its egg opens.
 	local function showHatch(dragon: Reveal.Prize, known: boolean?)
@@ -645,6 +648,24 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		end,
 		showHatch = function(dragon)
 			showHatch(dragon)
+		end,
+		showMerge = function(dragon)
+			queueScene(function()
+				return Reveal.merge(kit, gui, dragon)
+			end, { now = true })
+		end,
+		-- Levels are bought in a window, so the band may lie on top of it. It blocks no tap.
+		showEvolved = function(dragons)
+			if evolvedBand then
+				evolvedBand:Destroy()
+			end
+			local band = Reveal.evolved(kit, gui, dragons)
+			evolvedBand = band
+			band.Destroying:Once(function()
+				if evolvedBand == band then
+					evolvedBand = nil
+				end
+			end)
 		end,
 		showBoss = function(boss)
 			-- An open menu or a hatching egg stays in front; a message is enough then.

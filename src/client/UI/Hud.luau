@@ -66,7 +66,39 @@ local function listenToFight()
 			Hud.app().setBossHealth(hit.hp / hit.maxHp)
 		end
 	end
+	-- "Level up all" can take several dragons to a new stage at once: one band for all of them.
+	local evolved: { [string]: { from: string?, stage: string } } = {}
+	local function showEvolved()
+		local list = {}
+		for uid, change in evolved do
+			for _, dragon in store.state.dragons do
+				if dragon.uid == uid then
+					local step = CombatConfig.evolutionStep(change.from, change.stage)
+					if step then
+						table.insert(list, {
+							name = dragon.name, art = dragon.art, element = dragon.element, tier = dragon.tier,
+							stage = step.stage, from = step.from, gain = step.gain,
+						})
+					end
+				end
+			end
+		end
+		table.clear(evolved)
+		if #list > 0 then
+			table.sort(list, function(a, b)
+				return a.name < b.name
+			end)
+			Hud.app().showEvolved(list)
+		end
+	end
 	combat.OnClientEvent:Connect(function(kind: string, data: any)
+		if kind == "Evolved" then
+			if next(evolved) == nil then
+				task.delay(0.15, showEvolved)
+			end
+			local earlier = evolved[data.uid]
+			evolved[data.uid] = { from = if earlier then earlier.from else data.from, stage = data.stage }
+		end
 		if kind == "WaveStart" then
 			bossId = nil
 			for _, enemy in data.enemies do

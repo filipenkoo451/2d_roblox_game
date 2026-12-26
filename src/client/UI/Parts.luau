@@ -20,6 +20,28 @@ Parts.Targets = { Front = "FRONT DRAGON", Back = "BACK DRAGON", All = "ALL DRAGO
 
 Parts.NAME_LETTERS = 20 -- the longest Roblox name
 
+-- Whether the player can get this many copies of a dragon. Starters and some event dragons
+-- have too few sources for a merge.
+function Parts.canReach(dragon: Types.Dragon, copies: number): boolean
+	return dragon.copyLimit == nil or copies <= math.max(dragon.copyLimit, dragon.copies or 1)
+end
+
+-- The next merge tier of a dragon (nil at the top, or when it can't get the copies), and
+-- whether it has the copies for it.
+function Parts.nextMerge(dragon: Types.Dragon): (any, boolean)
+	local tier = CombatConfig.MergeTiers[(dragon.tier or 0) + 1]
+	if not tier or not Parts.canReach(dragon, tier.copies) then
+		return nil, false
+	end
+	return tier, (dragon.copies or 1) >= tier.copies
+end
+
+-- "GOLDEN EMBERLING"
+function Parts.fullName(dragon: Types.Dragon): string
+	local tier = CombatConfig.MergeTiers[dragon.tier or 0]
+	return string.upper((if tier then tier.name .. " " else "") .. dragon.name)
+end
+
 -- Display names can hold any alphabet, so cut between characters, not bytes.
 function Parts.playerName(name: string): string
 	local cut = utf8.offset(name, Parts.NAME_LETTERS + 1)

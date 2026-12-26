@@ -7,6 +7,7 @@
 -- a day. Pass a fifth argument of 0 to leave out login gifts, quests, Secret Keys and Boss Rush.
 -- Worlds without dragons of their own yet borrow world 1's. Codex rewards are claimed as
 -- soon as they are ready. SUMMON=1 also spends all earned Gems at the Summon Altar, and
+-- MERGE=0 leaves out merging, and
 -- SC=0.1 tries another chance (percent) for a secret boss to appear after a wave.
 -- Needs dragon levels paid with Gold (Roster.levelAll) and the server world boss.
 local process = require("@lune/process")
@@ -78,11 +79,15 @@ end
 local behind, short, checks = 0, 0, 0
 local starCapped, checksIn = {}, {}
 local fragWins, secretTries = {}, 0
+local firstMerge = {}
 local marks, codex, summons, lastSummonError = {}, 0, 0, nil
--- Value of a dragon once it is levelled as far as its stars allow
+-- Value of a dragon once it is levelled as far as its stars allow. A rarer dragon wears
+-- more gear, so `perSlot`, what one worn piece adds now, counts for each of its slots.
+local perSlot = 0
 local function dscore(d, level)
 	local reach = math.min(level, (Config :: any).dragonMaxLevel(d.stars, d.rarity))
-	return Dragons.Rarity[d.rarity].statMultiplier * (1 + Config.STAR_BONUS * d.stars) * Config.POWER_GROWTH ^ (reach - level)
+	local merged = Config.MergeTiers[d.tier or 0]
+	return Dragons.Rarity[d.rarity].statMultiplier * (if merged then merged.bonus else 1) * (1 + perSlot * #GearS.slotsFor(d.rarity)) * (1 + Config.STAR_BONUS * d.stars) * Config.POWER_GROWTH ^ (reach - level)
 end
 local function manage(player)
 	local data = DataS.getData(player)
@@ -93,7 +98,25 @@ local function manage(player)
 	for uid, e in data.eggs do if not inNest[uid] then table.insert(waiting, { uid = uid, r = RI[e.rarity] }) end end
 	table.sort(waiting, function(x, y) return x.r > y.r end)
 	for _, e in waiting do if not Roster.placeEgg(player, e.uid) then break end end
+	-- merge every dragon with enough copies (the first of each tier is noted)
+	for uid, d in data.dragons do
+		while Roster.mergeDragon(player, uid) do
+			local key = `{Config.MergeTiers[d.tier].name} {d.rarity}`
+			if not firstMerge[key] then firstMerge[key] = dayNow end
+		end
+	end
 	-- squad
+	local worn, pieces = 0, 0
+	for _, uid in data.team do
+		for _, gearUid in data.dragons[uid].gear do
+			local item = data.gear[gearUid]
+			if item then
+				worn += itemScore(item)
+				pieces += 1
+			end
+		end
+	end
+	perSlot = if pieces > 0 then worn / pieces else 0
 	local list = {}
 	for uid, d in data.dragons do table.insert(list, { uid = uid, d = d, s = dscore(d, data.level), role = Dragons.List[d.id].role }) end
 	table.sort(list, function(x, y) return if x.s == y.s then x.uid < y.uid else x.s > y.s end)
@@ -209,15 +232,16 @@ local function describe(data)
 	for _, uid in data.team do
 		local d = data.dragons[uid]; local gs = {}
 		for slot, g in d.gear do local it = data.gear[g]; if it then table.insert(gs, it.rarity:sub(1, 1) .. it.level) end end
-		table.insert(t, `{d.rarity:sub(1,3)}*{d.stars}[{table.concat(gs, " ")}]`)
+		table.insert(t, `{d.rarity:sub(1,3)}*{d.stars}t{d.tier}[{table.concat(gs, " ")}]`)
 	end
 	return table.concat(t, " ")
 end
 local env = process.env
+if env.MERGE == "0" then for _, t in Config.MergeTiers do t.bonus = 1 end end
 if env.SC then Waves.SECRET_CHANCE = tonumber(env.SC) end
 local addF = Roster.addFragments
 Roster.addFragments = function(pl, id, n) fragWins[id] = (fragWins[id] or 0) + 1; return addF(pl, id, n) end
-local lastSeenAt = nil
+local lastSeenAt, lastData = nil, nil :: any
 for day = 1, days do
 	dayNow = day
 	local player = world.join("Sim")
@@ -240,6 +264,7 @@ for day = 1, days do
 		if data.worldsOpened == 8 and (data.wave > 50 or (data.counters.worldRewards or {})["8"]) and not marks[8] then marks[8] = day; print(string.format("W8 day %d lv %d %s", day, data.level, describe(data))) end
 	end
 	manage(player)
+	lastData = data
 	if day % 7 == 0 or day == days or day == 1 then print(string.format("  day %d: world %d wave %d lv %d gold %.2g ess %d  %s", day, data.world, data.wave, data.level, data.gold, data.counters.gearEssence or 0, describe(data))) end
 	world.leave(player)
 	world.advance(math.max(0, 24 - perDay) * 3600, 60)
@@ -258,3 +283,15 @@ print(string.format("codex rewards claimed: %d", codex))
 print(string.format("summons: %d (last refusal of the free one: %s)", summons, tostring(lastSummonError)))
 local fw = {} for id, n in fragWins do table.insert(fw, id .. " " .. n) end
 print(string.format("Secret Bosses: %d tries, won: %s", secretTries, table.concat(fw, ", ")))
+-- merging: the day of the first of each kind, and the copies at the end by rarity
+local fm = {} for key, day in firstMerge do table.insert(fm, `{key} day {day}`) end
+table.sort(fm)
+print("first merges: " .. table.concat(fm, ", "))
+do
+	for _, rarity in Dragons.RarityOrder do
+		local counts = {}
+		for _, d in lastData.dragons do if d.rarity == rarity then table.insert(counts, d.copies) end end
+		table.sort(counts, function(x, y) return x > y end)
+		print(string.format("copies %s: %s", rarity, table.concat(counts, " ")))
+	end
+end

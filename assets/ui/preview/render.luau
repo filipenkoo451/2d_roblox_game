@@ -67,11 +67,12 @@ local overrides = {
 			end
 			if type(sheet) == "table" and sheet.image and fs.isFile(`assets/sprites/dragons/dragon_{file}.png`) then
 				sheet.image = "dragon:" .. file
+				sheet.flash = if fs.isFile(`assets/sprites/dragons/dragon_{file}_flash.png`) then sheet.image .. "_flash" else nil
 				sheet.aura = if sheet.aura then sheet.image .. "_aura" else nil
 			end
 		end
 		for _, name in ART do
-			sheets[name] = { image = "dragon:" .. string.lower(name), size = if BIG[name] then 192 else 128 }
+			sheets[name] = { image = "dragon:" .. string.lower(name), flash = "dragon:" .. string.lower(name) .. "_flash", size = if BIG[name] then 192 else 128 }
 			if BIG[name] or name == "Sunpetal" then
 				sheets[name].aura = sheets[name].image .. "_aura"
 			end
@@ -79,7 +80,8 @@ local overrides = {
 	end,
 }
 
-local function plain(value)
+local plain
+function plain(value)
 	local kind = typeof(value)
 	if kind == "UDim2" then
 		return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
@@ -91,6 +93,18 @@ local function plain(value)
 		return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
 	elseif kind == "Rect" then
 		return { value.Min.X, value.Min.Y, value.Max.X, value.Max.Y }
+	elseif kind == "ColorSequence" then
+		local points = {}
+		for i, point in value.Keypoints do
+			points[i] = { point.Time, plain(point.Value) }
+		end
+		return points
+	elseif kind == "NumberSequence" then
+		local points = {}
+		for i, point in value.Keypoints do
+			points[i] = { point.Time, point.Value }
+		end
+		return points
 	elseif kind == "EnumItem" then
 		return value.Name
 	elseif kind == "number" or kind == "string" or kind == "boolean" then
@@ -259,9 +273,25 @@ for _, device in DEVICES do
 	save(world, device, "quests_daily")
 	app.open("Quests", "Weekly")
 	save(world, device, "quests_weekly")
+	-- A full egg bag doesn't lock the reward; only the server's "no" does.
 	store:patch({ eggsFull = true })
 	save(world, device, "quests_eggs_full")
-	store:patch({ eggsFull = false })
+	store:patch({ eggsRefused = { ["ClaimWeeklyQuest:WeekHatch"] = true } })
+	save(world, device, "quests_eggs_refused")
+	store:patch({ eggsRefused = {} })
+	-- Both bags at their limit.
+	local fewEggs, many = store.state.eggs, {}
+	for i = 1, 40 do
+		many[i] = { uid = "full" .. i, rarity = if i % 5 == 0 then "Rare" else "Common", name = "Egg", hatchTime = 30 }
+	end
+	store:patch({ eggs = many, gearFull = true })
+	app.open("Eggs")
+	save(world, device, "full_eggs")
+	app.close()
+	app.open("Gear")
+	save(world, device, "full_gear")
+	app.close()
+	store:patch({ eggs = fewEggs, eggsFull = false, gearFull = false })
 	app.close()
 	app.showRewards("Day 7 gift!", { egg = "Epic", gems = 60 })
 	world.advance(1)
@@ -478,6 +508,74 @@ for _, device in DEVICES do
 	end
 	tap(world, "JOIN SQUAD")
 	save(world, device, "dragons_swap")
+	app.close()
+	-- Merging: a dragon that can become Golden, its window, the scene, and every tier in the list.
+	local herd = table.clone(store.state.dragons)
+	for i, dragon in herd do
+		herd[i] = table.clone(dragon)
+		herd[i].tier, herd[i].copies = i % 4, ({ [0] = 5, 12, 80, 130 })[i % 4]
+	end
+	herd[1].tier, herd[1].copies = 0, 5
+	store:patch({ dragons = herd })
+	save(world, device, "merge_hud")
+	app.open("Dragons", herd[1].uid)
+	save(world, device, "merge_ready")
+	tap(world, "MERGE: GOLDEN!")
+	save(world, device, "merge_window")
+	tap(world, "MERGE INTO GOLDEN!", 0.2)
+	save(world, device, "merge_fly")
+	world.advance(1.2)
+	save(world, device, "merge_scene")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	app.open("Dragons", herd[1].uid)
+	save(world, device, "merge_done")
+	-- A starter has no source of copies, and an event dragon with six stops at Golden.
+	local lone = table.clone(store.state.dragons)
+	lone[1] = table.clone(lone[1])
+	lone[1].tier, lone[1].copies, lone[1].copyLimit = 0, 1, 1
+	store:patch({ dragons = lone })
+	app.open("Dragons", lone[1].uid)
+	local function find(inst: any, name: string): any
+		for _, child in inst.children do
+			local hit = if child.props.Name == name then child else find(child, name)
+			if hit then
+				return hit
+			end
+		end
+		return nil
+	end
+	local mergeButton = find(world.gui.GameUi, "Merge")
+	assert(mergeButton and not mergeButton.Visible, "no merge button without a source of copies")
+	save(world, device, "merge_hidden")
+	lone = table.clone(lone)
+	lone[1] = table.clone(lone[1])
+	lone[1].copies, lone[1].copyLimit = 3, 6
+	store:patch({ dragons = lone })
+	tap(world, "MERGE 3/5")
+	save(world, device, "merge_limited")
+	app.close()
+	app.showMerge({ name = "Blazehorn", art = "Blazehorn", element = "Fire", tier = 3 })
+	world.advance(2)
+	save(world, device, "merge_rainbow")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	app.open("Dragons")
+	app.showEvolved({ { name = "Emberling", art = "Ember", element = "Fire", stage = "Juvenile", from = "Hatchling", gain = 10 } })
+	world.advance(0.5)
+	save(world, device, "evolved_one")
+	app.showEvolved({ { name = "Emberling", art = "Ember", element = "Fire", tier = 1, stage = "Adult", from = "Juvenile", gain = 14 }, { name = "Blazehorn", art = "Blazehorn", element = "Fire", stage = "Elder", from = "Adult", gain = 16 }, { name = "Frostnip", art = "Frostnip", element = "Frost", stage = "Juvenile", from = "Hatchling", gain = 10 }, { name = "Mossling", art = "Mossling", element = "Nature", stage = "Adult", from = "Juvenile", gain = 14 } })
+	world.advance(0.5)
+	save(world, device, "evolved_four")
+	world.advance(3)
+	assert(not world.gui.GameUi:FindFirstChild("Evolved"), "the evolution band should leave by itself")
+	app.showSummon({ { name = "Mossling", art = "Mossling", rarity = "Common", element = "Nature", isNew = false, stars = 4, copies = 5 }, { name = "Mossling", art = "Mossling", rarity = "Common", element = "Nature", isNew = false, copies = 7 } })
+	world.advance(3)
+	save(world, device, "summon_copies")
+	world.gui.GameUi.Reveal.events.Activated:Fire()
+	app.showSummon({ { name = "Goldenroot", art = "Goldenroot", rarity = "Secret", element = "Nature", isNew = false, stars = 4, copies = 5 } })
+	world.advance(4)
+	save(world, device, "copy_reveal")
+	world.gui.GameUi.Reveal:Destroy()
+	world.advance(1.2)
 	app.close()
 	-- The longest dragon names, on every screen that shows them.
 	local longNames = table.clone(store.state.dragons)
@@ -953,6 +1051,14 @@ do
 	assert(not warning.Visible, "a beaten boss can't land its skill")
 	world.advance(2)
 	save(world, device, "live_after_effect")
+	-- Evolutions, as the server sends them: "Level up all" takes two dragons up at once.
+	push("CombatEvent", "Evolved", { uid = "squad1", stage = "Juvenile", from = "Hatchling", size = 1.08, level = 20 })
+	push("CombatEvent", "Evolved", { uid = "squad2", stage = "Elder", from = "Juvenile", size = 1.25, level = 100 })
+	world.advance(0.8)
+	assert(world.gui.GameUi:FindFirstChild("Evolved"), "the evolution band should show in the running game")
+	save(world, device, "live_evolved")
+	world.advance(4)
+	assert(not world.gui.GameUi:FindFirstChild("Evolved"), "the evolution band should leave by itself")
 	push("CombatEvent", "OfflineEarnings", { gold = 12400, xp = 3100, levels = 1, seconds = 27120 })
 	world.advance(0.5)
 	save(world, device, "live_offline")

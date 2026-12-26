@@ -21,11 +21,11 @@ Hud.app().showHatch({ name = "Blazehorn", art = "Blazehorn", rarity = "Legendary
 
 | Part of the state | Requests | Area |
 |---|---|---|
-| `dragons`, `team`, `teamSize`, `levelAll` | `levelDragon(uid)`, `levelAll()`, `toggleTeam`, `swapTeam(outUid, inUid)`, `setTeam(uids)` ("Equip best", see `Shared/BestSquad`) | Logic, from `Config/Dragons` |
+| `dragons`, `team`, `teamSize`, `levelAll` | `levelDragon(uid)`, `mergeDragon(uid)` (then `showMerge` with the scene; `tier`, `copies` and `copyLimit` are on each dragon), `levelAll()`, `toggleTeam`, `swapTeam(outUid, inUid)`, `setTeam(uids)` ("Equip best", see `Shared/BestSquad`) | Logic, from `Config/Dragons` |
 | `needsStarter` (true shows the full-screen "pick your dragon") | `chooseStarter`: answer with `needsStarter = false`; the reveal follows by itself | Logic |
 | `gear`, `gearUnlock` | `equipGear`, `unequipGear`, `upgradeGear`, `salvageGear`, `fuseGear({ uid, uid, uid })` | Logic |
 | `eggs`, `nests` | `placeEgg(eggUid)`: into the next free nest. Finished eggs hatch by themselves | Logic. `autoNest` follows the `Pass_AutoHatch` attribute. `egg.uid` must be the id that `getEgg` and `skipHatch` know |
-| `daily`, `daily.weekly` (nil hides the tab), `eggsFull` | `claimQuest`, `claimDailyBonus`, `claimLogin`, `claimWeeklyQuest`, `claimWeeklyBonus` | Logic |
+| `daily`, `daily.weekly` (nil hides the tab), `eggsFull`, `gearFull` (a red "FULL" in Eggs and Gear), `eggsRefused` (quest rewards the server refused for lack of room) | `claimQuest`, `claimDailyBonus`, `claimLogin`, `claimWeeklyQuest`, `claimWeeklyBonus` | Logic |
 | `tutorial` | none: the HUD guide only points at buttons | Logic |
 | `rush`, `secret` | `startRush`, `useSecretKey`, `hatchFragments` | Logic |
 | `pets`, `petSlots`, `petEgg` | `buyPetEgg`, `togglePet`, `mergePet` | Logic |
