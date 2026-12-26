@@ -59,6 +59,8 @@ Compared with the version of December 22, the winter event and "70+ dragons" are
 
 ## Upload pack
 
+Status 2026-12-26: name, genre, winter description, icon and the five thumbnails are on Roblox (game page and home page tab, all five active). The game is still private. The ad pictures are not uploaded.
+
 | Where on Roblox | What |
 |---|---|
 | Name | Dragon Hatchers |
@@ -67,6 +69,13 @@ Compared with the version of December 22, the winter event and "70+ dragons" are
 | Description | `assets/store/page/description_winter.txt` |
 | Game page and home page thumbnails | `assets/store/thumbnails/` 13, 14, 15, 17, 38 |
 | Ad campaign pictures | see the table above; review can take 48 hours |
+
+## Logo and banners
+
+- `assets/store/logo_hatchling.png`: the new logo with a baby dragon hatching from the egg, transparent. For videos, the Roblox group and similar. The icon stays the red dragon.
+- `assets/store/banners/roblox_group_banner.png`: 1440 x 456. The size comes from a [forum answer](https://devforum.roblox.com/t/group-banner-size/4147171), not from Roblox itself.
+- `assets/store/banners/discord_banner.png`: 1920 x 1080 without text, because [Discord](https://support.discord.com/hc/en-us/articles/360028716472) advises against logos and text there.
+- Neither banner is uploaded yet.
 
 ## Before publishing
 
