@@ -238,14 +238,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(170, 114), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Umbravex = {
-		image = "rbxassetid://80186780345041", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://109712606811570",
+		image = "rbxassetid://105239777005226", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://102097324514276",
 		aura = "rbxassetid://109157890767991",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(150, 140), -- head centre in the frame, for close-up portraits
 		flies = true, -- Filip 2026-12-23: wings spread, it flies
-		mouth = Vector2.new(166, 173), -- open-mouth frame: where the shot starts, in frame px
+		mouth = Vector2.new(153, 174), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Vulkarra = {
 		image = "rbxassetid://118414278707074", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -404,13 +404,13 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(135, 58), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Prismara = {
-		image = "rbxassetid://85272971286427", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://84932738868374",
+		image = "rbxassetid://79617677780177", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://111876939153647",
 		aura = "rbxassetid://83097429393462",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(125, 45), -- head centre in the frame, for close-up portraits
-		mouth = Vector2.new(124, 67), -- open-mouth frame: where the shot starts, in frame px
+		mouth = Vector2.new(121, 61), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Zapling = {
 		image = "rbxassetid://78801270348300", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -469,14 +469,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(177, 149), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Cyclorax = {
-		image = "rbxassetid://133536889639690", -- sheet: 4 x 2 frames (anim/build_sheets.py)
-		flash = "rbxassetid://135052393204249",
+		image = "rbxassetid://127542592057998", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		flash = "rbxassetid://88183631925836",
 		aura = "rbxassetid://111241405871933",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(102, 45), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
-		mouth = Vector2.new(114, 42), -- open-mouth frame: where the shot starts, in frame px
+		mouth = Vector2.new(113, 43), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Voltharion = {
 		image = "rbxassetid://134166682326214", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -546,15 +546,15 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(151, 102), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Empyrix = {
-		image = "rbxassetid://73655280113890", -- sheet: 4 x 2 cells, 6-step wing beat (5 drawings), open mouth in (3, 1)
-		flash = "rbxassetid://104771138528946",
+		image = "rbxassetid://126722366397278", -- sheet: 4 x 2 cells, 6-step wing beat (5 drawings), open mouth in (3, 1)
+		flash = "rbxassetid://135301810215125",
 		aura = "rbxassetid://101699555833129",
 		size = 192,
 		bust = Vector2.new(133, 59), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
 		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vector2.new(3, 0), Vector2.new(2, 0), Vector2.new(0, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
-		mouth = Vector2.new(141, 69), -- open-mouth frame: where the shot starts, in frame px
+		mouth = Vector2.new(142, 63), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Lumenara = {
 		image = "rbxassetid://110757466242515", -- sheet: 4 x 2 frames (anim/build_sheets.py)
@@ -615,14 +615,14 @@ local SpriteSheets: { [string]: Sheet } = {
 		mouth = Vector2.new(119, 84), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Eclipsarch = {
-		image = "rbxassetid://130779487831499", -- sheet: 4 x 2 frames (anim/build_sheets.py)
+		image = "rbxassetid://113486384363521", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://120282963511579",
 		aura = "rbxassetid://95213060873363",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		bust = Vector2.new(137, 78), -- head centre in the frame, for close-up portraits
 		flies = true, -- wings spread or floating: stands above the squad in battle
-		mouth = Vector2.new(141, 81), -- open-mouth frame: where the shot starts, in frame px
+		mouth = Vector2.new(133, 77), -- open-mouth frame: where the shot starts, in frame px
 	},
 	Constellith = {
 		image = "rbxassetid://114488939657738", -- sheet: 4 x 2 frames (anim/build_sheets.py)
