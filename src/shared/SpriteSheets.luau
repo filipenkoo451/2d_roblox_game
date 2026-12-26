@@ -4,13 +4,14 @@
 -- Sources live in assets/sprites/. `flash` is a white silhouette of the same
 -- sprite, used for the hit flash. `aura` (Epic and up) is a glow ring drawn
 -- behind the dragon and pulsed in code. `size` is 128, or 192 for Legendary and up.
+-- `shades` is the colourless picture merged dragons are coloured from (MergeLook).
 -- `offset` and `flashOffset` pick one frame out of an image that holds many sprites.
 -- `bust` (some 192 px dragons) is where the head sits in the frame, for close-up
 -- portraits of dragons that don't carry their head in the top right corner.
 
 local EnemySheets = require(script.Parent:WaitForChild("EnemySheets"))
 
-export type Sheet = { image: string, flash: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2?, flies: boolean?, frames: { [string]: { Vector2 } }?, fps: number? }
+export type Sheet = { image: string, flash: string?, shades: string?, aura: string?, size: number, offset: Vector2?, flashOffset: Vector2?, bust: Vector2?, flies: boolean?, frames: { [string]: { Vector2 } }?, fps: number? }
 
 -- flies = true: the picture shows the dragon in the air (no feet on the ground), so the
 -- squad layout can raise it above the ground dragons. Left out = stands on the ground.

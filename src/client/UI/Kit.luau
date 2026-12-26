@@ -524,7 +524,7 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 	}, holder)
 	image.ZIndex = 2
 	local pulse: Tween? = nil
-	local look: { ImageLabel } = {}
+	local look: { MergeLook.Layer } = {}
 	local lookTier, lookArt = 0, ""
 	return holder, function(art: string, element: string, hidden: boolean?, tier: number?)
 		local sheet = (SpriteSheets :: any)[art]
@@ -547,25 +547,31 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 				local trim = if px <= 128 and not aura then math.floor(px / 7) else 0
 				offset, rect = Vector2.new(trim // 2, trim), px - trim
 			end
-			local wanted = if hidden or not sheet.flash then 0 else tier or 0
+			local wanted = if hidden or not MergeLook.has(sheet, tier or 0) then 0 else tier or 0
 			if wanted ~= lookTier or art ~= lookArt then
 				for _, layer in look do
-					layer:Destroy()
+					layer.image:Destroy()
 				end
 				lookTier, lookArt = wanted, art
 				-- Small cards keep the shine still: a full list would run a tween for each.
-				look = if wanted > 0 then MergeLook.layers(holder, sheet.flash, wanted, UDim.new(0, self:px(1)), 1, size >= 88, element == "Shadow") else {}
+				look = if wanted > 0 then MergeLook.layers(holder, sheet, wanted, UDim.new(0, self:px(1)), 1, size >= 88) else {}
 			end
 			local drawn = { holder, image }
-			table.move(look, 1, #look, 3, drawn)
+			for _, layer in look do
+				table.insert(drawn, layer.image)
+			end
 			for _, layer in drawn do
 				layer.ImageRectOffset = offset
 				layer.ImageRectSize = Vector2.new(rect, rect)
 				-- Pixelated drops rows of pixels when a picture is drawn smaller than it is.
 				layer.ResampleMode = if self:px(size) >= rect then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 			end
-			image.Image = sheet.image
-			image.ImageColor3 = if hidden then BLACK else MergeLook.bodyColor(wanted)
+			MergeLook.show(look, offset)
+			if wanted > 0 then
+				aura = nil -- a merged dragon has an edge in its own colour instead
+			end
+			image.Image = if wanted > 0 then "" else sheet.image -- the look is drawn in its place
+			image.ImageColor3 = if hidden then BLACK else Color3.new(1, 1, 1)
 			image.ScaleType = Enum.ScaleType.Stretch
 		else
 			self:setSprite(image, "dragon_shadow", if hidden then BLACK else Theme.Element[element] or C.muted)

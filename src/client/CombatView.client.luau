@@ -287,7 +287,7 @@ type Animated = {
 	sheet: any,
 	body: ImageLabel,
 	flash: ImageLabel?,
-	layers: { ImageLabel }, -- a merged dragon's look, drawn on top of the body
+	layers: { MergeLook.Layer }, -- a merged dragon's look, drawn in place of the body's picture
 	phase: number,
 	shown: Vector2?,
 	attackAt: number?, -- os.clock() of the last attack: shows frames.attack for a moment
@@ -327,7 +327,7 @@ local function rebuildSquad(team)
 			breathe(image, 1.1)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
-			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") else {}
+			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier) else {}
 			if sheet and sheet.frames and body then
 				local a: Animated = {
 					sheet = sheet,
@@ -503,9 +503,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			if a.flash then
 				a.flash.ImageRectOffset = offset
 			end
-			for _, layer in a.layers do
-				layer.ImageRectOffset = offset
-			end
+			MergeLook.show(a.layers, offset)
 		end
 	end
 end)

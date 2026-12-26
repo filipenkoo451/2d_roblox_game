@@ -77,6 +77,12 @@ local overrides = {
 				sheets[name].aura = sheets[name].image .. "_aura"
 			end
 		end
+		for _, sheet in sheets do
+			local file = type(sheet) == "table" and string.sub(sheet.image or "", 8)
+			if file and fs.isFile(`assets/sprites/dragons/merge/{file}.png`) then
+				sheet.shades = "merge:" .. file
+			end
+		end
 	end,
 }
 
