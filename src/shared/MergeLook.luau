@@ -1,8 +1,12 @@
 --!strict
--- How merged dragons look: Golden, Diamond and Rainbow (CombatConfig.MergeTiers), made in
--- code from the pictures every dragon already has, so no new picture is needed. A coloured
--- edge stands behind the dragon and a see-through layer of colour lies on top of it, both
--- drawn with its white flash picture. Used by the battle view and by the menus.
+-- How merged dragons look: Golden, Diamond and Rainbow (CombatConfig.MergeTiers). Each dragon
+-- has one colourless picture for all three (`shades` in SpriteSheets, made by
+-- assets/sprites/dragons/merge/build_merge_sheets.py), and the colours are added here:
+--   edge   its white flash picture, standing out on four sides behind the dragon
+--   body   the grey shading, multiplied by the tier's colour: dark parts stay dark
+--   light  the white light on top, so scales, eyes and claws stay crisp
+--   shine  a bright band that runs over the dragon now and then
+-- Used by the battle view and by the menus.
 
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
@@ -14,159 +18,136 @@ local rgb = Color3.fromRGB
 -- Text and button colour of each tier.
 MergeLook.Colors = { rgb(255, 206, 64), rgb(140, 232, 255), rgb(255, 128, 230) } :: { Color3 }
 
-type Style = {
-	edge: Color3,
-	body: Color3, -- multiplies the dragon's own colours
-	colors: { { any } }, -- { place 0 to 1, colour }, along the picture
-	clear: number, -- how see-through the colour layer is
-	shine: number?, -- the same for the bright band in the middle, if it has one
-	-- For Shadow dragons: a clearer layer, or their black, faces and scales wash out. The others
-	-- need the stronger one, or red dragons don't look golden or icy.
-	darkClear: number,
-	darkShine: number?,
-}
+type Style = { edge: Color3, body: Color3, light: Color3 }
 
 local STYLES: { Style } = {
-	{
-		edge = rgb(255, 190, 40),
-		body = rgb(255, 215, 120),
-		colors = { { 0, rgb(255, 196, 40) }, { 0.44, rgb(255, 196, 40) }, { 0.5, rgb(255, 255, 220) }, { 0.56, rgb(255, 196, 40) }, { 1, rgb(255, 196, 40) } },
-		clear = 0.6,
-		shine = 0.35,
-		darkClear = 0.8,
-		darkShine = 0.5,
-	},
-	{
-		edge = rgb(150, 235, 255),
-		body = rgb(110, 200, 255), -- takes the red out, or warm dragons stay orange
-		colors = { { 0, rgb(140, 230, 255) }, { 0.44, rgb(140, 230, 255) }, { 0.5, rgb(255, 255, 255) }, { 0.56, rgb(140, 230, 255) }, { 1, rgb(140, 230, 255) } },
-		clear = 0.4,
-		shine = 0.15,
-		darkClear = 0.6,
-		darkShine = 0.35,
-	},
-	{
-		edge = rgb(255, 255, 255), -- takes the rainbow below
-		body = rgb(255, 255, 255),
-		colors = { { 0, rgb(255, 60, 70) }, { 0.18, rgb(255, 60, 70) }, { 0.32, rgb(255, 160, 30) }, { 0.45, rgb(255, 240, 50) }, { 0.58, rgb(50, 235, 110) }, { 0.7, rgb(50, 170, 255) }, { 0.85, rgb(200, 80, 255) }, { 1, rgb(255, 70, 190) } },
-		clear = 0.55,
-		darkClear = 0.65,
-	},
+	{ edge = rgb(255, 196, 44), body = rgb(230, 152, 18), light = rgb(255, 242, 150) },
+	{ edge = rgb(150, 235, 255), body = rgb(66, 164, 240), light = rgb(238, 252, 255) },
+	{ edge = rgb(255, 255, 255), body = rgb(255, 255, 255), light = rgb(255, 255, 255) }, -- takes RAINBOW below
 }
-local RAINBOW = 3
+local RAINBOW_TIER = 3
+-- Place along the picture and colour. Red and pink are wide, because the ends of a picture are
+-- mostly empty; the blues are light, or that part of the dragon turns black.
+local RAINBOW = {
+	{ 0, rgb(255, 45, 60) }, { 0.24, rgb(255, 45, 60) }, { 0.35, rgb(255, 140, 25) },
+	{ 0.45, rgb(255, 225, 45) }, { 0.55, rgb(60, 225, 85) }, { 0.65, rgb(45, 190, 255) },
+	{ 0.76, rgb(150, 110, 255) }, { 0.9, rgb(255, 80, 200) }, { 1, rgb(255, 80, 200) },
+} :: { { any } }
+local RAINBOW_LIGHT = 0.62 -- how white the light on a Rainbow is
+local TILT = 30 -- degrees, for the rainbow and the shine
+local SHINE = 0.4 -- how see-through the middle of the shine is
 local SHINE_SECONDS = 1.1
 local SHINE_PAUSE = 1.6
 local EDGES = { Vector2.new(-1, 0), Vector2.new(1, 0), Vector2.new(0, -1), Vector2.new(0, 1) }
 
-local function gradient(parent: Instance, style: Style, withShine: boolean, dark: boolean): UIGradient
-	local new = Instance.new("UIGradient")
+-- One picture of the look. `shift` is where its half of the picture starts.
+export type Layer = { image: ImageLabel, shift: Vector2 }
+
+local function rainbow(parent: Instance, white: number): UIGradient
 	local points = {}
-	for i, point in style.colors do
-		points[i] = ColorSequenceKeypoint.new(point[1], point[2])
+	for i, point in RAINBOW do
+		points[i] = ColorSequenceKeypoint.new(point[1], (point[2] :: Color3):Lerp(Color3.new(1, 1, 1), white))
 	end
+	local new = Instance.new("UIGradient")
 	new.Color = ColorSequence.new(points)
-	new.Rotation = 30
-	local clear = if dark then style.darkClear else style.clear
-	local shine = if dark then style.darkShine else style.shine
-	if withShine and shine then
-		new.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, clear),
-			NumberSequenceKeypoint.new(0.44, clear),
-			NumberSequenceKeypoint.new(0.5, shine),
-			NumberSequenceKeypoint.new(0.56, clear),
-			NumberSequenceKeypoint.new(1, clear),
-		})
-	elseif withShine then
-		new.Transparency = NumberSequence.new(clear)
-	end
+	new.Rotation = TILT
 	new.Parent = parent
 	return new
 end
 
--- What to multiply the dragon's own picture with.
-function MergeLook.bodyColor(tier: number): Color3
-	local style = STYLES[tier]
-	return if style then style.body else Color3.new(1, 1, 1)
+-- Whether this dragon can be drawn merged. (A new dragon needs its `shades` picture first.)
+function MergeLook.has(sheet: any, tier: number): boolean
+	return STYLES[tier] ~= nil and type(sheet.shades) == "string" and type(sheet.flash) == "string"
 end
 
--- Adds the edge (ZIndex `z`) and the colour layer (`z` + 2) to `parent`; the dragon's picture
--- belongs in between. `edge` is how far the edge stands out, on both axes. Returns the layers:
--- they show the same frame as the dragon, so whoever moves its ImageRectOffset moves theirs.
--- `moves`: the shine runs over the dragon (one tween; off for small cards).
--- `dark`: a Shadow dragon, which gets the clearer layer.
-function MergeLook.layers(parent: Instance, flashImage: string, tier: number, edge: UDim, z: number, moves: boolean, dark: boolean): { ImageLabel }
-	local style = STYLES[tier]
-	local layers: { ImageLabel } = {}
-	if not style or flashImage == "" then
+-- Draws the merged dragon in `parent`, on ZIndex `z` to `z` + 3. It takes the place of the
+-- dragon's own picture, so the caller hides that one. `edge` is how far the edge stands out,
+-- on both axes. Whoever changes the frame calls MergeLook.show with the layers.
+-- `moves`: the shine runs over the dragon and the rainbow flows (one tween; off for small cards).
+function MergeLook.layers(parent: Instance, sheet: any, tier: number, edge: UDim, z: number, moves: boolean): { Layer }
+	local layers: { Layer } = {}
+	if not MergeLook.has(sheet, tier) then
 		return layers
 	end
-	local function layer(name: string, zIndex: number): ImageLabel
+	local style = STYLES[tier]
+	local function layer(name: string, picture: string, color: Color3, zIndex: number, shift: Vector2?): ImageLabel
 		local image = Instance.new("ImageLabel")
 		image.Name = name
 		image.BackgroundTransparency = 1
 		image.BorderSizePixel = 0
-		image.Image = flashImage
+		image.Image = picture
+		image.ImageColor3 = color
 		image.Size = UDim2.fromScale(1, 1)
 		image.ZIndex = zIndex
 		image.Parent = parent
-		table.insert(layers, image)
+		table.insert(layers, { image = image, shift = shift or Vector2.zero })
 		return image
 	end
 	for _, side in EDGES do
-		local image = layer("MergeEdge", z)
-		image.ImageColor3 = style.edge
+		local image = layer("MergeEdge", sheet.flash, style.edge, z)
 		image.Position = UDim2.new(side.X * edge.Scale, side.X * edge.Offset, side.Y * edge.Scale, side.Y * edge.Offset)
-		if tier == RAINBOW then
-			gradient(image, style, false, dark)
+		if tier == RAINBOW_TIER then
+			rainbow(image, 0)
 		end
 	end
-	local top = layer("MergeColor", z + 2)
-	local shine = gradient(top, style, true, dark)
-	if style.shine then
-		shine.Offset = Vector2.new(-1, 0) -- out of the picture, unless it runs over the dragon
+	local body = layer("MergeBody", sheet.shades, style.body, z + 1)
+	-- The light is the lower half of the picture: two rows of frames further down.
+	local light = layer("MergeLight", sheet.shades, style.light, z + 2, Vector2.new(0, 2 * sheet.size))
+	local flow: UIGradient? = nil
+	if tier == RAINBOW_TIER then
+		flow = rainbow(body, 0)
+		rainbow(light, RAINBOW_LIGHT)
 	end
 	if moves and not GuiService.ReducedMotionEnabled then
 		local tween: Tween
-		if tier == RAINBOW then
-			shine.Offset = Vector2.new(-0.3, 0)
-			tween = TweenService:Create(shine, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Offset = Vector2.new(0.3, 0) })
+		if flow then
+			flow.Offset = Vector2.new(-0.12, 0)
+			tween = TweenService:Create(flow, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Offset = Vector2.new(0.12, 0) })
 		else
-			tween = TweenService:Create(shine, TweenInfo.new(SHINE_SECONDS, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, SHINE_PAUSE), { Offset = Vector2.new(1, 0) })
+			local band = Instance.new("UIGradient")
+			band.Rotation = TILT
+			band.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.44, 1),
+				NumberSequenceKeypoint.new(0.5, SHINE),
+				NumberSequenceKeypoint.new(0.56, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			band.Offset = Vector2.new(-1, 0) -- out of the picture until it runs
+			band.Parent = layer("MergeShine", sheet.flash, Color3.new(1, 1, 1), z + 3)
+			tween = TweenService:Create(band, TweenInfo.new(SHINE_SECONDS, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, SHINE_PAUSE), { Offset = Vector2.new(1, 0) })
 		end
 		tween:Play()
-		top.Destroying:Once(function()
+		body.Destroying:Once(function()
 			tween:Cancel()
 		end)
 	end
 	return layers
 end
 
--- Dresses a battle sprite made by PixelSprites.buildImage. Its Body keeps its place and its
--- movements, but the picture is drawn by a child of it, between the edge and the colour.
--- Returns every layer that has to follow the Body's frame.
-function MergeLook.wear(body: ImageLabel, sheet: any, tier: number, dark: boolean): { ImageLabel }
-	if not STYLES[tier] or type(sheet.flash) ~= "string" then
-		return {}
-	end
-	local layers = MergeLook.layers(body, sheet.flash, tier, UDim.new(2 / sheet.size, 0), 1, true, dark)
-	local picture = Instance.new("ImageLabel")
-	picture.Name = "Picture"
-	picture.BackgroundTransparency = 1
-	picture.Image = body.Image
-	picture.ImageColor3 = MergeLook.bodyColor(tier)
-	picture.Size = UDim2.fromScale(1, 1)
-	picture.ZIndex = 2
-	picture.Parent = body
-	table.insert(layers, picture)
+-- Points every layer at one frame: `offset` is the frame's corner in the dragon's own sheet.
+function MergeLook.show(layers: { Layer }, offset: Vector2)
 	for _, layer in layers do
-		layer.ImageRectOffset = body.ImageRectOffset
-		layer.ImageRectSize = body.ImageRectSize
-		layer.ResampleMode = body.ResampleMode
+		layer.image.ImageRectOffset = offset + layer.shift
 	end
-	body.ImageTransparency = 1
+end
+
+-- Dresses a battle sprite made by PixelSprites.buildImage: the look is drawn inside its Body,
+-- which keeps its place and its movements but shows no picture of its own any more.
+function MergeLook.wear(body: ImageLabel, sheet: any, tier: number): { Layer }
+	local layers = MergeLook.layers(body, sheet, tier, UDim.new(2 / sheet.size, 0), 1, true)
+	if #layers == 0 then
+		return layers
+	end
+	for _, layer in layers do
+		layer.image.ImageRectSize = body.ImageRectSize
+		layer.image.ResampleMode = body.ResampleMode
+	end
+	MergeLook.show(layers, body.ImageRectOffset)
+	body.Image = ""
 	local flash = body:FindFirstChild("Flash") :: ImageLabel?
 	if flash then
-		flash.ZIndex = 4
+		flash.ZIndex = 5
 	end
 	return layers
 end
