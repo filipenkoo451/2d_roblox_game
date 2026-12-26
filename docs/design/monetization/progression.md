@@ -106,7 +106,7 @@ These runs are from December 23, with all eight worlds' dragons, the World 1 gea
 
 ### With merging (December 26)
 
-Golden, Diamond and Rainbow dragons (5, 25 and 125 copies; x1.2, x1.45 and x1.8 HP and Power). Regular player, 1.5 hours a day, daily free summon used, dragons of all 8 worlds in the altar. Day World 8 is cleared:
+Golden, Diamond and Rainbow dragons (5, 25 and 125 copies; x1.2, x1.45 and x1.8 HP and Power). Regular player, 1.5 hours a day, the free daily summon and all earned Gems spent at the Summon Altar, dragons of all 8 worlds in it. Day World 8 is cleared:
 
 | Seed | 1 | 2 | 3 | 4 | Average |
 |---|---|---|---|---|---|
