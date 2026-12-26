@@ -73,21 +73,11 @@ local function listenToFight()
 		for uid, change in evolved do
 			for _, dragon in store.state.dragons do
 				if dragon.uid == uid then
-					local now, before = nil :: any, nil :: any
-					for i, stage in CombatConfig.Evolution do
-						if stage.name == change.stage then
-							now, before = stage, CombatConfig.Evolution[i - 1]
-						end
-						if stage.name == change.from then
-							before = stage
-							break
-						end
-					end
-					if now and before then
+					local step = CombatConfig.evolutionStep(change.from, change.stage)
+					if step then
 						table.insert(list, {
 							name = dragon.name, art = dragon.art, element = dragon.element, tier = dragon.tier,
-							stage = now.name, from = before.name,
-							gain = math.round(((1 + now.statBonus) / (1 + before.statBonus) - 1) * 100),
+							stage = step.stage, from = step.from, gain = step.gain,
 						})
 					end
 				end
@@ -106,7 +96,8 @@ local function listenToFight()
 			if next(evolved) == nil then
 				task.delay(0.15, showEvolved)
 			end
-			evolved[data.uid] = { from = data.from, stage = data.stage }
+			local earlier = evolved[data.uid]
+			evolved[data.uid] = { from = if earlier then earlier.from else data.from, stage = data.stage }
 		end
 		if kind == "WaveStart" then
 			bossId = nil

@@ -82,6 +82,7 @@ local function toDragon(uid: string, dragon, playerLevel: number, cap: number)
 		stars = dragon.stars,
 		tier = dragon.tier, -- merged: 1 Golden, 2 Diamond, 3 Rainbow
 		copies = dragon.copies,
+		copyLimit = dragon.copyLimit, -- merges past this many copies are hidden
 		hp = stats.maxHp,
 		power = math.floor(stats.power),
 		levelCost = dragon.levelCost or 0, -- Gold for the next level (0 = levels up with you, old servers)

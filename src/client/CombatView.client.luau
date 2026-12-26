@@ -14,6 +14,7 @@ local SpriteSheets = require(Shared:WaitForChild("SpriteSheets"))
 local SquadLayout = require(Shared:WaitForChild("SquadLayout"))
 local MergeLook = require(Shared:WaitForChild("MergeLook"))
 local SpriteAnim = require(Shared:WaitForChild("SpriteAnim"))
+local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local Enemies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Enemies"))
@@ -1111,7 +1112,9 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]
 		local name = if def then def.displayName else data.dragonId
-		Hud.showToast(if data.outcome == "star" then name .. " gained a star!" else name .. " became Dragon Essence")
+		local copies = data.copies or 1
+		local goal = CombatConfig.mergeGoal(copies)
+		Hud.showToast(if data.outcome == "star" then name .. " gained a star!" elseif goal then `{name}: copy {copies} of {goal.copies} for {goal.name}` else `{name}: copy {copies}`)
 	end
 end)
 

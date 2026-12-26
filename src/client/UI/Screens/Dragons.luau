@@ -157,7 +157,7 @@ local function build(ctx: Context.Context, content: Frame)
 			draw(dragon.art, dragon.element, nil, i)
 			kit:text(slot, string.upper(step.name), 0, 95, cellW, 9, { align = "center", color = color, outline = true })
 			kit:text(slot, `+{math.round((step.bonus - 1) * 100)}% HP + POWER`, 0, 107, cellW, 8, { align = "center", color = C.good })
-			local text = if tier >= i then "DONE" else `{math.min(copies, step.copies)}/{step.copies} COPIES`
+			local text = if tier >= i then "DONE" elseif not Parts.canReach(dragon, step.copies) then "NOT YET" else `{math.min(copies, step.copies)}/{step.copies} COPIES`
 			kit:text(slot, text, 0, 119, cellW, 8, { align = "center", color = if tier >= i or copies >= step.copies then C.gold else C.muted })
 		end
 		kit:text(body, "IT KEEPS ITS LEVEL, STARS AND GEAR", 0, 140, 436, 9, { align = "center", color = C.muted })
@@ -292,6 +292,8 @@ local function build(ctx: Context.Context, content: Frame)
 		powerText.Text = Format.short(dragon.power)
 
 		local goal, ready = Parts.nextMerge(dragon)
+		-- Hidden for a dragon that can't get enough copies: no promise the game can't keep.
+		mergeButton.root.Visible = goal ~= nil or dragon.tier == #CombatConfig.MergeTiers
 		mergeButton.setText(if not goal then "RAINBOW" elseif ready then `MERGE: {string.upper(goal.name)}!` else `MERGE {dragon.copies or 1}/{goal.copies}`)
 		mergeButton.setColor(if ready then C.amber else C.main)
 		local cap = levelCap(dragon)

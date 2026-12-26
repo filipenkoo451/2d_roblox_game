@@ -513,6 +513,30 @@ for _, device in DEVICES do
 	world.gui.GameUi.Reveal.events.Activated:Fire()
 	app.open("Dragons", herd[1].uid)
 	save(world, device, "merge_done")
+	-- A starter has no source of copies, and an event dragon with six stops at Golden.
+	local lone = table.clone(store.state.dragons)
+	lone[1] = table.clone(lone[1])
+	lone[1].tier, lone[1].copies, lone[1].copyLimit = 0, 1, 1
+	store:patch({ dragons = lone })
+	app.open("Dragons", lone[1].uid)
+	local function find(inst: any, name: string): any
+		for _, child in inst.children do
+			local hit = if child.props.Name == name then child else find(child, name)
+			if hit then
+				return hit
+			end
+		end
+		return nil
+	end
+	local mergeButton = find(world.gui.GameUi, "Merge")
+	assert(mergeButton and not mergeButton.Visible, "no merge button without a source of copies")
+	save(world, device, "merge_hidden")
+	lone = table.clone(lone)
+	lone[1] = table.clone(lone[1])
+	lone[1].copies, lone[1].copyLimit = 3, 6
+	store:patch({ dragons = lone })
+	tap(world, "MERGE 3/5")
+	save(world, device, "merge_limited")
 	app.close()
 	app.showMerge({ name = "Blazehorn", art = "Blazehorn", element = "Fire", tier = 3 })
 	world.advance(2)
@@ -1011,6 +1035,14 @@ do
 	assert(not warning.Visible, "a beaten boss can't land its skill")
 	world.advance(2)
 	save(world, device, "live_after_effect")
+	-- Evolutions, as the server sends them: "Level up all" takes two dragons up at once.
+	push("CombatEvent", "Evolved", { uid = "squad1", stage = "Juvenile", from = "Hatchling", size = 1.08, level = 20 })
+	push("CombatEvent", "Evolved", { uid = "squad2", stage = "Elder", from = "Juvenile", size = 1.25, level = 100 })
+	world.advance(0.8)
+	assert(world.gui.GameUi:FindFirstChild("Evolved"), "the evolution band should show in the running game")
+	save(world, device, "live_evolved")
+	world.advance(4)
+	assert(not world.gui.GameUi:FindFirstChild("Evolved"), "the evolution band should leave by itself")
 	push("CombatEvent", "OfflineEarnings", { gold = 12400, xp = 3100, levels = 1, seconds = 27120 })
 	world.advance(0.5)
 	save(world, device, "live_offline")

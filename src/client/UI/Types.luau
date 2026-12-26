@@ -20,6 +20,7 @@ export type Dragon = {
 	stars: number, -- 0 to 5
 	tier: number?, -- merged: 1 Golden, 2 Diamond, 3 Rainbow
 	copies: number?, -- how many of it the player has had, for the next merge
+	copyLimit: number?, -- the most copies the player can get now; nil = no limit
 	hp: number,
 	power: number,
 	levelCost: number, -- gold for the next level; 0 while dragons level with the player
