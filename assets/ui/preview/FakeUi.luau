@@ -94,6 +94,8 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			end
 			if key == "Rotation" then
 				return 0
+			elseif key == "AnchorPoint" then
+				return roblox.Vector2.new(0, 0)
 			end
 		end
 		return value
@@ -197,6 +199,18 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 		end
 		return a:Lerp(b, t)
 	end
+	local function ease(info, t)
+		local u = if info.In then t else 1 - t
+		local f = u
+		if info.Style == "Back" then
+			f = u * u * (2.70158 * u - 1.70158)
+		elseif info.Style == "Quad" then
+			f = u * u
+		elseif info.Style == "Sine" then
+			return (1 - math.cos(math.pi * t)) / 2
+		end
+		return if info.In then f else 1 - f
+	end
 	local services = {
 		Players = players,
 		ReplicatedStorage = replicated,
@@ -214,7 +228,7 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 							local now = target[key]
 							from[key] = if now == nil and type(goal) == "number" then 0 else now
 						end
-						table.insert(tweens, { target = target, from = from, goals = goals, start = clock, time = info.Time })
+						table.insert(tweens, { target = target, from = from, goals = goals, start = clock, info = info })
 					end,
 				}
 			end,
@@ -342,8 +356,8 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 				return roblox.Enum[key]
 			end,
 		}),
-		TweenInfo = { new = function(t)
-			return { Time = t or 1 }
+		TweenInfo = { new = function(t, style, direction, repeats, back)
+			return { Time = t or 1, Style = if style then style.Name else "Quad", In = direction ~= nil and direction.Name == "In", Loops = repeats == -1, Back = back == true }
 		end },
 	}
 	for _, key in { "Color3", "UDim", "UDim2", "Vector2", "Rect", "ColorSequence", "NumberSequence" } do
@@ -369,10 +383,18 @@ function FakeUi.new(root: string, viewport: any, topbar: any, overrides: any?)
 			end
 			for i = #tweens, 1, -1 do
 				local tween = tweens[i]
-				local t = math.min(1, (clock - tween.start) / tween.time)
+				local t = (clock - tween.start) / tween.info.Time
+				-- Endless tweens stop at their goal, unless a film needs them to go on (`world.film`).
+				if tween.info.Loops and world.film then
+					t %= if tween.info.Back then 2 else 1
+					t = if t > 1 then 2 - t else math.min(t, 0.9999)
+				else
+					t = math.min(1, t)
+				end
+				local eased = ease(tween.info, t)
 				if not tween.target.dead then
 					for key, goal in tween.goals do
-						tween.target[key] = lerp(tween.from[key], goal, t)
+						tween.target[key] = lerp(tween.from[key], goal, eased)
 					end
 				end
 				if t >= 1 then

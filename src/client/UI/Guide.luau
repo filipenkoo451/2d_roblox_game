@@ -37,8 +37,8 @@ local function lineCount(text: string, perLine: number): number
 end
 
 -- Returns a function that redraws the guide (`menu` is the open window, if any), and one that
--- hides the hint for some seconds while a banner plays; the arrow stays.
-function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: string?) -> (), (seconds: number) -> ())
+-- hides the hint for some seconds while a banner plays (`always`: wherever it is); the arrow stays.
+function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: string?) -> (), (seconds: number, always: boolean?) -> ())
 	local kit, state = ctx.kit, ctx.store.state
 	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 6 })
 	local label: TextLabel? = nil
@@ -48,10 +48,10 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 	local frameOnly = false
 	local altarSeen = false
 	local wanted, inTheWay = false, false
-	local quiet, quietToken = false, 0
+	local quiet, quietToken, quietAlways = false, 0, false
 
 	local function showPlate()
-		plate.Visible = wanted and not (quiet and inTheWay)
+		plate.Visible = wanted and not (quiet and (inTheWay or quietAlways))
 	end
 
 	local function point(spot: Spot?, onlyFrame: boolean?)
@@ -168,11 +168,14 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 		end
 	end
 
-	local function hush(seconds: number)
+	local function hush(seconds: number, always: boolean?)
 		quietToken += 1
 		local token = quietToken
-		quiet = seconds > 0
+		quiet, quietAlways = seconds > 0, always == true
 		showPlate()
+		if seconds == math.huge then
+			return -- until the next call
+		end
 		task.delay(seconds, function()
 			if token == quietToken and plate.Parent then
 				quiet = false

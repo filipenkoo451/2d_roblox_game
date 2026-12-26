@@ -6,12 +6,14 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Dragons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dragons"))
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiTheme"))
 local UI = script.Parent
 local Context = require(UI:WaitForChild("Context"))
+local EventNews = require(UI:WaitForChild("EventNews"))
 local HudView = require(UI:WaitForChild("HudView"))
 local Format = require(UI:WaitForChild("Format"))
 local Kit = require(UI:WaitForChild("Kit"))
@@ -20,6 +22,7 @@ local Reveal = require(UI:WaitForChild("Reveal"))
 local Winter = require(UI:WaitForChild("Winter"))
 local StarterPick = require(UI:WaitForChild("StarterPick"))
 local Store = require(UI:WaitForChild("Store"))
+local Tour = require(UI:WaitForChild("Tour"))
 local Types = require(UI:WaitForChild("Types"))
 local SoundPlayer = require(UI.Parent:WaitForChild("SoundPlayer"))
 
@@ -137,7 +140,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	local layer: Frame
 	local window: { name: string, arg: any?, byGame: boolean?, root: Frame, at: Vector2, closeButton: GuiObject, refresh: (Context.Changed?) -> () }? = nil
 
+	local rebuilding = false -- the screen changed size: windows come back without their animation
 	local starter: Frame? = nil
+	local tour: Tour.Tour? = nil
 	-- New dragons whose hatch scene is still to come, and a message that would give them away.
 	local surprise: { [string]: boolean | string } = {}
 
@@ -151,15 +156,6 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				table.remove(tickers, i)
 			end
 		end
-	end
-
-	-- Keeps gamepad focus inside a window.
-	local function trap(frame: ImageLabel): ImageLabel
-		frame.SelectionGroup = true
-		for _, side in { "SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight" } do
-			(frame :: any)[side] = Enum.SelectionBehavior.Stop
-		end
-		return frame
 	end
 
 	local function context(owner: string, arg: any?, ownKit: Kit.Kit?): Context.Context
@@ -195,7 +191,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 					Selectable = false,
 				}, dialog).Activated:Connect(closeDialog)
 				local at = window.at
-				local frame = trap(kit:image(dialog, "panel", at.X + (WINDOW.X - w) // 2, at.Y + (WINDOW.Y - h) // 2, w, h, nil, { Active = true, ZIndex = 2 }))
+				local frame = kit:image(dialog, "panel", at.X + (WINDOW.X - w) // 2, at.Y + (WINDOW.Y - h) // 2, w, h, nil, { Active = true, ZIndex = 2 })
+				Kit.trap(frame)
+				kit:appear(frame)
 				if ownKit then
 					Winter.dress(ownKit, frame, w, h)
 				end
@@ -272,11 +270,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	function open(name: string, arg: any?, byGame: boolean?)
 		local screen = SCREENS[name]
 		assert(screen, "No screen called " .. name)
+		local switching = window ~= nil -- the battle is dark already
 		close()
 
 		-- Below the HUD layer, so the menu tiles stay usable as tabs.
 		local root = kit:box(gui, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 1, Name = "Window" })
-		Kit.make("TextButton", { -- darkens the battle; tapping it closes the window
+		local shade = Kit.make("TextButton", { -- darkens the battle; tapping it closes the window
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = C.ink,
 			BackgroundTransparency = Theme.WINDOW_SHADE,
@@ -284,7 +283,8 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			Text = "",
 			AutoButtonColor = false,
 			Selectable = false,
-		}, root).Activated:Connect(function()
+		}, root) :: TextButton
+		shade.Activated:Connect(function()
 			if not byGame then
 				close()
 			end
@@ -294,7 +294,15 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		local top = math.max(GuiService.TopbarInset.Max.Y / kit.k, 40) + 1
 		local x = math.max(SIDEBAR + 2, (canvas.X - WINDOW.X) / 2)
 		local y = math.max(top, math.min(top + 30, (canvas.Y - WINDOW.Y) / 2))
-		local frame = trap(kit:image(root, "panel", x, y, WINDOW.X, WINDOW.Y, nil, { Active = true, ZIndex = 2 }))
+		local frame = kit:image(root, "panel", x, y, WINDOW.X, WINDOW.Y, nil, { Active = true, ZIndex = 2 })
+		Kit.trap(frame)
+		if not rebuilding then
+			kit:appear(frame)
+			if not switching and not GuiService.ReducedMotionEnabled then
+				shade.BackgroundTransparency = 1
+				TweenService:Create(shade, TweenInfo.new(0.16), { BackgroundTransparency = Theme.WINDOW_SHADE }):Play()
+			end
+		end
 		local winterKit = if screen.winter then Winter.kit(kit.k) else nil
 		if winterKit then
 			Winter.dress(winterKit, frame, WINDOW.X, WINDOW.Y)
@@ -384,7 +392,36 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		nextScene()
 	end
 
-	-- Shows a waiting login gift once per visit, in the pause after a wave: never in someone's first
+	-- The tour of the menus, right after the starter came out of its egg. The fight waits for it.
+	local function startTour(name: string, art: string, element: string)
+		queueScene(function()
+			if actions.setPaused then
+				actions.setPaused(true)
+			end
+			hud.hush(math.huge, true)
+			local new = Tour.start(kit, gui, hud.spot, { name = name, art = art, element = element })
+			tour = new
+			new.root.Destroying:Once(function()
+				tour = nil
+				if alive then
+					hud.hush(0)
+					if actions.setPaused then
+						actions.setPaused(false)
+					end
+				end
+			end)
+			return new.root
+		end)
+	end
+
+	-- The winter event's news, once per visit until the player took the event's first free gift.
+	local newsShown = false
+	local function eventIsNews(): boolean
+		local season = store.state.season
+		return not newsShown and (season or nil) ~= nil and not (season :: Types.Season).claimed.free["1"] and hud.isOpen("Season")
+	end
+
+	-- Shows the event's news or a waiting login gift, each once per visit, in the pause after a wave: never in someone's first
 	-- few minutes, right before a boss, or while anything else is on screen or waiting.
 	local offered = false
 	local specialFight = false
@@ -394,10 +431,17 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 		if step and step.id and EARLY_STEPS[step.id] then
 			return -- one thing at a time
 		end
-		if offered or window or starter or revealing or resting or #scenes > 0 or specialFight or not alive then
+		if window or starter or revealing or resting or #scenes > 0 or specialFight or not alive then
 			return
 		end
-		if daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
+		if eventIsNews() then
+			newsShown = true
+			queueScene(function()
+				return EventNews.show(kit, gui, store.state.season :: Types.Season, workspace:GetServerTimeNow(), function()
+					open("Season")
+				end)
+			end)
+		elseif not offered and daily and daily.login.canClaim and store.state.player.level >= GIFT_FROM_LEVEL then
 			offered = true
 			open("Quests", "Gifts", true)
 		end
@@ -435,6 +479,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			if picked then
 				local info = (Dragons.List :: any)[picked]
 				showHatch({ name = info.displayName, art = picked, rarity = info.rarity, element = info.element, isNew = true })
+				startTour(info.displayName, picked, info.element)
 			end
 		elseif needed and not starter then
 			close()
@@ -501,7 +546,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			drawEffects(i)
 		end
 		if reopen then
+			rebuilding = true
 			open(reopen.name, reopen.arg, reopen.byGame)
+			rebuilding = false
 		end
 		if starter then
 			starter:Destroy()
@@ -509,6 +556,10 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			stopTickers("starter")
 		end
 		updateStarter()
+		if tour then
+			tour.redraw(kit, hud.spot)
+			hud.hush(math.huge, true)
+		end
 	end
 	rebuild()
 

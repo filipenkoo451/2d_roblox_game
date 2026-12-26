@@ -11,14 +11,16 @@ local Format = require(script.Parent:WaitForChild("Format"))
 local Guide = require(script.Parent:WaitForChild("Guide"))
 local Parts = require(script.Parent:WaitForChild("Parts"))
 local Winter = require(script.Parent:WaitForChild("Winter"))
+local Tour = require(script.Parent:WaitForChild("Tour"))
 local Types = require(script.Parent:WaitForChild("Types"))
 
 local C = Theme.Colors
 local HudView = {}
 local RIBBON_Y = 82
 -- The menus open one by one, each once it has something to do. Best wave of World 1 that opens it;
--- `opened` below lists what opens one earlier.
-local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 5, Gear = 6, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20, Season = 10 } :: { [string]: number }
+-- `opened` below lists what opens one earlier. The tour shows Dragons, Gear and Eggs, so those
+-- three are there from the start.
+local OPENS_AT = { Dragons = 0, Shop = 5, Eggs = 0, Gear = 0, Codex = 10, Worlds = 10, Summon = 11, WorldBoss = 10, Pets = 15, Bosses = 20, Ranks = 20, Season = 10 } :: { [string]: number }
 local SMALL_PLATE = { ImageTransparency = Theme.SeeThrough.plate } -- no panel lies under these
 local everOpened: { [string]: boolean } = {} -- a menu that opened once stays, also after its last egg hatched
 local EFFECT_ICONS = { Slow = "slow", Weaken = "weaken", Stun = "stun", Burn = "fire" } :: { [string]: string }
@@ -34,7 +36,9 @@ export type Hud = {
 	showWarning: (warning: Types.SkillWarning?) -> (),
 	setFightTimer: (seconds: number?) -> (), -- real seconds left in a world boss fight
 	setBossHealth: (share: number?) -> (), -- 1 to 0; nil when no boss is fighting
-	hush: (seconds: number) -> (), -- hides the tutorial hint for a moment
+	hush: (seconds: number, always: boolean?) -> (), -- hides the tutorial hint for a moment
+	isOpen: (id: string) -> boolean, -- whether a menu has something for this player yet
+	spot: (id: string) -> Tour.Spot, -- where a menu button is, or "Card": the first dragon card
 	setSurprise: (arts: { [string]: any }) -> (), -- dragons whose hatch scene is still to come: no card yet
 }
 
@@ -592,6 +596,15 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			end)
 		end,
 		hush = hushGuide,
+		isOpen = opened,
+		spot = function(id)
+			if id == "Card" then
+				return { x = cardsX, y = H - 4 - cardH, w = cardW, h = cardH, side = "top" :: "top" }
+			elseif id == "Summon" then
+				return { x = W - 4 - summonW, y = H - 4 - cardH, w = summonW, h = cardH, side = "top" :: "top" }
+			end
+			return { x = 3, y = tileY[id], w = 44, h = step - 2, side = "right" :: "right" }
+		end,
 		setSurprise = function(arts)
 			surprise = arts
 			refresh({ fighting = true })

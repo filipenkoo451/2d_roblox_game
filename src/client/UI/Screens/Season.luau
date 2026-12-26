@@ -411,15 +411,16 @@ local function build(ctx: Context.Context, content: Frame)
 	local start = if ready[1] then ready[1].level else first.level
 	local target = Vector2.new(kit:px(math.clamp(start - 2, 0, Season.LEVELS - 4) * (CELL_W + 3)), 0)
 	track.root.CanvasPosition = target
-	-- Roblox resets the position of a list that has no layout yet, so set it until it stays.
+	-- Roblox resets the position of a list that has no layout yet, and the list is smaller while the
+	-- window opens, so set it until it stays.
 	task.spawn(function()
-		local stayed = 0
-		for _ = 1, 30 do
+		local stayed, opened = 0, os.clock() + Kit.APPEARED
+		for _ = 1, 60 do
 			task.wait()
 			if not track.root.Parent then
 				return
 			end
-			stayed = if math.abs(track.root.CanvasPosition.X - target.X) < 2 then stayed + 1 else 0
+			stayed = if math.abs(track.root.CanvasPosition.X - target.X) < 2 and os.clock() > opened then stayed + 1 else 0
 			if stayed == 3 then
 				return
 			end
