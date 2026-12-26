@@ -95,6 +95,7 @@ end
 local function publish(player: Player, data: Wallet.Data)
 	player:SetAttribute("Gems", Wallet.total(data))
 	player:SetAttribute("StarDust", data.starDust)
+	player:SetAttribute("HatchSkips", Wallet.totalSkips(data))
 end
 
 local function logGems(player: Player, flow: Enum.AnalyticsEconomyFlowType, amount: number, kind: string, sku: string)
@@ -193,25 +194,31 @@ function MonetizationService.passEffect(player: Player, effect: string, default:
 	return value
 end
 
-local function starterPackReady(): boolean
-	return Products.StarterPack.dragonId ~= "" and deps ~= nil and deps.grantDragons ~= nil
+-- Whether a pack could be handed over right now.
+local function packReady(passKey: string): boolean
+	return Products.Packs[passKey].dragonId ~= "" and deps ~= nil and deps.grantDragons ~= nil
 end
 
-local function grantStarterPack(player: Player)
+-- Whoever owns the pass gets the pack, also when a limited one has ended since: they paid for it.
+local function grantPack(player: Player, passKey: string)
+	local pack = Products.Packs[passKey]
 	local data = waitForData(player)
-	if not data or data.claimed.StarterPack or not starterPackReady() then
+	if not data or data.claimed[passKey] or not packReady(passKey) then
 		return
 	end
 	local grantDragons = (deps :: Deps).grantDragons :: any
 	-- The claim and the gifts land in the same save, so a crash keeps both or neither.
-	if grantDragons(player, { Products.StarterPack.dragonId }, "StarterPack") ~= true then
-		warn("Starter Pack could not be given; it is tried again on the next join")
+	if grantDragons(player, { pack.dragonId }, passKey) ~= true then
+		warn(`{passKey} could not be given; it is tried again on the next join`)
 		return
 	end
-	Wallet.addBought(data, Products.StarterPack.gems)
-	data.claimed.StarterPack = true
+	Wallet.addBought(data, pack.gems)
+	if pack.skips then
+		Wallet.addSkips(data, pack.skips)
+	end
+	data.claimed[passKey] = true
 	publish(player, data)
-	logGems(player, Enum.AnalyticsEconomyFlowType.Source, Products.StarterPack.gems, "IAP", "StarterPack")
+	logGems(player, Enum.AnalyticsEconomyFlowType.Source, pack.gems, "IAP", passKey)
 	;(deps :: Deps).saveNow(player)
 end
 
@@ -236,8 +243,8 @@ local function refreshPass(player: Player, passKey: string, justBought: boolean)
 			session.owned[passKey] = info.Owned == true
 			session.checked[passKey] = true
 			player:SetAttribute("Pass_" .. passKey, info.Active == true)
-			if passKey == "StarterPack" and info.Owned == true then
-				grantStarterPack(player)
+			if Products.Packs[passKey] and info.Owned == true then
+				grantPack(player, passKey)
 			end
 			confirms += 1
 			if not justBought or info.Owned == true or confirms >= PASS_CONFIRM_TRIES then
@@ -282,6 +289,7 @@ local function useOwnedSkip(player: Player, data: Wallet.Data, eggUid: string): 
 		return false
 	end
 	data.hatchSkips[tier.key] -= 1
+	publish(player, data)
 	return true
 end
 
@@ -392,7 +400,7 @@ function actions.GetState(player, data, _payload, allowed)
 		hatchSkips = table.clone(data.hatchSkips),
 		passes = table.clone(sessionOf(player).passes), -- includes free trials
 		ownedPasses = table.clone(sessionOf(player).owned),
-		starterPackReady = starterPackReady(),
+		packsReady = deps ~= nil and deps.grantDragons ~= nil,
 		banners = banners,
 	}
 end
@@ -545,9 +553,10 @@ function actions.SkipHatch(player, data, payload)
 	return fail("BadRequest")
 end
 
+-- Gems and the Hatchery Pack. Single skips are bought at the egg (SkipHatch).
 function actions.BuyGems(player, _data, payload)
 	local product = if type(payload.key) == "string" then Products.DeveloperProducts[payload.key] else nil
-	if not product or not product.gems then
+	if not product or not (product.gems or product.skips) then
 		return fail("BadRequest")
 	end
 	if product.id == 0 then
@@ -557,8 +566,13 @@ function actions.BuyGems(player, _data, payload)
 	return { ok = true }
 end
 
--- A season's pass is sold only while that season runs; other passes always are.
-local function passInSeason(passKey: string): boolean
+-- A season's pass is sold only while that season runs and a limited pack only until it ends;
+-- other passes always are.
+local function onSale(passKey: string): boolean
+	local pack = Products.Packs[passKey]
+	if pack then
+		return packReady(passKey) and (pack.endsAt == nil or os.time() < pack.endsAt)
+	end
 	for seasonId, info in Season.List do
 		if info.passKey == passKey then
 			return Season.current(os.time()) == seasonId
@@ -572,7 +586,7 @@ function actions.BuyPass(player, _data, payload)
 	if not pass then
 		return fail("BadRequest")
 	end
-	if pass.id == 0 or (payload.key == "StarterPack" and not starterPackReady()) or not passInSeason(payload.key) then
+	if pass.id == 0 or not onSale(payload.key) then
 		return fail("NotForSale")
 	end
 	if sessionOf(player).owned[payload.key] then

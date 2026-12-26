@@ -35,12 +35,15 @@ function Receipts.apply(data: Wallet.Data, product: any, purchaseId: string): bo
 	if Receipts.has(data, purchaseId) then
 		return false
 	end
-	assert(product.gems or product.hatchTier, "product grants nothing")
+	assert(product.gems or product.hatchTier or product.skips, "product grants nothing")
 	if product.gems then
 		Wallet.addBought(data, product.gems)
 	end
 	if product.hatchTier then
-		data.hatchSkips[product.hatchTier] = (data.hatchSkips[product.hatchTier] or 0) + 1
+		Wallet.addSkips(data, { [product.hatchTier] = 1 })
+	end
+	if product.skips then
+		Wallet.addSkips(data, product.skips)
 	end
 	table.insert(data.receipts, purchaseId)
 	while #data.receipts > Receipts.KEEP do

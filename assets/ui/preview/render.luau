@@ -1238,12 +1238,14 @@ end
 -- The purchase connection, against a server that answers like MonetizationService.
 do
 	local device = DEVICES[1]
+	local packs
 	local world = FakeUi.new(".", device.size, device.bar, {
 		UiTheme = overrides.UiTheme,
 		Icons = overrides.Icons,
 		Arenas = overrides.Arenas,
 		SpriteSheets = overrides.SpriteSheets,
 		Products = function(products)
+			packs = products.Packs
 			for _, group in { products.DeveloperProducts, products.Passes } do
 				local id = 100
 				for _, item in group do
@@ -1251,7 +1253,6 @@ do
 					item.id = id
 				end
 			end
-			products.StarterPack.dragonId = "Sunpetal"
 		end,
 	})
 	world.services.MarketplaceService.GetProductInfoAsync = function(_, id)
@@ -1278,7 +1279,7 @@ do
 			last = now
 			table.insert(log, { action, payload })
 			if action == "GetState" then
-				return { ok = true, summonGems = 70, paidRandomAllowed = allowed, starDust = 0, freeSummons = free, hatchSkips = {}, passes = {}, ownedPasses = { VIP = true }, starterPackReady = true, banners = { Standard = if open then banner else nil } }
+				return { ok = true, summonGems = 70, paidRandomAllowed = allowed, starDust = 0, freeSummons = free, hatchSkips = {}, passes = {}, ownedPasses = { VIP = true }, packsReady = true, banners = { Standard = if open then banner else nil } }
 			elseif action == "Summon" then
 				if payload.free then
 					free -= 1
@@ -1356,6 +1357,47 @@ do
 	save(world, device, "shop_live")
 	tap(world, utf8.char(0xE002) .. "101")
 	assert(asked("BuyGems") == 1, "buying gems wasn't sent")
+
+	-- The limited pack: on the main screen and in the shop until it ends, then in neither.
+	Hud.app().close()
+	Hud.patch({ wave = { world = 1, worldName = "", wave = 12, best = 12, boss = false } })
+	packs.LaunchPack.endsAt = world.player:GetServerTimeNow() + 20
+	world.player:SetAttribute("HatchSkips", 5)
+	world.advance(1.5)
+	local offer = world.gui.GameUi.Hud.Offer
+	assert(offer.props.Visible, "the limited pack isn't on the main screen")
+	save(world, device, "offer_live")
+	offer.events.Activated:Fire()
+	world.advance(0.3)
+	save(world, device, "packs_live")
+	for _, key in { "LaunchPack", "HatcheryPack" } do
+		world.spawn(function()
+			Hud.actions.buyProduct(key)
+		end)
+		world.advance(1)
+	end
+	assert(asked("BuyPass") == 1 and asked("BuyGems") == 2, "the packs weren't asked for in the right way")
+	assert(offer.props.Visible == false, "the offer should hide behind a window")
+	local function onShelf()
+		local found = false
+		local function look(inst)
+			if inst.props.Visible == false then
+				return
+			end
+			found = found or inst.props.Text == "LAUNCH PACK"
+			for _, child in inst.children do
+				look(child)
+			end
+		end
+		look(world.gui.GameUi.Window)
+		return found
+	end
+	assert(onShelf(), "the limited pack isn't in the shop")
+	world.advance(20)
+	assert(not onShelf(), "the limited pack is still in the shop after its end")
+	Hud.app().close()
+	world.advance(1.5)
+	assert(offer.props.Visible == false, "the limited pack is still on the main screen after its end")
 
 	Hud.patch({ nests = { { unlocked = true, egg = { uid = "e1", rarity = "Legendary", name = "Egg", hatchTime = 7200 }, readyAt = 5000 } } })
 	Hud.app().open("Eggs")
