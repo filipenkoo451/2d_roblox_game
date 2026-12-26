@@ -265,6 +265,37 @@ local function nextMerge(dragon: any): any
 	return if tier and copiesOf(dragon) >= tier.copies then tier else nil
 end
 
+-- Dragons a player can always get more of: the altar's pool (which holds every egg pool) and
+-- the Secret dragons of the secret bosses, whose fragments hatch them again and again.
+local endless: { [string]: boolean }? = nil
+local function isEndless(dragonId: string): boolean
+	if not endless then
+		local found: { [string]: boolean } = {}
+		for _, ids in (Roster :: any).getPool("Standard") do
+			for _, id in ids do
+				found[id] = true
+			end
+		end
+		for id, boss in Bosses.List do
+			if boss.tier == "Secret" then
+				found[id] = true
+			end
+		end
+		endless = found
+	end
+	return (endless :: any)[dragonId] == true
+end
+
+-- The most copies of this dragon the player can reach right now, or nil without a limit. The
+-- client hides merges past it, so nobody chases a Golden starter that can't be had. It reads
+-- the real sources: a dragon that gets a new one shows its merge button by itself.
+local function copyLimit(dragon: any): number?
+	if isEndless(dragon.id) then
+		return nil
+	end
+	return math.max(copiesOf(dragon), Season.copiesOf(dragon.id, deps.now()))
+end
+
 -- Merges one dragon a tier up (normal, Golden, Diamond, Rainbow). It keeps its level,
 -- stars, gear and squad place.
 function Roster.mergeDragon(player: Player, uid: any): (boolean, string?)
@@ -382,6 +413,7 @@ function Roster.snapshot(player: Player): any
 			stars = dragon.stars,
 			tier = CombatConfig.mergeTier(dragon.tier), -- 0 normal, 1 Golden, 2 Diamond, 3 Rainbow
 			copies = copiesOf(dragon), -- how many the player has had, for merging
+			copyLimit = copyLimit(dragon), -- the most it can reach now; nil = no limit
 			level = Roster.levelOf(data, uid), -- its own level, capped by the player level
 			levelCost = levelCost(data, uid, Roster.levelOf(data, uid)), -- Gold for the next level
 			maxLevel = CombatConfig.dragonMaxLevel(dragon.stars, dragon.rarity), -- the cap from rarity and stars (the player level caps it too)

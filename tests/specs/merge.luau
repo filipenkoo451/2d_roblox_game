@@ -129,6 +129,64 @@ return function()
 		equal(again.dragons[uid].copies, 8, "copies")
 	end)
 
+	test("a dragon shows a merge only when enough copies exist for it", function()
+		local world, m, _, player, data = setup("Collector", nil, nil, 0) -- Season 1 runs on the test clock
+		local dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
+		for _, id in { "Frostnip", "Sproutwing", "Mossling", "Pyrecrest", "Voltharion", "Gingerscale", "Hollyhorn", "SugarmawMint" } do
+			give(m, player, id, 1)
+		end
+		local function limits(): { [string]: any }
+			local found = {}
+			for _, dragon in Player.ask(world, player, "GetState").state.dragons do
+				found[dragon.id] = dragon.copyLimit or "none"
+			end
+			return found
+		end
+		local now = limits()
+		for _, id in dragons.StarterIds do
+			equal(now[id], 1, id)
+		end
+		for _, id in { "Mossling", "Pyrecrest", "Voltharion" } do
+			equal(now[id], "none", id)
+		end
+		equal(now.Gingerscale, 6, "the event shop's dragon and 5 stars")
+		equal(now.Hollyhorn, 4, "the event shop's dragon and 3 stars")
+		equal(now.SugarmawMint, 2, "the pass dragon and its star, in any form")
+		give(m, player, "Frostnip", 6)
+		equal(limits().Frostnip, 7, "copies someone already has always count")
+		noErrors(world)
+	end)
+
+	test("event dragons can't get more copies once the season is over", function()
+		local world, m, _, player = setup("Late", nil, nil, 1802649600 - 1800000000 + 86400) -- the day after it ends
+		give(m, player, "Gingerscale", 3)
+		for _, dragon in Player.ask(world, player, "GetState").state.dragons do
+			if dragon.id == "Gingerscale" then
+				equal(dragon.copyLimit, 3, "limit")
+			end
+		end
+	end)
+
+	test("every evolution the server sends has a banner, also two stages at once", function()
+		local world, _, config, player, data = setup("Grower")
+		local uid = data.team[1]
+		data.level, data.gold, data.dragons[uid].stars = 120, 1e15, 5
+		for _, start in { 19, 49, 99 } do
+			data.dragons[uid].level = start
+			equal(Player.ask(world, player, "LevelDragon", { dragonUid = uid }).ok, true, `level {start + 1}`)
+			world.advance(1)
+		end
+		data.dragons[uid].level = 19
+		equal(Player.ask(world, player, "LevelAll", {}).ok, true, "level up all")
+		local gains = {}
+		for _, event in world.eventsOf("Evolved", player) do
+			local step = config.evolutionStep(event.data.from, event.data.stage)
+			table.insert(gains, if step then `{step.from}-{step.stage} {step.gain}` else "nothing")
+		end
+		equal(table.concat(gains, ", "), "Hatchling-Juvenile 10, Juvenile-Adult 14, Adult-Elder 16, Hatchling-Elder 45", "banners")
+		noErrors(world)
+	end)
+
 	test("every dragon has the white picture the merged looks are drawn with", function()
 		local world = Player.server()
 		local sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")

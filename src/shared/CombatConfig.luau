@@ -350,6 +350,23 @@ function CombatConfig.evolutionOf(level: number): any
 	return stage
 end
 
+-- One evolution by the names in the server's "Evolved" message: both stages, and how much
+-- health and power it adds (in percent). nil when a name is unknown.
+function CombatConfig.evolutionStep(from: string?, to: string): any
+	local before, after = nil :: any, nil :: any
+	for _, stage in CombatConfig.Evolution do
+		if stage.name == from then
+			before = stage
+		elseif stage.name == to then
+			after = stage
+		end
+	end
+	if not before or not after then
+		return nil
+	end
+	return { from = before.name, stage = after.name, gain = math.round(((1 + after.statBonus) / (1 + before.statBonus) - 1) * 100) }
+end
+
 -- Merging: 5 of the same dragon make a Golden one, 5 Golden a Diamond, 5 Diamond a Rainbow.
 -- `copies` counts every copy ever owned, the first dragon included, so nothing is used up
 -- twice: 5, 25 and 125. `bonus` multiplies HP and Power. A merge keeps level, stars, gear and
