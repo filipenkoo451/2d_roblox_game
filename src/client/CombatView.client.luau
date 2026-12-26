@@ -19,6 +19,7 @@ local Dragons = require(Shared:WaitForChild("Config"):WaitForChild("Dragons"))
 local Background = require(script.Parent:WaitForChild("Background"))
 local Enemies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Enemies"))
 local Arenas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Arenas"))
+local Grounding = require(script.Parent:WaitForChild("Grounding"))
 local EffectPlayer = require(script.Parent:WaitForChild("EffectPlayer"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 
@@ -62,6 +63,7 @@ local ROLE_LOOK = {
 }
 local TIER_SIZE = { Tutorial = 0.2, Elite = 0.2, World = 0.28, Secret = 0.28 }
 local FLY_LIFT = 0.17
+local SHADOW_Z = 3 -- under every fighter (enemies are at 5, the squad from 11)
 
 -- World: background + battle stage, shaken as one on ultimates -----------------
 
@@ -180,7 +182,7 @@ type Member = {
 	y: number,
 	height: number,
 	bob: Tween?,
-	shadow: Frame?, -- under a flying dragon
+	shadow: Frame?, -- on the ground under it
 	hidden: boolean?, -- a surprise still to come: not drawn yet
 }
 local squad: { Member } = {}
@@ -241,37 +243,24 @@ layoutSquad = function()
 	end)
 	for i, member in shown do
 		local spot = spots[i]
-		local groundY = spot.ground
 		member.x, member.y, member.height = spot.x, spot.y, spot.height
 		-- Further left is drawn on top (it stays clear of its neighbour's head).
 		member.sprite.ZIndex = spot.z
 		local flyingNow = spot.flies
 		if member.shadow then
 			member.shadow:Destroy()
-			member.shadow = nil
 		end
-		if flyingNow then
-			local shadow = Instance.new("Frame")
-			shadow.Name = "Shadow"
-			shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-			shadow.Position = UDim2.fromScale(member.x, groundY - 0.005)
-			shadow.Size = UDim2.fromScale(spot.width * 0.6, 0.025)
-			shadow.BackgroundColor3 = Color3.new(0, 0, 0)
-			shadow.BackgroundTransparency = 0.7
-			shadow.BorderSizePixel = 0
-			shadow.ZIndex = 9
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.5, 0)
-			corner.Parent = shadow
-			shadow.Parent = stage
-			member.shadow = shadow
-		end
+		local shadow = Grounding.shadow(stage, flyingNow, SHADOW_Z)
+		Grounding.place(shadow, stage, member.id, spot.x, spot.ground, spot.height * screen.Y, flyingNow)
+		shadow.Visible = not member.fainted
+		member.shadow = shadow
 		if member.bob then
 			member.bob:Cancel()
 		end
 		member.sprite.Position = UDim2.fromScale(member.x, member.y)
-		-- Fliers bob higher and slower, like wing beats.
-		local lift = if flyingNow then 0.025 else 0.012
+		-- Fliers bob high and slowly, like wing beats. On the ground it is only a breath, so
+		-- the feet stay on their shadow.
+		local lift = if flyingNow then 0.025 else 0.004
 		member.bob = TweenService:Create(
 			member.sprite,
 			TweenInfo.new((if flyingNow then 1.3 else 0.8) + i * 0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
@@ -327,7 +316,7 @@ local function rebuildSquad(team)
 			breathe(image, 1.1)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
-			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") else {}
+			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") elseif body then Grounding.edge(body) else {}
 			if sheet and sheet.frames and body then
 				local a: Animated = {
 					sheet = sheet,
@@ -366,6 +355,9 @@ local function updateCard(i: number, hp: number?, maxHp: number?, energy: number
 	if hp and member then
 		member.sprite.GroupTransparency = if hp <= 0 then 0.7 else 0
 		member.fainted = hp <= 0
+		if member.shadow then
+			member.shadow.Visible = hp > 0
+		end
 	end
 end
 
@@ -562,6 +554,10 @@ local function spawnEnemy(info: any)
 		frame = PixelSprites.buildImage(info.sprite) :: CanvasGroup
 		imageSprites[frame] = size / DRAGON_SIZE * 0.75
 		fitImage(frame, size / DRAGON_SIZE * 0.75)
+		local body = frame:FindFirstChild("Body") :: ImageLabel?
+		if body then
+			Grounding.edge(body)
+		end
 	else
 		local look = if isBoss then { sprite = "Slime", palette = "SlimeKing" } else ROLE_LOOK[info.role] or ROLE_LOOK.Grunt
 		frame = PixelSprites.build(look.sprite, look.palette)
@@ -571,6 +567,7 @@ local function spawnEnemy(info: any)
 	frame.Position = UDim2.fromScale(1.15, y)
 	frame.ZIndex = 5
 	frame.Parent = stage
+	Grounding.follow(stage, frame, info.sprite or "", GROUND_Y + 0.03, info.flying == true, SHADOW_Z)
 
 	-- CanvasGroups clip their children, so the HP bar sits inside the frame, at the top of
 	-- what you see: real sprites have empty space above the creature (BUG-024).

@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Ambient = require(Config:WaitForChild("Ambient"))
 local Arenas = require(Config:WaitForChild("Arenas"))
+local Depth = require(Config:WaitForChild("Depth"))
 local Winter = require(Config:WaitForChild("Winter"))
 local Worlds = require(Config:WaitForChild("Worlds"))
 
@@ -51,6 +52,7 @@ local cover: Frame
 local far: Layer
 local near: Layer
 local snow: Layer -- the winter picture, over the near layer
+local haze: Frame -- softens the scenery behind the fighters (Config/Depth)
 local moteFrame: Frame
 local drifterFrame: Frame
 local curtain: Frame
@@ -300,6 +302,16 @@ local function show(place: Arenas.Look)
 	root.BackgroundColor3 = place.sky
 	ground.BackgroundColor3 = place.ground
 	far.speed = place.farSpeed
+	local air = Depth.Haze[place.key]
+	haze.Visible = air ~= nil
+	if air then
+		haze.BackgroundColor3 = air.color
+		local points = {}
+		for i, point in Depth.HAZE_SHAPE do
+			points[i] = NumberSequenceKeypoint.new(point[1], 1 - point[2] * air.strength)
+		end
+		(haze:FindFirstChildOfClass("UIGradient") :: UIGradient).Transparency = NumberSequence.new(points)
+	end
 	resetAmbient()
 	resetLights()
 	local ambient = ambientOf(place)
@@ -338,9 +350,14 @@ function Background.create(parent: GuiObject)
 	drifterFrame = fill(root, 3)
 	near = newLayer(4)
 	snow = newLayer(5)
-	moteFrame = fill(root, 6)
-	cover = fill(root, 7)
-	curtain = fill(root, 8)
+	haze = fill(root, 6)
+	haze.BackgroundTransparency = 0
+	local shape = Instance.new("UIGradient")
+	shape.Rotation = 90 -- from the top of the screen down
+	shape.Parent = haze
+	moteFrame = fill(root, 7)
+	cover = fill(root, 8)
+	curtain = fill(root, 9)
 	-- Players who asked their device for less motion start with the low setting.
 	ambientOn = not GuiService.ReducedMotionEnabled
 
@@ -367,6 +384,7 @@ function Background.create(parent: GuiObject)
 		placeLayer(far, current.far, screen, if winter then multiply(farTint, Winter.FAR_TINT) else farTint)
 		placeLayer(near, current.near, screen, if winter then multiply(nearTint, Winter.NEAR_TINT) else nearTint)
 		placeLayer(snow, if winterPlace then winterPlace.picture else "", screen, nearTint)
+		haze.BackgroundTransparency = dark -- a secret boss brings its own darkness
 		stepLights()
 		stepAmbient(dt, screen, marched)
 		if clock >= nextFlash then
