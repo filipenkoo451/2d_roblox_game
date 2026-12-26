@@ -17,12 +17,14 @@ local ROOM = 4 -- lit around the button
 
 -- What each step lights up (HudView's `spot`) and says. %s is the starter's name.
 local STEPS = {
-	{ spot = "Card", title = "THIS IS %s!", text = "YOUR DRAGON FIGHTS BY ITSELF. WHEN ITS CARD GLOWS, TAP IT FOR A BIG ATTACK!" },
+	{ spot = "Card", title = "MEET %s!", text = "YOUR DRAGON FIGHTS BY ITSELF. WHEN ITS CARD GLOWS, TAP IT FOR A BIG ATTACK!" },
 	{ spot = "Dragons", title = "YOUR TEAM", text = "LEVEL UP YOUR DRAGONS WITH GOLD, AND PICK THE FOUR THAT FIGHT." },
 	{ spot = "Gear", title = "GEAR", text = "ENEMIES DROP HELMETS, CLAWS AND MORE. PUT THEM ON A DRAGON TO MAKE IT STRONGER." },
 	{ spot = "Eggs", title = "EGGS", text = "WIN WAVES TO GET EGGS. PUT ONE IN A NEST, AND A NEW DRAGON HATCHES!" },
 	{ spot = "Summon", title = "YOUR FIRST GOAL", text = "BEAT THE BOSS AT WAVE 10. THEN YOU CAN SUMMON RARE DRAGONS HERE!" },
 }
+-- The last step for who can summon already (the Starter Pack opens the altar).
+local ALTAR_OPEN = { spot = "Summon", title = "SUMMON", text = "SPEND GEMS HERE TO SUMMON NEW DRAGONS. YOUR FIRST GOAL: BEAT THE BOSS AT WAVE 10!" }
 
 -- Where something is on screen, in art pixels, and the side the arrow comes from.
 export type Spot = { x: number, y: number, w: number, h: number, side: "right" | "top" }
@@ -34,7 +36,7 @@ export type Tour = {
 
 local Tour = {}
 
-function Tour.start(firstKit: Kit.Kit, gui: ScreenGui, firstSpot: (id: string) -> Spot, starter: Starter): Tour
+function Tour.start(firstKit: Kit.Kit, gui: ScreenGui, firstSpot: (id: string) -> Spot, starter: Starter, altarOpen: boolean): Tour
 	local kit, spotOf = firstKit, firstSpot
 	local at = 1
 	-- Swallows every tap that isn't for the tour.
@@ -83,7 +85,9 @@ function Tour.start(firstKit: Kit.Kit, gui: ScreenGui, firstSpot: (id: string) -
 		if step then
 			step:Destroy()
 		end
-		local info, spot = STEPS[at], spotOf(STEPS[at].spot)
+		local last = at == #STEPS
+		local info = if last and altarOpen then ALTAR_OPEN else STEPS[at]
+		local spot = spotOf(info.spot)
 		light(spot)
 		local layer = kit:box(root, 0, 0, 0, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2, Name = "Step" })
 		step = layer
@@ -112,7 +116,6 @@ function Tour.start(firstKit: Kit.Kit, gui: ScreenGui, firstSpot: (id: string) -
 		kit:text(panel, `{at} OF {#STEPS}`, PANEL_W - 62, 12, 50, 9, { align = "right", color = C.muted })
 		kit:text(panel, info.text, 76, 26, PANEL_W - 86, 44, { wrap = true, top = true })
 
-		local last = at == #STEPS
 		if not last then
 			kit:button(panel, 10, PANEL_H - 38, 66, 28, {
 				text = "SKIP",

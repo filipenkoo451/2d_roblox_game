@@ -37,7 +37,7 @@ local function lineCount(text: string, perLine: number): number
 end
 
 -- Returns a function that redraws the guide (`menu` is the open window, if any), and one that
--- hides the hint for some seconds while a banner plays (`always`: wherever it is); the arrow stays.
+-- hides the hint for some seconds while a banner plays (`always`: wherever it is, and the arrow too).
 function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: string?) -> (), (seconds: number, always: boolean?) -> ())
 	local kit, state = ctx.kit, ctx.store.state
 	local plate = kit:image(root, "plate", 0, 0, 100, 30, nil, { Name = "Guide", Visible = false, ZIndex = 6 })
@@ -52,6 +52,9 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 
 	local function showPlate()
 		plate.Visible = wanted and not (quiet and (inTheWay or quietAlways))
+		if pointer then
+			pointer.Visible = not (quiet and quietAlways)
+		end
 	end
 
 	local function point(spot: Spot?, onlyFrame: boolean?)
@@ -64,6 +67,7 @@ function Guide.build(ctx: Context.Context, root: Frame, spots: Spots): ((menu: s
 		end
 		pointedAt, frameOnly = target, onlyFrame == true
 		pointer = if spot then kit:pointer(spot.root, spot.w, spot.h, if onlyFrame then "none" else spot.side) else nil
+		showPlate()
 	end
 
 	local function say(text: string?, spot: Spot?)

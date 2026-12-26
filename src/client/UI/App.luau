@@ -399,7 +399,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 				actions.setPaused(true)
 			end
 			hud.hush(math.huge, true)
-			local new = Tour.start(kit, gui, hud.spot, { name = name, art = art, element = element })
+			local new = Tour.start(kit, gui, hud.spot, { name = name, art = art, element = element }, hud.isOpen("Summon"))
 			tour = new
 			new.root.Destroying:Once(function()
 				tour = nil
@@ -448,10 +448,12 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 	end
 
 	local gifted: { [string]: boolean } = {}
-	local function showHatch(dragon: Reveal.Prize)
+	-- `known`: the player picked this dragon, so it may stand on the field before its egg opens.
+	local function showHatch(dragon: Reveal.Prize, known: boolean?)
 		-- Eggs hatch all the time. Only a new or a very rare dragon may stop the player.
 		if dragon.isNew or (table.find(Theme.RarityOrder, dragon.rarity) or 0) >= REVEAL_FROM then
-			if dragon.isNew then
+			local secret = dragon.isNew and not known
+			if secret then
 				surprise[dragon.art] = true
 				hud.setSurprise(surprise)
 			end
@@ -461,7 +463,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 					gifted[dragon.art] = nil
 					return gift
 				end)
-			end, { now = window ~= nil and HATCH_WINDOWS[window.name] == true, art = if dragon.isNew then dragon.art else nil })
+			end, { now = window ~= nil and HATCH_WINDOWS[window.name] == true, art = if secret then dragon.art else nil })
 		end
 	end
 
@@ -478,7 +480,7 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			end
 			if picked then
 				local info = (Dragons.List :: any)[picked]
-				showHatch({ name = info.displayName, art = picked, rarity = info.rarity, element = info.element, isNew = true })
+				showHatch({ name = info.displayName, art = picked, rarity = info.rarity, element = info.element, isNew = true }, true)
 				startTour(info.displayName, picked, info.element)
 			end
 		elseif needed and not starter then
@@ -640,7 +642,9 @@ function App.mount(store: Store.Store, actions: Types.Actions): App
 			end
 			hud.toast(text, color)
 		end,
-		showHatch = showHatch,
+		showHatch = function(dragon)
+			showHatch(dragon)
+		end,
 		showBoss = function(boss)
 			-- An open menu or a hatching egg stays in front; a message is enough then.
 			if window or revealing or starter then

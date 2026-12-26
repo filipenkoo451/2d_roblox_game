@@ -646,13 +646,23 @@ for _, device in DEVICES do
 	store:patch({ needsStarter = true })
 	tap(world, "EMBERLING")
 	tap(world, "START WITH EMBERLING")
+	assert(not app.isSurprise("Ember"), "the player knows the starter, so it may stand on the field")
 	app.showGift("Your first egg!", "COMMON EGG", { icon = "egg", rarity = "Common", text = "" })
 	world.gui.GameUi.Reveal:Destroy()
+	app.setFighter(1, { hp = 100, maxHp = 100, energy = 1 }) -- the guide points at a ready card
 	world.advance(1.5)
+	local function arrows(inst)
+		local count = if inst.props.Name == "Pointer" and inst.props.Visible ~= false then 1 else 0
+		for _, child in inst.children do
+			count += arrows(child)
+		end
+		return count
+	end
 	for i = 1, 5 do
 		local tour = world.gui.GameUi:FindFirstChild("Tour")
 		assert(tour, "the tour ended early")
 		save(world, device, "tour_" .. i)
+		assert(arrows(world.gui) == 1, "one arrow at a time")
 		if i == 2 then
 			-- Turning the screen keeps the step.
 			world.gui.GameUi.changed.AbsoluteSize:Fire()
@@ -669,7 +679,21 @@ for _, device in DEVICES do
 	assert(not world.gui.GameUi:FindFirstChild("Tour") and not store.state.controls.paused, "the fight should go on after the tour")
 	world.advance(1.2)
 	assert(world.gui.GameUi:FindFirstChild("Reveal"), "the gift should wait for the tour")
+	assert(arrows(world.gui) == 1, "the guide's arrow should be back after the tour")
 	world.gui.GameUi.Reveal:Destroy()
+
+	-- The altar is open already.
+	local richWorld, _, richStore = mount(device)
+	richStore:patch({ needsStarter = true })
+	tap(richWorld, "SPROUTWING")
+	tap(richWorld, "START WITH SPROUTWING")
+	richWorld.gui.GameUi.Reveal:Destroy()
+	richWorld.advance(1.5)
+	save(richWorld, device, "tour_longest_name")
+	for _ = 1, 4 do
+		tap(richWorld, "NEXT")
+	end
+	save(richWorld, device, "tour_altar_open")
 
 	-- The winter event's news: after the first menus, once per visit, until its gift is taken.
 	local newWorld, newApp, newStore = mount(device)
