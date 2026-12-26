@@ -545,13 +545,33 @@ for _, device in DEVICES do
 		return nil
 	end
 	local mergeButton = find(world.gui.GameUi, "Merge")
-	assert(mergeButton and not mergeButton.Visible, "no merge button without a source of copies")
-	save(world, device, "merge_hidden")
+	assert(mergeButton and mergeButton.props.Visible ~= false, "merging should show on every dragon")
+	tap(world, "MERGE: 5 SAME = GOLDEN")
+	save(world, device, "merge_starter")
+	app.close()
+	-- A brand new player: one starter, then two dragons of which one can be merged.
+	for count, uids in { { 1 }, { 1, 2 } } do
+		local few = {}
+		for i in uids do
+			few[i] = table.clone(lone[i])
+			few[i].level, few[i].tier, few[i].copies = 1, 0, 1
+		end
+		few[1].name, few[1].art, few[1].rarity, few[1].element, few[1].stars = "Emberling", "Ember", "Common", "Fire", 0
+		local team = store.state.team
+		store:patch({ dragons = few, team = { few[1].uid } })
+		app.open("Dragons")
+		save(world, device, `new_player_{count}`)
+		tap(world, "EQUIP BEST")
+		save(world, device, `new_player_{count}_tapped`)
+		app.close()
+		store:patch({ dragons = lone, team = team })
+	end
+	app.open("Dragons", lone[1].uid)
 	lone = table.clone(lone)
 	lone[1] = table.clone(lone[1])
 	lone[1].copies, lone[1].copyLimit = 3, 6
 	store:patch({ dragons = lone })
-	tap(world, "MERGE 3/5")
+	tap(world, "MERGE 3/5 FOR GOLDEN")
 	save(world, device, "merge_limited")
 	app.close()
 	app.showMerge({ name = "Blazehorn", art = "Blazehorn", element = "Fire", tier = 3 })
@@ -604,10 +624,11 @@ for _, device in DEVICES do
 	app.open("Dragons")
 	save(world, device, "equip_best_before")
 	tap(world, "EQUIP BEST")
-	world.advance(1)
 	save(world, device, "equip_best")
+	world.advance(2)
 	assert(#store.state.team == store.state.teamSize, "Equip best left a place in the squad empty")
-	tap(world, "BEST SQUAD")
+	tap(world, "EQUIP BEST")
+	tap(world, "ALREADY BEST")
 	store:patch({ team = oldTeam })
 	app.close()
 	app.open("Pets")
