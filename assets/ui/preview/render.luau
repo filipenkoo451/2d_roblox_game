@@ -273,8 +273,12 @@ for _, device in DEVICES do
 	save(world, device, "quests_daily")
 	app.open("Quests", "Weekly")
 	save(world, device, "quests_weekly")
+	-- A full egg bag doesn't lock the reward; only the server's "no" does.
 	store:patch({ eggsFull = true })
 	save(world, device, "quests_eggs_full")
+	store:patch({ eggsRefused = { ["ClaimWeeklyQuest:WeekHatch"] = true } })
+	save(world, device, "quests_eggs_refused")
+	store:patch({ eggsRefused = {} })
 	-- Both bags at their limit.
 	local fewEggs, many = store.state.eggs, {}
 	for i = 1, 40 do

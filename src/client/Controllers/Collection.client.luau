@@ -235,11 +235,33 @@ local function announceMerges(old: any, new: any)
 	end
 end
 
+-- Quest rewards the server refused because no spare egg was low enough to make room, by
+-- request and quest ("ClaimQuest:<id>"). Forgotten as soon as the egg bag changes.
+local eggsRefused: { [string]: boolean } = {}
+local lastEggs = ""
+
+local function eggRefused(r, key: string)
+	if r.error == "EggsFull" then
+		eggsRefused = table.clone(eggsRefused)
+		eggsRefused[key] = true
+		Hud.patch({ eggsRefused = eggsRefused })
+	end
+end
+
 local function apply(state)
 	if latest and latest ~= state then
 		announceMerges(latest, state)
 	end
 	latest = state
+	local eggUids = {}
+	for uid in state.eggs do
+		table.insert(eggUids, uid)
+	end
+	table.sort(eggUids)
+	local eggsNow = table.concat(eggUids, " ")
+	if eggsNow ~= lastEggs then
+		lastEggs, eggsRefused = eggsNow, {}
+	end
 	-- The saved volumes, once per session (the sliders change them after that).
 	if not volumesApplied and state.volumes then
 		volumesApplied = true
@@ -369,7 +391,8 @@ local function apply(state)
 	end
 
 	Hud.patch({
-		eggsFull = state.eggsFull == true, -- the egg bag is full (egg rewards can't be claimed)
+		eggsFull = state.eggsFull == true, -- the egg bag is full (an egg reward needs a lower spare egg to make room)
+		eggsRefused = eggsRefused,
 		gearFull = state.gearFull == true, -- the gear bag is full (finds turn spare pieces into Essence)
 		levelAll = state.levelAll, -- { levels, gold } for the squad, or nil to hide the button
 		dragons = dragons,
@@ -573,6 +596,7 @@ Hud.actions.claimQuest = function(questId: string)
 		Hud.showToast(rewardText(r.given))
 	else
 		result(r)
+		eggRefused(r, "ClaimQuest:" .. questId)
 	end
 end
 (Hud.actions :: any).claimWeeklyQuest = function(questId: string)
@@ -581,6 +605,7 @@ end
 		Hud.showToast(rewardText(r.given))
 	else
 		result(r)
+		eggRefused(r, "ClaimWeeklyQuest:" .. questId)
 	end
 end
 (Hud.actions :: any).claimWeeklyBonus = function()
@@ -589,6 +614,7 @@ end
 		Hud.showToast("All weekly quests done! " .. rewardText(r.given))
 	else
 		result(r)
+		eggRefused(r, "ClaimWeeklyBonus")
 	end
 end
 Hud.actions.claimDailyBonus = function()
@@ -597,6 +623,7 @@ Hud.actions.claimDailyBonus = function()
 		Hud.showToast("All quests done! " .. rewardText(r.given))
 	else
 		result(r)
+		eggRefused(r, "ClaimDailyBonus")
 	end
 end
 
