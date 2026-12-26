@@ -316,7 +316,7 @@ local function rebuildSquad(team)
 			breathe(image, 1.1)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
-			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") elseif body then Grounding.edge(body) else {}
+			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") else {}
 			if sheet and sheet.frames and body then
 				local a: Animated = {
 					sheet = sheet,
@@ -327,6 +327,9 @@ local function rebuildSquad(team)
 				}
 				table.insert(animated, a)
 				animatedBySlot[i] = a
+			end
+			if body and #layers == 0 then -- merged dragons wear the edge of their tier
+				Grounding.edge(body)
 			end
 		end
 		squad[i] = {

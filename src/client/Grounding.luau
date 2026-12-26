@@ -76,14 +76,16 @@ end
 
 -- A thin dark edge around a sprite from PixelSprites.buildImage, drawn with its flash
 -- picture. As in MergeLook.wear, Body keeps its movements and a child draws the picture on
--- top of the edge. Returns the layers that have to follow the Body's frame. Not for merged
--- dragons: they wear the edge of their tier.
-function Grounding.edge(body: ImageLabel): { ImageLabel }
+-- top of the edge. The layers follow the Body's frame by themselves. Not for merged dragons:
+-- they wear the edge of their tier.
+function Grounding.edge(body: ImageLabel)
 	local flash = body:FindFirstChild("Flash") :: ImageLabel?
 	local layers: { ImageLabel } = {}
 	if not flash then
-		return layers
+		return
 	end
+	-- An enemy's flash can sit elsewhere in the same sheet, so each layer keeps its distance.
+	local start = body.ImageRectOffset
 	local function layer(name: string, from: ImageLabel, zIndex: number): ImageLabel
 		local image = Instance.new("ImageLabel")
 		image.Name = name
@@ -109,7 +111,16 @@ function Grounding.edge(body: ImageLabel): { ImageLabel }
 	layer("Picture", body, 2)
 	body.ImageTransparency = 1
 	flash.ZIndex = 4
-	return layers
+	local starts = {}
+	for i, image in layers do
+		starts[i] = image.ImageRectOffset
+	end
+	body:GetPropertyChangedSignal("ImageRectOffset"):Connect(function()
+		local moved = body.ImageRectOffset - start
+		for i, image in layers do
+			image.ImageRectOffset = starts[i] + moved
+		end
+	end)
 end
 
 return Grounding
