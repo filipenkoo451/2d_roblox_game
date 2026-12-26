@@ -104,6 +104,21 @@ These runs are from December 23, with all eight worlds' dragons, the World 1 gea
 - **Accounts end up richer than design doc 17.3 says:** usually 1 Legendary with 5 stars, a Mythic or two, and Epics with 5 stars, with Legendary, Mythic and Epic gear at about +7 to +13. The timeline already includes that power.
 - To make the whole game slower or faster, change `KILLS_PER_HOUR`: 10% more makes it about 10% longer. For one world, change its `WORLD_HOURS`.
 
+### With merging (December 26)
+
+Golden, Diamond and Rainbow dragons (5, 25 and 125 copies; x1.2, x1.45 and x1.8 HP and Power). Regular player, 1.5 hours a day, daily free summon used, dragons of all 8 worlds in the altar. Day World 8 is cleared:
+
+| Seed | 1 | 2 | 3 | 4 | Average |
+|---|---|---|---|---|---|
+| Without merging | 53 | 63 | 37 | 66 | 55 |
+| With merging | 59 | 50 | 59 | 55 | 56 |
+
+- **Merging makes no difference that four runs can show.** The gap is much smaller than the luck between runs.
+- Both rows are faster than the 77 day target. That comes from the other changes in these runs: the bigger altar and a sim that picks its squad better (it now counts gear slots).
+- First Golden: a Common or Rare on day 1 to 3, an Epic on day 3 to 5, a Legendary on day 10 to 28. First Diamond Epic: day 10 to 17. First Rainbow Rare: day 36 to 47, in three of the four runs.
+- The first numbers tried (x1.25, x1.6, x2.2) made a Rainbow Rare look better than dragons with more gear slots. Keep a Rainbow below a dragon two rarities up.
+- Compare with `MERGE=0 SUMMON=1 lune run docs/design/monetization/player-sim 1.5 120 1 <seed>`.
+
 ### Limits
 
 - Robux purchases aren't in it. They make players faster. The Summon Altar is only in the run that names it.
