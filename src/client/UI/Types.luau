@@ -95,6 +95,8 @@ export type Product = {
 	price: number, -- Robux, from MarketplaceService so regional prices are right
 	owned: boolean?,
 	tag: string?, -- "ONE TIME"
+	endsAt: number?, -- a limited pack: server time when it ends; shown as a countdown instead of the tag
+	saving: number?, -- percent cheaper than the same Gems and skips bought on their own (a dragon isn't counted)
 }
 
 -- `icon` is an atlas name (coin, gem, essence, key, ticket, shard, star_dust, chest, ...). With a

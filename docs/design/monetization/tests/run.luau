@@ -268,7 +268,8 @@ local function world(options)
 		copy.id = if options.placeholders then 0 else n
 		products.Passes[key] = copy
 	end
-	products.StarterPack = { dragonId = "EpicA", gems = 500 }
+	products.Packs = table.clone(Products.Packs)
+	products.Packs.StarterPack = { dragonId = "EpicA", gems = 500 }
 	w.products = products
 	-- The real season dates, switched on, with a clock the test can move.
 	w.season = table.clone(Season)
@@ -556,6 +557,75 @@ test("service: a free trial gives the perk but never the Starter Pack gifts", fu
 	eq(w.data().boughtGems, 500)
 end)
 
+test("service: every pack gives exactly its contents once, also after a rejoin", function()
+	for key, pack in Products.Packs do
+		local w = world()
+		local id = w.products.Passes[key].id
+		w.owned[id] = { Owned = true, Active = true }
+		w.boot()
+		task.wait()
+		w.market.PromptGamePassPurchaseFinished:Fire(w.player, id, true)
+		w.players.PlayerAdded:Fire(w.player)
+		task.wait()
+		eq(#w.dragons, 1, key .. " dragons")
+		eq(w.dragons[1], w.products.Packs[key].dragonId, key)
+		eq(w.data().boughtGems, pack.gems, key .. " gems")
+		eq(w.data().earnedGems, 0)
+		for tier, count in pack.skips or {} do
+			eq(w.data().hatchSkips[tier], count, key .. " " .. tier)
+		end
+	end
+end)
+
+test("service: a pack that could not be given is tried again and gives nothing by halves", function()
+	local w = world()
+	w.owned[w.products.Passes.LaunchPack.id] = { Owned = true, Active = true }
+	w.bagFull = true
+	w.boot()
+	task.wait()
+	eq(w.data().boughtGems, 0)
+	eq(next(w.data().hatchSkips), nil)
+	w.bagFull = false
+	w.players.PlayerAdded:Fire(w.player)
+	task.wait()
+	eq(#w.dragons, 1)
+	eq(w.data().boughtGems, 2500)
+end)
+
+test("service: the limited pack stops selling at its end, but whoever paid still gets it", function()
+	local w = world()
+	w.boot()
+	task.wait()
+	local ends = Products.Packs.LaunchPack.endsAt
+	w.now = ends - 1
+	eq(w.ask("BuyPass", { key = "LaunchPack" }).ok, true)
+	w.now = ends
+	eq(w.ask("BuyPass", { key = "LaunchPack" }).error, "NotForSale")
+	eq(w.ask("BuyPass", { key = "FrostPack" }).ok, true)
+	local id = w.products.Passes.LaunchPack.id
+	w.owned[id] = { Owned = true, Active = true }
+	w.market.PromptGamePassPurchaseFinished:Fire(w.player, id, true)
+	task.wait()
+	eq(#w.dragons, 1)
+	eq(w.ask("BuyPass", { key = "LaunchPack" }).error, "NotForSale")
+end)
+
+test("service: the Hatchery Pack adds its skips per purchase, never twice for one", function()
+	local w = world()
+	w.boot()
+	eq(w.ask("BuyGems", { key = "HatcheryPack" }).ok, true)
+	eq(w.ask("BuyGems", { key = "Hatch2h" }).error, "BadRequest")
+	eq(w.buy("HatcheryPack", "a"), "Granted")
+	eq(w.buy("HatcheryPack", "a"), "Granted")
+	eq(w.player.attributes.HatchSkips, 6)
+	eq(w.buy("HatcheryPack", "b"), "Granted")
+	eq(w.data().hatchSkips.Up2h, 6)
+	eq(w.data().hatchSkips.Up12h, 2)
+	w.ask("QuoteHatchSkip", { eggUid = "egg1" })
+	eq(w.ask("SkipHatch", { eggUid = "egg1", with = "Skip" }).ok, true)
+	eq(w.player.attributes.HatchSkips, 11)
+end)
+
 test("service: a full bag refunds the summon", function()
 	local w = world()
 	w.boot()
@@ -677,7 +747,14 @@ test("the real World 1 pool opens the altar, and the Starter Pack dragon is Epic
 		real[rarity] = Dragons.pool(1, rarity)
 	end
 	eq(Summon.problem(Summons, standard, real), nil)
-	eq(Dragons.List[Products.StarterPack.dragonId].rarity, "Epic")
+	-- Every pack names its dragon and rarity in its description, and holds nothing random and no Gold.
+	for key, pack in Products.Packs do
+		local info = Dragons.List[pack.dragonId]
+		assert(string.find(Products.Passes[key].description, `The {info.rarity} dragon {info.displayName}`, 1, true), key)
+		for field in pack do
+			assert(table.find({ "dragonId", "gems", "skips", "endsAt" }, field), `{key} has an unknown {field}`)
+		end
+	end
 end)
 
 print(`{passed} passed, {failed} failed`)

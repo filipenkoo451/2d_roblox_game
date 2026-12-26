@@ -293,8 +293,8 @@ function TutorialService.altarOpenFor(data): boolean
 		return true
 	end
 	local m = data.monetization
-	-- A pass leaves no receipt, so the Starter Pack claim counts too.
-	local claimed = type(m) == "table" and type(m.claimed) == "table" and m.claimed.StarterPack
+	-- A pass leaves no receipt, so a claimed pack counts too.
+	local claimed = type(m) == "table" and type(m.claimed) == "table" and next(m.claimed) ~= nil
 	if claimed or (type(m) == "table" and ((m.receipts and #m.receipts > 0) or (m.boughtGems or 0) > 0)) then
 		return true
 	end
