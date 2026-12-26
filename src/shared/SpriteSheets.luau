@@ -23,6 +23,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Ember = {
 		image = "rbxassetid://81474341392016", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://77800431369664",
+		shades = "rbxassetid://119315561285954", -- merge/ember.png
 		size = 128, -- px, square frame
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -31,6 +32,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Frostnip = {
 		image = "rbxassetid://76844170705816", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://94866780041595",
+		shades = "rbxassetid://137597848178051", -- merge/frostnip.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -39,6 +41,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Sproutwing = {
 		image = "rbxassetid://132872517963715", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://78417320034175",
+		shades = "rbxassetid://107300189241899", -- merge/sproutwing.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -47,6 +50,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Mossling = {
 		image = "rbxassetid://131652170715517", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://110696560696350",
+		shades = "rbxassetid://92731777419833", -- merge/mossling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -55,6 +59,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Cinderpup = {
 		image = "rbxassetid://106681036462885", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://96640368402046",
+		shades = "rbxassetid://86004033561960", -- merge/cinderpup.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -63,6 +68,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Clovertail = {
 		image = "rbxassetid://97566258409964", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://82325361789742",
+		shades = "rbxassetid://82219330955527", -- merge/clovertail.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -71,6 +77,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Hearthscale = {
 		image = "rbxassetid://120938459197868", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://126277668502066",
+		shades = "rbxassetid://90227673852472", -- merge/hearthscale.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -79,6 +86,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Bramblefang = {
 		image = "rbxassetid://98100967954299", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://129748696782515",
+		shades = "rbxassetid://130031731107212", -- merge/bramblefang.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -87,6 +95,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Sunpetal = {
 		image = "rbxassetid://91648186490007", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://115433068651544",
+		shades = "rbxassetid://91075335085202", -- merge/sunpetal.png
 		aura = "rbxassetid://115330018561029",
 		size = 128,
 		bust = Vector2.new(103, 62), -- head centre in the frame, for close-up portraits
@@ -97,6 +106,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Blazehorn = {
 		image = "rbxassetid://118104386249826", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://117920425510790",
+		shades = "rbxassetid://96817887980468", -- merge/blazehorn.png
 		aura = "rbxassetid://74124761590258",
 		size = 192,
 		bust = Vector2.new(157, 55), -- head centre in the frame, for close-up portraits
@@ -107,6 +117,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Goldenroot = {
 		image = "rbxassetid://72048271359675", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://87583688967687",
+		shades = "rbxassetid://79244635510281", -- merge/goldenroot.png
 		aura = "rbxassetid://72691825502743",
 		size = 192,
 		bust = Vector2.new(160, 75), -- head centre in the frame, for close-up portraits
@@ -117,6 +128,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Pyrecrest = {
 		image = "rbxassetid://121545892213857", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://118976736911080",
+		shades = "rbxassetid://126337609986905", -- merge/pyrecrest.png
 		aura = "rbxassetid://133457675406578",
 		size = 192,
 		bust = Vector2.new(167, 67), -- head centre in the frame, for close-up portraits
@@ -127,6 +139,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Glimmerfrost = {
 		image = "rbxassetid://118358141515253", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://113960102929637",
+		shades = "rbxassetid://116484403066697", -- merge/glimmerfrost.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -135,6 +148,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Pinebrace = {
 		image = "rbxassetid://104567146054270", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://124337698091518",
+		shades = "rbxassetid://86250241764001", -- merge/pinebrace.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -143,6 +157,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Crystalmane = {
 		image = "rbxassetid://108543282151218", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://100520627032747",
+		shades = "rbxassetid://73734470134127", -- merge/crystalmane.png
 		aura = "rbxassetid://126498614865726",
 		size = 128,
 		bust = Vector2.new(83, 50), -- head centre in the frame, for close-up portraits
@@ -153,6 +168,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Glaciarch = {
 		image = "rbxassetid://126835998631787", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://120779824787483",
+		shades = "rbxassetid://78819000592186", -- merge/glaciarch.png
 		aura = "rbxassetid://111556584070102",
 		size = 192,
 		bust = Vector2.new(100, 50), -- head centre in the frame, for close-up portraits
@@ -163,6 +179,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Tempestfang = {
 		image = "rbxassetid://90237950805422", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://75049707370608",
+		shades = "rbxassetid://86441268010387", -- merge/tempestfang.png
 		aura = "rbxassetid://73805552833684",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -173,6 +190,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Borealyx = {
 		image = "rbxassetid://132949486056021", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://117296073225727",
+		shades = "rbxassetid://135909177218680", -- merge/borealyx.png
 		aura = "rbxassetid://122413615804158",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -183,6 +201,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Sootling = {
 		image = "rbxassetid://120749043595584", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://92280994091287",
+		shades = "rbxassetid://110244227433671", -- merge/sootling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -191,6 +210,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Rivetpup = {
 		image = "rbxassetid://83863070094989", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://103765052968065",
+		shades = "rbxassetid://123690036567078", -- merge/rivetpup.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(88, 86), -- open-mouth frame: where the shot starts, in frame px
@@ -198,6 +218,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Gloomwick = {
 		image = "rbxassetid://140124567624208", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://72799158324577",
+		shades = "rbxassetid://102292566959928", -- merge/gloomwick.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -206,6 +227,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Hexhorn = {
 		image = "rbxassetid://117661260810039", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://117042565012704",
+		shades = "rbxassetid://138548677525750", -- merge/hexhorn.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -214,6 +236,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Forgeling = {
 		image = "rbxassetid://95218344989661", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://71425229570174",
+		shades = "rbxassetid://96046488063886", -- merge/forgeling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -222,6 +245,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Obsidrake = {
 		image = "rbxassetid://102320926953727", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://124316292282130",
+		shades = "rbxassetid://97113610861301", -- merge/obsidrake.png
 		aura = "rbxassetid://103693578610920",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -231,6 +255,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Crucibrax = {
 		image = "rbxassetid://80303826647697", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://119299792245225",
+		shades = "rbxassetid://87405743689198", -- merge/crucibrax.png
 		aura = "rbxassetid://78157279351985",
 		size = 192,
 		bust = Vector2.new(150, 115), -- head centre in the frame, for close-up portraits
@@ -241,6 +266,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Umbravex = {
 		image = "rbxassetid://105239777005226", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://102097324514276",
+		shades = "rbxassetid://100156069777672", -- merge/umbravex.png
 		aura = "rbxassetid://109157890767991",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -251,6 +277,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Vulkarra = {
 		image = "rbxassetid://118414278707074", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://100937595371362",
+		shades = "rbxassetid://104921529951121", -- merge/vulkarra.png
 		aura = "rbxassetid://103018356332538",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -260,6 +287,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Foamfin = {
 		image = "rbxassetid://89596196011424", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://139198630065226",
+		shades = "rbxassetid://126554326750695", -- merge/foamfin.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -268,6 +296,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Clamcub = {
 		image = "rbxassetid://123989520006987", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://88524046324388",
+		shades = "rbxassetid://84736755609745", -- merge/clamcub.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(97, 79), -- open-mouth frame: where the shot starts, in frame px
@@ -275,6 +304,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Sparkeel = {
 		image = "rbxassetid://121243338456531", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://92445741925125",
+		shades = "rbxassetid://89035313194914", -- merge/sparkeel.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(99, 91), -- open-mouth frame: where the shot starts, in frame px
@@ -282,6 +312,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Coralhorn = {
 		image = "rbxassetid://95241798488569", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://84911749622615",
+		shades = "rbxassetid://75635444073657", -- merge/coralhorn.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -290,6 +321,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Pearlwhisk = {
 		image = "rbxassetid://123905858029176", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://116553881637967",
+		shades = "rbxassetid://115422203353103", -- merge/pearlwhisk.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(99, 65), -- open-mouth frame: where the shot starts, in frame px
@@ -297,6 +329,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Tidelash = {
 		image = "rbxassetid://83428314236904", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://83038429732563",
+		shades = "rbxassetid://125050852004475", -- merge/tidelash.png
 		aura = "rbxassetid://136042319411768",
 		size = 128,
 		bust = Vector2.new(97, 49), -- head centre in the frame, for close-up portraits
@@ -308,6 +341,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Reefwarden = {
 		image = "rbxassetid://82228810895319", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://86776146709284",
+		shades = "rbxassetid://121577709235394", -- merge/reefwarden.png
 		aura = "rbxassetid://121965118121865",
 		size = 192,
 		bust = Vector2.new(150, 130), -- head centre in the frame, for close-up portraits
@@ -318,6 +352,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Maelstryx = {
 		image = "rbxassetid://85763665857156", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://121893219032281",
+		shades = "rbxassetid://90681979207102", -- merge/maelstryx.png
 		aura = "rbxassetid://117143888270474",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -327,6 +362,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Thalassor = {
 		image = "rbxassetid://116746633295606", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://129685438463076",
+		shades = "rbxassetid://115586508238966", -- merge/thalassor.png
 		aura = "rbxassetid://75571911317491",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -337,6 +373,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Mosspip = {
 		image = "rbxassetid://137793979092450", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://139536813756856",
+		shades = "rbxassetid://114914805234005", -- merge/mosspip.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(97, 75), -- open-mouth frame: where the shot starts, in frame px
@@ -344,6 +381,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Glintkit = {
 		image = "rbxassetid://104320129446731", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://95720168154010",
+		shades = "rbxassetid://106205363833949", -- merge/glintkit.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(97, 91), -- open-mouth frame: where the shot starts, in frame px
@@ -351,6 +389,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Dewwing = {
 		image = "rbxassetid://104918233027389", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://88258307334935",
+		shades = "rbxassetid://137230199405598", -- merge/dewwing.png
 		size = 128,
 		flies = true, -- wings spread or floating: stands above the squad in battle
 		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) }, attack = { Vector2.new(3, 1) } },
@@ -360,6 +399,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Bloomhorn = {
 		image = "rbxassetid://121557866596451", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://90127143605914",
+		shades = "rbxassetid://107382843979276", -- merge/bloomhorn.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -368,6 +408,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Lumiwing = {
 		image = "rbxassetid://111093939283003", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://76019806008245",
+		shades = "rbxassetid://134142776071076", -- merge/lumiwing.png
 		size = 128,
 		flies = true, -- wings spread or floating: stands above the squad in battle
 		frames = { idle = { Vector2.new(0, 0), Vector2.new(1, 0) }, walk = { Vector2.new(0, 0), Vector2.new(1, 0) }, attack = { Vector2.new(3, 1) } },
@@ -377,6 +418,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Prismoth = {
 		image = "rbxassetid://126216739185713", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://121884903600313",
+		shades = "rbxassetid://81044210820694", -- merge/prismoth.png
 		aura = "rbxassetid://139705956168369",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -387,6 +429,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Elderbark = {
 		image = "rbxassetid://83965594766414", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://98464131847476",
+		shades = "rbxassetid://99456660174769", -- merge/elderbark.png
 		aura = "rbxassetid://80597379051605",
 		size = 192,
 		bust = Vector2.new(135, 38), -- head centre in the frame, for close-up portraits
@@ -397,6 +440,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Aurelith = {
 		image = "rbxassetid://134283792363653", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://95766050894770",
+		shades = "rbxassetid://101998795540392", -- merge/aurelith.png
 		aura = "rbxassetid://76545660196461",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -407,6 +451,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Prismara = {
 		image = "rbxassetid://79617677780177", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://111876939153647",
+		shades = "rbxassetid://75695540615355", -- merge/prismara.png
 		aura = "rbxassetid://83097429393462",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -416,6 +461,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Zapling = {
 		image = "rbxassetid://78801270348300", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://79058615872748",
+		shades = "rbxassetid://96538242131079", -- merge/zapling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(95, 83), -- open-mouth frame: where the shot starts, in frame px
@@ -423,6 +469,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Puffcloud = {
 		image = "rbxassetid://80297781953698", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://98520021602033",
+		shades = "rbxassetid://72901508002958", -- merge/puffcloud.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(97, 75), -- open-mouth frame: where the shot starts, in frame px
@@ -430,6 +477,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Gustlet = {
 		image = "rbxassetid://99323587407038", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://127871457283291",
+		shades = "rbxassetid://73232873746447", -- merge/gustlet.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		flies = true, -- wings spread or floating: stands above the squad in battle
@@ -438,6 +486,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Rockvolt = {
 		image = "rbxassetid://133949541187899", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://98091089054555",
+		shades = "rbxassetid://78993454467580", -- merge/rockvolt.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -446,6 +495,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Stormpaw = {
 		image = "rbxassetid://122998299687793", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://120323318940018",
+		shades = "rbxassetid://81480549183471", -- merge/stormpaw.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(92, 86), -- open-mouth frame: where the shot starts, in frame px
@@ -453,6 +503,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Galeharrow = {
 		image = "rbxassetid://109403659664873", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://99364747380877",
+		shades = "rbxassetid://108062140927749", -- merge/galeharrow.png
 		aura = "rbxassetid://127920810061339",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -462,6 +513,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Spirecrag = {
 		image = "rbxassetid://125546658447605", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://117545397030327",
+		shades = "rbxassetid://128181032643754", -- merge/spirecrag.png
 		aura = "rbxassetid://128161542225518",
 		size = 192,
 		bust = Vector2.new(150, 125), -- head centre in the frame, for close-up portraits
@@ -472,6 +524,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Cyclorax = {
 		image = "rbxassetid://127542592057998", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://88183631925836",
+		shades = "rbxassetid://94316482241872", -- merge/cyclorax.png
 		aura = "rbxassetid://111241405871933",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -482,6 +535,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Voltharion = {
 		image = "rbxassetid://134166682326214", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://114499099120981",
+		shades = "rbxassetid://113931181022020", -- merge/voltharion.png
 		aura = "rbxassetid://112939019684199",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -492,6 +546,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Halopup = {
 		image = "rbxassetid://113762001323778", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://84217482631372",
+		shades = "rbxassetid://86580378603035", -- merge/halopup.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(90, 90), -- open-mouth frame: where the shot starts, in frame px
@@ -499,6 +554,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Featherkin = {
 		image = "rbxassetid://134372323531125", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://88670906832166",
+		shades = "rbxassetid://81670937141648", -- merge/featherkin.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -507,6 +563,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Chimeling = {
 		image = "rbxassetid://89974164141387", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://110098349021292",
+		shades = "rbxassetid://82189501593435", -- merge/chimeling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(94, 87), -- open-mouth frame: where the shot starts, in frame px
@@ -514,6 +571,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Sunspark = {
 		image = "rbxassetid://101123714245450", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://92597141164824",
+		shades = "rbxassetid://129446979741625", -- merge/sunspark.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -522,6 +580,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Dawnfeather = {
 		image = "rbxassetid://136351704957956", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://103650405481701",
+		shades = "rbxassetid://102230789997448", -- merge/dawnfeather.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -530,6 +589,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Pegasyr = {
 		image = "rbxassetid://128016791133181", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://92590929598253",
+		shades = "rbxassetid://86626459910915", -- merge/pegasyr.png
 		aura = "rbxassetid://78455396012982",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -540,6 +600,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Solmane = {
 		image = "rbxassetid://104914815391091", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://124551315577791",
+		shades = "rbxassetid://88742906955199", -- merge/solmane.png
 		aura = "rbxassetid://127154689075550",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -549,6 +610,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Empyrix = {
 		image = "rbxassetid://126722366397278", -- sheet: 4 x 2 cells, 6-step wing beat (5 drawings), open mouth in (3, 1)
 		flash = "rbxassetid://135301810215125",
+		shades = "rbxassetid://72189375373128", -- merge/empyrix.png
 		aura = "rbxassetid://101699555833129",
 		size = 192,
 		bust = Vector2.new(133, 59), -- head centre in the frame, for close-up portraits
@@ -560,6 +622,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Lumenara = {
 		image = "rbxassetid://110757466242515", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://140378611445040",
+		shades = "rbxassetid://124462334347088", -- merge/lumenara.png
 		aura = "rbxassetid://75096076051099",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -570,6 +633,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Gloomlet = {
 		image = "rbxassetid://125088595053643", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://124859678362042",
+		shades = "rbxassetid://133641896760946", -- merge/gloomlet.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(93, 86), -- open-mouth frame: where the shot starts, in frame px
@@ -577,6 +641,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Shellbit = {
 		image = "rbxassetid://126355477168757", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://76591939304046",
+		shades = "rbxassetid://94753730528857", -- merge/shellbit.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		mouth = Vector2.new(92, 71), -- open-mouth frame: where the shot starts, in frame px
@@ -584,6 +649,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Wispling = {
 		image = "rbxassetid://132187245372076", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://101666064522958",
+		shades = "rbxassetid://74704692854080", -- merge/wispling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		flies = true, -- wings spread or floating: stands above the squad in battle
@@ -592,6 +658,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Riftpup = {
 		image = "rbxassetid://102708625917098", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://77975337187670",
+		shades = "rbxassetid://103270366995965", -- merge/riftpup.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -600,6 +667,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Starveil = {
 		image = "rbxassetid://122784189331658", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://119665035151627",
+		shades = "rbxassetid://94973799506400", -- merge/starveil.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
 		flies = true, -- wings spread or floating: stands above the squad in battle
@@ -608,6 +676,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Nullhound = {
 		image = "rbxassetid://82874817043404", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://127431138544557",
+		shades = "rbxassetid://88792104998227", -- merge/nullhound.png
 		aura = "rbxassetid://95310962819638",
 		size = 128,
 		bust = Vector2.new(117, 82), -- head centre in the frame, for close-up portraits
@@ -618,6 +687,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Eclipsarch = {
 		image = "rbxassetid://113486384363521", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://120282963511579",
+		shades = "rbxassetid://80510542415773", -- merge/eclipsarch.png
 		aura = "rbxassetid://95213060873363",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -628,6 +698,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Constellith = {
 		image = "rbxassetid://114488939657738", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://127037759456753",
+		shades = "rbxassetid://133868494082119", -- merge/constellith.png
 		aura = "rbxassetid://102048040023441",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -637,6 +708,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Oblivyx = {
 		image = "rbxassetid://128686302780442", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://85587246419310",
+		shades = "rbxassetid://90356396866986", -- merge/oblivyx.png
 		aura = "rbxassetid://138370771138901",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -646,6 +718,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Rimeclaw = {
 		image = "rbxassetid://103511453920812", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://89444042218201",
+		shades = "rbxassetid://126780723691366", -- merge/rimeclaw.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -654,6 +727,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Shardling = {
 		image = "rbxassetid://93475402890828", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://132398424744964",
+		shades = "rbxassetid://108094573769411", -- merge/shardling.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -662,6 +736,7 @@ local SpriteSheets: { [string]: Sheet } = {
 	Snowpuff = {
 		image = "rbxassetid://90755261689215", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://126747904430997",
+		shades = "rbxassetid://138986571686960", -- merge/snowpuff.png
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 1), Vector2.new(1, 1), Vector2.new(0, 1), Vector2.new(2, 1) }, attack = { Vector2.new(3, 1) } },
 		fps = 8,
@@ -673,6 +748,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(94, 62),
 		image = "rbxassetid://121090134735919", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://98607878289880",
+		shades = "rbxassetid://132993303231902", -- merge/sugarmaw_baby.png
 		aura = "rbxassetid://70821050775617",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -682,6 +758,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(135, 117),
 		image = "rbxassetid://102770134221830", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://117061418730511",
+		shades = "rbxassetid://136307665474903", -- merge/sugarmaw_young.png
 		aura = "rbxassetid://91538025687463",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -691,6 +768,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(152, 96),
 		image = "rbxassetid://127270911978128", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://103723449008825",
+		shades = "rbxassetid://101815792675111", -- merge/sugarmaw.png
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -700,6 +778,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(152, 96),
 		image = "rbxassetid://90291634058661", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://100508215730262",
+		shades = "rbxassetid://123656289448088", -- merge/sugarmawmint.png
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -709,6 +788,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(152, 96),
 		image = "rbxassetid://81552171318765", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://88145051017235",
+		shades = "rbxassetid://129598776133189", -- merge/sugarmawcinnamon.png
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -718,6 +798,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(152, 96),
 		image = "rbxassetid://72263184376849", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://96561543398748",
+		shades = "rbxassetid://85955043391003", -- merge/sugarmawlicorice.png
 		aura = "rbxassetid://127921605063892",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -727,6 +808,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(100, 55),
 		image = "rbxassetid://74597889007774", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://130292226391185",
+		shades = "rbxassetid://86382604670984", -- merge/gingerscale.png
 		aura = "rbxassetid://105621019714400",
 		size = 128,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
@@ -736,6 +818,7 @@ local SpriteSheets: { [string]: Sheet } = {
 		bust = Vector2.new(142, 56),
 		image = "rbxassetid://106317171855286", -- sheet: 4 x 2 frames (anim/build_sheets.py)
 		flash = "rbxassetid://81455210535305",
+		shades = "rbxassetid://87686409641589", -- merge/hollyhorn.png
 		aura = "rbxassetid://88166908430827",
 		size = 192,
 		frames = { idle = { Vector2.new(0, 0) }, walk = { Vector2.new(0, 0) }, attack = { Vector2.new(3, 1) } },
