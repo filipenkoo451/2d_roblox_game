@@ -554,7 +554,7 @@ function Kit.dragon(self: Kit, parent: Instance, x: number, y: number, size: num
 				end
 				lookTier, lookArt = wanted, art
 				-- Small cards keep the shine still: a full list would run a tween for each.
-				look = if wanted > 0 then MergeLook.layers(holder, sheet.flash, wanted, UDim.new(0, self:px(1)), 1, size >= 88) else {}
+				look = if wanted > 0 then MergeLook.layers(holder, sheet.flash, wanted, UDim.new(0, self:px(1)), 1, size >= 88, element == "Shadow") else {}
 			end
 			local drawn = { holder, image }
 			table.move(look, 1, #look, 3, drawn)

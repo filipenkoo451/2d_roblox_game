@@ -187,6 +187,25 @@ return function()
 		noErrors(world)
 	end)
 
+	test("a hatched copy names the merge that is waiting before the one after it", function()
+		local world, _, config, player, data = setup("Hatcher")
+		equal(config.copyNote(3, 0), "copy 3 of 5 for Golden", "too few")
+		equal(config.copyNote(5, 0), "copy 5, Golden is ready!", "just enough")
+		equal(config.copyNote(9, 0), "copy 9, Golden is ready!", "more than enough, not merged yet")
+		equal(config.copyNote(9, 1), "copy 9 of 25 for Diamond", "Golden already")
+		equal(config.copyNote(130, 3), nil, "a Rainbow")
+		data.dragons.moss = { id = "Mossling", rarity = "Common", stars = 5, copies = 8, tier = 1, level = 1, gear = {}, gotAt = 0 }
+		data.eggs.last = { rarity = "Common", dragonId = "Mossling", world = 1, source = "Wave", gotAt = 0, instant = true }
+		world.advance(5)
+		local told = nil
+		for _, event in world.eventsOf("EggHatched", player) do
+			told = if event.data.dragonUid == "moss" then event.data else told
+		end
+		equal(told and told.copies, 9, "the copies the client hears")
+		equal(told.tier, 1, "the tier the client hears")
+		noErrors(world)
+	end)
+
 	test("every dragon has the white picture the merged looks are drawn with", function()
 		local world = Player.server()
 		local sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")

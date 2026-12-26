@@ -30,8 +30,9 @@ local Reveal = {}
 Reveal.WORLD_SECONDS = 5 -- long enough to read two lines
 
 -- For a copy of a dragon the player owns: `stars` it has now, unless it had all 5 already.
--- `copies` counts every one the player has had, this one included.
-export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, copies: number? }
+-- `copies` counts every one the player has had, this one included, and
+-- `tier` is how far the one they own is merged.
+export type Prize = { name: string, art: string, rarity: string, element: string, isNew: boolean?, stars: number?, copies: number?, tier: number? }
 export type Merged = { name: string, art: string, element: string, tier: number }
 export type Evolved = { name: string, art: string, element: string, tier: number?, stage: string, from: string, gain: number }
 
@@ -200,9 +201,9 @@ function Reveal.hatch(kit: Kit.Kit, gui: ScreenGui, prize: Prize, eggIcon: strin
 		line(string.upper(prize.name), 74, 3, C.white)
 		line(string.upper(prize.rarity), 98, 2, colorOf(prize.rarity))
 		local copies = prize.copies or 1
-		local goal = CombatConfig.mergeGoal(copies)
-		if copies > 1 and goal then
-			line(`COPY {copies} OF {goal.copies} FOR {string.upper(goal.name)}`, if prize.stars then 130 else 118, 1, C.gold)
+		local note = CombatConfig.copyNote(copies, prize.tier)
+		if copies > 1 and note then
+			line(string.upper(note), if prize.stars then 130 else 118, 1, C.gold)
 		end
 		if prize.stars then
 			line(`YOUR {string.upper(prize.name)} NOW HAS {prize.stars} {if prize.stars == 1 then "STAR" else "STARS"} AND IS STRONGER!`, 118, 1, C.gold)

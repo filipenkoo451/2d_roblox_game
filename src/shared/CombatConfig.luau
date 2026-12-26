@@ -378,14 +378,14 @@ CombatConfig.MergeTiers = {
 	{ name = "Rainbow", copies = 125, bonus = 1.8 },
 }
 
--- The first tier that needs at least this many copies: "copy 12 of 25". nil past the last.
-function CombatConfig.mergeGoal(copies: number): any
-	for _, tier in CombatConfig.MergeTiers do
-		if copies <= tier.copies then
-			return tier
-		end
+-- What a new copy means for a dragon of this merge tier: "copy 12 of 25 for Diamond", or that
+-- a merge is waiting. nil for a Rainbow, which has nothing left to merge into.
+function CombatConfig.copyNote(copies: number, tier: number?): string?
+	local goal = CombatConfig.MergeTiers[(tier or 0) + 1]
+	if not goal then
+		return nil
 	end
-	return nil
+	return if copies >= goal.copies then `copy {copies}, {goal.name} is ready!` else `copy {copies} of {goal.copies} for {goal.name}`
 end
 
 -- A dragon's merge tier (0 = normal), whatever the save holds.
