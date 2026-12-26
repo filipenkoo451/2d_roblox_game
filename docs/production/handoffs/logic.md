@@ -67,7 +67,7 @@ The squad changes take effect at the next wave.
 |---|---|
 | `State` | The whole state (below). Sent on join and after every change |
 | `EggDropped` | `{ uid, rarity, source }` (`Wave`, `Boss`, `Tutorial`) |
-| `EggHatched` | `{ eggUid, dragonUid, dragonId, rarity, outcome = "new" \| "star" \| "essence", stars, replaced? }` |
+| `EggHatched` | `{ eggUid, dragonUid, dragonId, rarity, outcome = "new" \| "star" \| "copy", stars, copies, tier, replaced? }` |
 | `SquadChanged` | `{ added, replaced, text }`: the tutorial Mythic took a squad place (`text` like "Pyrecrest took Cinderpup's place in your squad"; the controller shows it as a toast) |
 | `DragonsGranted` | `{ source, results = { { uid, dragonId, outcome } } }` (summons, products) |
 

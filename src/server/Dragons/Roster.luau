@@ -965,6 +965,7 @@ local function hatch(player: Player, data: any, eggUid: string)
 		outcome = outcome,
 		stars = data.dragons[uid].stars,
 		copies = copiesOf(data.dragons[uid]),
+		tier = CombatConfig.mergeTier(data.dragons[uid].tier),
 		replaced = replaced, -- { uid, dragonId } it took the place of, or nil
 	})
 	if replaced then

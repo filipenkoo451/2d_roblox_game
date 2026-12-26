@@ -20,6 +20,10 @@ type Style = {
 	colors: { { any } }, -- { place 0 to 1, colour }, along the picture
 	clear: number, -- how see-through the colour layer is
 	shine: number?, -- the same for the bright band in the middle, if it has one
+	-- For Shadow dragons: a clearer layer, or their black, faces and scales wash out. The others
+	-- need the stronger one, or red dragons don't look golden or icy.
+	darkClear: number,
+	darkShine: number?,
 }
 
 local STYLES: { Style } = {
@@ -29,6 +33,8 @@ local STYLES: { Style } = {
 		colors = { { 0, rgb(255, 196, 40) }, { 0.44, rgb(255, 196, 40) }, { 0.5, rgb(255, 255, 220) }, { 0.56, rgb(255, 196, 40) }, { 1, rgb(255, 196, 40) } },
 		clear = 0.6,
 		shine = 0.35,
+		darkClear = 0.8,
+		darkShine = 0.5,
 	},
 	{
 		edge = rgb(150, 235, 255),
@@ -36,12 +42,15 @@ local STYLES: { Style } = {
 		colors = { { 0, rgb(140, 230, 255) }, { 0.44, rgb(140, 230, 255) }, { 0.5, rgb(255, 255, 255) }, { 0.56, rgb(140, 230, 255) }, { 1, rgb(140, 230, 255) } },
 		clear = 0.4,
 		shine = 0.15,
+		darkClear = 0.6,
+		darkShine = 0.35,
 	},
 	{
 		edge = rgb(255, 255, 255), -- takes the rainbow below
 		body = rgb(255, 255, 255),
 		colors = { { 0, rgb(255, 60, 70) }, { 0.18, rgb(255, 60, 70) }, { 0.32, rgb(255, 160, 30) }, { 0.45, rgb(255, 240, 50) }, { 0.58, rgb(50, 235, 110) }, { 0.7, rgb(50, 170, 255) }, { 0.85, rgb(200, 80, 255) }, { 1, rgb(255, 70, 190) } },
 		clear = 0.55,
+		darkClear = 0.65,
 	},
 }
 local RAINBOW = 3
@@ -49,7 +58,7 @@ local SHINE_SECONDS = 1.1
 local SHINE_PAUSE = 1.6
 local EDGES = { Vector2.new(-1, 0), Vector2.new(1, 0), Vector2.new(0, -1), Vector2.new(0, 1) }
 
-local function gradient(parent: Instance, style: Style, withShine: boolean): UIGradient
+local function gradient(parent: Instance, style: Style, withShine: boolean, dark: boolean): UIGradient
 	local new = Instance.new("UIGradient")
 	local points = {}
 	for i, point in style.colors do
@@ -57,16 +66,18 @@ local function gradient(parent: Instance, style: Style, withShine: boolean): UIG
 	end
 	new.Color = ColorSequence.new(points)
 	new.Rotation = 30
-	if withShine and style.shine then
+	local clear = if dark then style.darkClear else style.clear
+	local shine = if dark then style.darkShine else style.shine
+	if withShine and shine then
 		new.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, style.clear),
-			NumberSequenceKeypoint.new(0.44, style.clear),
-			NumberSequenceKeypoint.new(0.5, style.shine),
-			NumberSequenceKeypoint.new(0.56, style.clear),
-			NumberSequenceKeypoint.new(1, style.clear),
+			NumberSequenceKeypoint.new(0, clear),
+			NumberSequenceKeypoint.new(0.44, clear),
+			NumberSequenceKeypoint.new(0.5, shine),
+			NumberSequenceKeypoint.new(0.56, clear),
+			NumberSequenceKeypoint.new(1, clear),
 		})
 	elseif withShine then
-		new.Transparency = NumberSequence.new(style.clear)
+		new.Transparency = NumberSequence.new(clear)
 	end
 	new.Parent = parent
 	return new
@@ -82,7 +93,8 @@ end
 -- belongs in between. `edge` is how far the edge stands out, on both axes. Returns the layers:
 -- they show the same frame as the dragon, so whoever moves its ImageRectOffset moves theirs.
 -- `moves`: the shine runs over the dragon (one tween; off for small cards).
-function MergeLook.layers(parent: Instance, flashImage: string, tier: number, edge: UDim, z: number, moves: boolean): { ImageLabel }
+-- `dark`: a Shadow dragon, which gets the clearer layer.
+function MergeLook.layers(parent: Instance, flashImage: string, tier: number, edge: UDim, z: number, moves: boolean, dark: boolean): { ImageLabel }
 	local style = STYLES[tier]
 	local layers: { ImageLabel } = {}
 	if not style or flashImage == "" then
@@ -105,11 +117,11 @@ function MergeLook.layers(parent: Instance, flashImage: string, tier: number, ed
 		image.ImageColor3 = style.edge
 		image.Position = UDim2.new(side.X * edge.Scale, side.X * edge.Offset, side.Y * edge.Scale, side.Y * edge.Offset)
 		if tier == RAINBOW then
-			gradient(image, style, false)
+			gradient(image, style, false, dark)
 		end
 	end
 	local top = layer("MergeColor", z + 2)
-	local shine = gradient(top, style, true)
+	local shine = gradient(top, style, true, dark)
 	if style.shine then
 		shine.Offset = Vector2.new(-1, 0) -- out of the picture, unless it runs over the dragon
 	end
@@ -132,11 +144,11 @@ end
 -- Dresses a battle sprite made by PixelSprites.buildImage. Its Body keeps its place and its
 -- movements, but the picture is drawn by a child of it, between the edge and the colour.
 -- Returns every layer that has to follow the Body's frame.
-function MergeLook.wear(body: ImageLabel, sheet: any, tier: number): { ImageLabel }
+function MergeLook.wear(body: ImageLabel, sheet: any, tier: number, dark: boolean): { ImageLabel }
 	if not STYLES[tier] or type(sheet.flash) ~= "string" then
 		return {}
 	end
-	local layers = MergeLook.layers(body, sheet.flash, tier, UDim.new(2 / sheet.size, 0), 1, true)
+	local layers = MergeLook.layers(body, sheet.flash, tier, UDim.new(2 / sheet.size, 0), 1, true, dark)
 	local picture = Instance.new("ImageLabel")
 	picture.Name = "Picture"
 	picture.BackgroundTransparency = 1

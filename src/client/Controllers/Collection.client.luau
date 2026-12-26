@@ -719,6 +719,7 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			isNew = data.outcome == "new",
 			stars = if data.outcome == "star" then data.stars else nil,
 			copies = data.copies,
+			tier = data.tier,
 		})
 	elseif kind == "DragonMerged" then
 		local def = Dragons.List[data.dragonId]
