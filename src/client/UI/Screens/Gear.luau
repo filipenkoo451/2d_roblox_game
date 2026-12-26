@@ -110,6 +110,8 @@ local function build(ctx: Context.Context, content: Frame)
 		tabs[i] = { id = id, root = root }
 	end
 	addTab(1, nil, nil)
+	-- In the window's title bar, above the bag.
+	local fullText = kit:text(content, "BAG FULL: SALVAGE OR FUSE SOME", 256, -17, 270, 9, { color = C.bad })
 	for i, def in Theme.GearSlots do
 		addTab(i + 1, def.id, def.icon)
 	end
@@ -251,6 +253,7 @@ local function build(ctx: Context.Context, content: Frame)
 			return
 		end
 		dragonUid = dragon.uid
+		fullText.Visible = state.gearFull == true
 		name.Text = Parts.cardName(dragon.name, 12)
 		rarityText.Text = string.upper(dragon.rarity) .. " LV" .. dragon.level
 		rarityText.TextColor3 = Theme.Rarity[dragon.rarity]
@@ -377,7 +380,7 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 	refresh()
 	return function(changed: Context.Changed?)
-		if not changed or changed.gear or changed.dragons or changed.player or changed.tutorial then
+		if not changed or changed.gear or changed.gearFull or changed.dragons or changed.player or changed.tutorial then
 			refresh()
 		end
 	end
