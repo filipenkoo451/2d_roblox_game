@@ -40,12 +40,13 @@ For the rest of the game:
 
 | Action | Payload | Gives back |
 |---|---|---|
-| `GetState` | none | Gems, `summonGems`, Star Dust, free summons, skips, `passes` (with trials), `ownedPasses`, `banners` |
+| `GetState` | none | Gems, `summonGems`, Star Dust, free summons, skips, `passes` (with trials), `ownedPasses`, `packsReady`, `banners` |
 | `Summon` | `bannerId`, `count` (1 or 10), `free` | `results`, and `banner` with the new odds |
 | `ExchangeDust` | `bannerId`, `dragonId` | the dragon |
 | `QuoteHatchSkip` | `eggUid` | price, `productKey`, and `odds` or `dragonId` |
 | `SkipHatch` | `eggUid`, `with` ("Skip", "Gems", "Robux") | ok. Needs a quote first |
-| `BuyGems`, `BuyPass` | `key` | opens Roblox's purchase window |
+| `BuyGems` | `key` of a Gem pack or the Hatchery Pack | opens Roblox's purchase window |
+| `BuyPass` | `key` | opens Roblox's purchase window, or an error if the pass is owned or its offer has ended |
 
 The screens must:
 - Show `rarityOdds`, `pityLeft` and a "Details" button with `dragonOdds` before the player pays. For a 10-summon, also show `tenthRarityOdds` and `tenthDragonOdds` ("10th summon if the first 9 are all below Rare").
@@ -54,4 +55,6 @@ The screens must:
 - When `paidRandomAllowed` is false, show `summonGems` as the balance on the Summon screen, and say on the Gem packs that these Gems can't be used for summons.
 - Show prices from `MarketplaceService:GetProductInfoAsync`, not from the config, and hide anything whose id is 0.
 
-Player attributes: `Gems`, `StarDust`, `Pass_VIP` and one for each other pass.
+Packs (`Products.Packs`) are passes that give a fixed dragon, Gems and sometimes Instant Hatches, once per player. A pack with `endsAt` is limited: the server refuses `BuyPass` after that time. An owner always gets the contents, also when they join after the end.
+
+Player attributes: `Gems`, `StarDust`, `HatchSkips` (all Instant Hatches together), `Pass_VIP` and one for each other pass.
