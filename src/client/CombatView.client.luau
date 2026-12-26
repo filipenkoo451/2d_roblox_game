@@ -1102,6 +1102,9 @@ remote.OnClientEvent:Connect(function(kind: string, data)
 	end
 end)
 
+-- Seconds the once-per-visit "bag full" toast waits, so the find's toast doesn't replace it.
+local BAG_FULL_TOAST_DELAY = 2
+
 -- Collection news (the GUI's screens read the full state themselves).
 collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	-- (Hatches get the full reveal from Controllers/Collection.)
@@ -1110,10 +1113,12 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	elseif kind == "EggDropped" then
 		Hud.showToast(string.upper(data.rarity) .. " egg found!")
 	elseif kind == "BagFull" then
-		-- Sent once per bag per visit: from now on finds make room by themselves.
-		Hud.showToast(if data.bag == "eggs"
+		-- Sent once per bag per visit: from now on finds make room by themselves. It comes with
+		-- the find's own "EGG FOUND!" toast, so it waits BAG_FULL_TOAST_DELAY to be read.
+		local text = if data.bag == "eggs"
 			then "Egg bag full! Your lowest spare eggs now become Gold"
-			else "Gear bag full! Your weakest spare gear now becomes Essence")
+			else "Gear bag full! Your weakest spare gear now becomes Essence"
+		task.delay(BAG_FULL_TOAST_DELAY, Hud.showToast, text)
 	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]
 		local name = if def then def.displayName else data.dragonId
