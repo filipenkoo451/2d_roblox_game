@@ -54,6 +54,7 @@ local ACTION_SOUNDS = {
 	togglePet = "Equip",
 	toggleTeam = "Equip",
 	swapTeam = "Equip",
+	setTeam = "Equip",
 	placeEgg = "EggWobble",
 	upgradeGear = "Upgrade",
 	levelDragon = "Upgrade",
