@@ -101,6 +101,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local icon = kit:image(root, "pet", 9, 7, 36, 36)
 		local star = kit:icon(root, "star", 40, 4, 1, C.gold)
 		local count = kit:text(root, "", 0, 45, 49, 9, { align = "right", outline = true })
+		local canMerge = kit:image(root, "plus", 39, 4, 10, 10, C.good)
 		local worn = kit:image(root, "check", 4, 4, 10, 8, C.good)
 		local ring = kit:image(root, "select", -1, -1, 55, 60)
 		return function(entry: Entry)
@@ -114,7 +115,11 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 			icon.ImageTransparency = if own then 0 else 0.25
 			star.Visible = own ~= nil and own.golden
-			count.Text = if own and own.count > 1 then "X" .. own.count else ""
+			-- How many of the five for a golden one: "3/5".
+			local ready = Parts.petReady(own)
+			count.Text = if not own then "" elseif not own.golden then own.count .. "/" .. Pets.MERGE_COUNT elseif own.count > 1 then "X" .. own.count else ""
+			count.TextColor3 = if ready then C.gold else C.white
+			canMerge.Visible = ready
 			worn.Visible = own ~= nil and own.equipped
 			ring.Visible = id == selected and not showOdds
 		end
@@ -131,8 +136,8 @@ local function build(ctx: Context.Context, content: Frame)
 	local goldenTitle = kit:text(info, "AS GOLDEN PET", 90, 64, 128, 9, { color = C.muted })
 	local goldenBuff = kit:text(info, "", 90, 75, 128, 9, { color = C.gold })
 	local blurb = kit:text(info, "", 8, 88, 210, 22, { color = C.muted, wrap = true })
-	kit:text(info, "SAME PETS", 10, 115, 80, 9, { color = C.muted })
-	local mergeBar = kit:bar(info, 90, 112, 126, 14, C.gold, true)
+	local mergeText = kit:text(info, "", 8, 115, 136, 9)
+	local mergeBar = kit:bar(info, 150, 112, 66, 14, C.gold, true)
 	local wear = kit:button(info, 8, 130, 102, 28, {
 		onTap = function()
 			ctx.act("togglePet", selected)
@@ -261,7 +266,10 @@ local function build(ctx: Context.Context, content: Frame)
 		wear.setText(if with then "REST" elseif full then "NO ROOM" else "BRING")
 		wear.setColor(if with then C.red else C.blue)
 		wear.setEnabled(with or (own ~= nil and #equipped < state.petSlots))
-		merge.setEnabled(not golden and count >= Pets.MERGE_COUNT)
+		local ready = Parts.petReady(own)
+		mergeText.Text = if golden then "FULLY MERGED" elseif ready then "READY TO MERGE!" else `{Pets.MERGE_COUNT} SAME = 1 GOLDEN`
+		mergeText.TextColor3 = if ready then C.good else C.gold
+		merge.setEnabled(ready)
 	end
 	refresh()
 	return function(changed: Context.Changed?)

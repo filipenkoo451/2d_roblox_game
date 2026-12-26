@@ -441,7 +441,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 			onlineText.Text = state.social.online .. " ONLINE"
 			friendsText.Text = "+" .. math.floor(state.social.friendsBoost * 100 + 0.5) .. "%"
 		end
-		if changed.season or changed.badges or changed.eggs or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex or changed.summon or changed.tutorial then
+		if changed.season or changed.badges or changed.eggs or changed.pets or changed.nests or changed.autoNest or changed.rush or changed.secret or changed.daily or changed.levelAll or changed.codex or changed.summon or changed.tutorial then
 			-- The Eggs tile also calls when an egg could go into a nest right now.
 			local emptyNest = false
 			local rush, secret = state.rush, state.secret
@@ -466,9 +466,13 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 					end
 				end
 			end
+			local petCalls = false -- five of the same pet: one golden one
+			for _, pet in state.pets do
+				petCalls = petCalls or Parts.petReady(pet)
+			end
 			local altar = state.summon.open and state.summon.free > 0 and (state.tutorial == nil or state.tutorial.altarOpen)
 			for id, tile in tiles do
-				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls) or (id == "Season" and seasonCalls == true) or (id == "Summon" and altar)
+				tile.dot.Visible = state.badges[id] == true or (id == "Dragons" and state.levelAll ~= nil and state.levelAll.levels > 0) or (id == "Pets" and petCalls) or (id == "Eggs" and emptyNest and #state.eggs > 0 and not state.autoNest) or (id == "Bosses" and bossCalls) or (id == "Quests" and questCalls) or (id == "Codex" and codexCalls) or (id == "Season" and seasonCalls == true) or (id == "Summon" and altar)
 			end
 		end
 		if changed.dragons or changed.team or changed.fighting then
