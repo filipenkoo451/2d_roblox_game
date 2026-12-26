@@ -1,6 +1,6 @@
 # The Roblox page
 
-Prepared, not published. Nothing here has been uploaded. Publishing needs Filip's go-ahead.
+Filip approved the page five, icon, name, genre and description for upload on 2026-12-26. Making the game public still needs Filip's go-ahead.
 
 Pictures are in `assets/store/` and are built from the game's own sprites by `python3 assets/store/build_store.py`. The lettering is the font Jersey 25 (free under the OFL, licence next to it).
 
@@ -33,27 +33,20 @@ A Roblox search on that day showed at least six other games with this name, so t
 
 The dragons, bosses, eggs and worlds are the ones in the game. The poses are staged, and the starters in thumbnail 2 are drawn larger than in play.
 
-## Ad and home-page set (first version, 2026-12-25)
+## Ad and home-page set (chosen 2026-12-26)
 
-Seven different ideas in `assets/store/ads/`, built by `python3 assets/store/build_ads.py`. They are meant to be tested against each other. Nothing is uploaded, and Filip has not approved them yet.
+Files: `assets/store/thumbnails/`, 1920 x 1080, each under 1 MB. Drawn fresh for this size from our own dragons, not enlarged from the sprites. Filip rejected a first set of enlarged sprites, marked favourites among 38 new pictures and approved the page five on 2026-12-26.
 
-| File | Idea | Why it might win |
-|---|---|---|
-| `ad_giant` | A baby breathes frost at Vulkarra's huge head | One clear story, hot against cold colours |
-| `ad_hatch` | Babies stare at a cracking Mythic egg | Curiosity: the picture does not show what is inside |
-| `ad_pick` | The three starters | A choice the player really makes in the first minute |
-| `ad_roar` | Blazehorn close up | Matches the icon |
-| `ad_rarity` | A Common next to a Secret | Shows the collecting goal |
-| `ad_fight` | A squad of four against the World 1 boss | Closest to play |
-| `ad_winter` | Snowpuff and Hollyhorn in World 2 | Only until the event ends on February 14, 2027 |
+| Use | Pictures |
+|---|---|
+| Roblox page and home page | 13 oops, 14 winter event, 15 common and secret, 17 70+ dragons, 38 dream team |
+| First ads | 01, 05, 06, 13, 15, 16, 17, 34, 37, 38 |
 
-Checked on 2026-12-25:
-
-- Ad pictures and home-page thumbnails are 16:9, 1920 x 1080. The home page takes 2 to 5 active ones, under 3 MB each. A campaign takes up to 25, shown evenly, with results for each picture ([thumbnails](https://create.roblox.com/docs/production/promotion/thumbnails), [Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Review can take 48 hours.
-- Two counts of popular games found that most have one big subject and few or no words ([905 games](https://clipclip.io/guides/roblox-thumbnail-ctr), [1,000 games](https://vizzbees.com/blog/what-makes-a-high-ctr-thumbnail)). Both come from companies that sell thumbnail tools and neither has click data, so our own test decides.
-- Not checked: Roblox's newest ad policy post, because the developer forum was down.
-
-Everything shown is in the game, but the scenes are staged: the long breath beams are drawn for the picture, and in play the dragons fire shots. Watch how many players leave in the first minute, not only the clicks.
+- After February 14, 2027, swap 14 (winter event) for another one, for example 06.
+- "1 IN 5,000" (05) is the real Secret chance at the Summon Altar. Change or remove the picture if the odds change. "70+ dragons" is true with 78.
+- No picture may suggest that a baby grows into another dragon: the game doesn't have that, except for Sugarmaw.
+- Roblox's limits (checked 2026-12-25): 2 to 5 active home-page thumbnails under 3 MB each; up to 25 pictures in a campaign, shown evenly, with results for each ([thumbnails](https://create.roblox.com/docs/production/promotion/thumbnails), [Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Review can take 48 hours.
+- Which picture wins is unknown until real players see them. Watch how many players leave in the first minute, not only the clicks.
 
 ## Description
 
@@ -69,13 +62,13 @@ Compared with the version of December 22, the winter event and "70+ dragons" are
 | Where on Roblox | What |
 |---|---|
 | Name | Dragon Hatchers |
+| Genre | Simulation, Idle |
 | Icon | `assets/store/icon_c_roar.png` (512 x 512) |
 | Description | `assets/store/page/description_winter.txt` |
-| Game page and home page thumbnails | the ones Filip picks from `assets/store/ads/` (2 to 5 on the home page) |
-| Ad campaign pictures | the same ones; review can take 48 hours |
+| Game page and home page thumbnails | `assets/store/thumbnails/` 13, 14, 15, 17, 38 |
+| Ad campaign pictures | see the table above; review can take 48 hours |
 
 ## Before publishing
 
 - Check that everything in the description works in the build that goes live, including a real phone and tablet (so far only checked at phone size in Studio).
 - Fill in Roblox's content questionnaire with Filip's answers.
-- Upload only after Filip has picked the thumbnails and said yes to changing the page.
