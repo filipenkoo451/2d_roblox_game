@@ -151,6 +151,7 @@ local function toGear(uid: string, item: any)
 		level = item.level,
 		maxLevel = item.maxLevel or Gear.MAX_LEVEL,
 		stat = table.concat(mainLines, " "),
+		stats = item.stats, -- the raw numbers, for "Equip best"
 		bonuses = bonuses,
 		ability = abilityName(item),
 		abilityText = abilityText(item),
@@ -447,6 +448,11 @@ end
 -- "Join squad" with a full squad: the new dragon takes the old one's place.
 (Hud.actions :: any).swapTeam = function(outUid: string, inUid: string)
 	result(ask("SwapSquad", { outUid = outUid, inUid = inUid }))
+end
+
+-- "Equip best": the whole squad at once, the toughest dragon first.
+(Hud.actions :: any).setTeam = function(team: { string })
+	result(ask("SetTeam", { team = team }), "Your best squad fights from the next wave")
 end
 
 Hud.actions.equipGear = function(dragonUid: string, gearUid: string)

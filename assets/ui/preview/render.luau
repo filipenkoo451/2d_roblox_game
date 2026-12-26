@@ -500,6 +500,18 @@ for _, device in DEVICES do
 	world.gui.GameUi.Reveal:Destroy()
 	store:patch({ dragons = oldDragons, player = oldPlayer, levelAll = levelAll })
 	app.close()
+	-- "Equip best": one tap, then there is nothing better left to put in.
+	local oldTeam = store.state.team
+	store:patch({ team = { store.state.dragons[#store.state.dragons].uid } })
+	app.open("Dragons")
+	save(world, device, "equip_best_before")
+	tap(world, "EQUIP BEST")
+	world.advance(1)
+	save(world, device, "equip_best")
+	assert(#store.state.team == store.state.teamSize, "Equip best left a place in the squad empty")
+	tap(world, "BEST SQUAD")
+	store:patch({ team = oldTeam })
+	app.close()
 	app.open("Pets")
 	tap(world, "SHOW CHANCES")
 	save(world, device, "pet_odds")
