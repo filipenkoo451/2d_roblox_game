@@ -94,7 +94,10 @@ def draw(canvas, node, px, py, pw, ph, s, clip, path, shot):
         w, h = a * pw + b * s, c * ph + d * s
         a, b, c, d = node.get("Position", [0, 0, 0, 0])
         ax, ay = node.get("AnchorPoint", [0, 0])
+        grow = next((c.get("Scale", 1) for c in node["children"] if c["class"] == "UIScale"), 1)
+        w, h = w * grow, h * grow
         x, y = px + a * pw + b * s - ax * w, py + c * ph + d * s - ay * h
+        s *= grow
     ix, iy, iw, ih = round(x), round(y), round(x + w) - round(x), round(y + h) - round(y)
     name = path + "/" + node.get("Name", cls)
     layer = None

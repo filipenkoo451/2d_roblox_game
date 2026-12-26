@@ -3,6 +3,7 @@
 -- All positions and sizes are in art pixels; `k` screen pixels are drawn for each one. The UI
 -- multiplies by k itself instead of using UIScale so borders and text land on whole pixels.
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -599,6 +600,34 @@ function Kit.pointer(self: Kit, target: Instance, w: number, h: number, side: "r
 	})
 	TweenService:Create(arrow, loop, { Position = if side == "top" then self:at(0, x, 0, y - 7) else self:at(0, x + 7, 0, y) }):Play()
 	return holder
+end
+
+-- Keeps gamepad focus inside a window.
+function Kit.trap(frame: GuiObject)
+	frame.SelectionGroup = true
+	for _, side in { "SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight" } do
+		(frame :: any)[side] = Enum.SelectionBehavior.Stop
+	end
+end
+
+-- A window opens: it grows a little from its middle, with everything in it. Afterwards nothing of
+-- the animation is left, so the pixels are sharp again. Not for a target that moves meanwhile.
+local APPEAR_SECONDS = 0.16
+Kit.APPEARED = APPEAR_SECONDS + 0.03 -- seconds until it is over
+function Kit.appear(_self: Kit, target: GuiObject, from: number?)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local anchor, position, size = target.AnchorPoint, target.Position, target.Size
+	local dx, dy = 0.5 - anchor.X, 0.5 - anchor.Y
+	target.AnchorPoint = Vector2.new(0.5, 0.5)
+	target.Position = position + UDim2.new(size.X.Scale * dx, size.X.Offset * dx, size.Y.Scale * dy, size.Y.Offset * dy)
+	local scale = make("UIScale", { Name = "Appear", Scale = from or 0.86 }, target)
+	TweenService:Create(scale, TweenInfo.new(APPEAR_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(Kit.APPEARED, function()
+		scale:Destroy()
+		target.AnchorPoint, target.Position = anchor, position
+	end)
 end
 
 -- Quick grow-in for popups and new items. The full size is kept here while it runs, so a second
