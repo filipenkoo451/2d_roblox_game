@@ -761,14 +761,37 @@ function Roster.lowestSpareEgg(data: any): string?
 end
 
 -- An egg that found no room, paid out as a little Gold (Waves.FullEggBag.goldSeconds).
-local function payOutEgg(player: Player, data: any, rarity: string)
+local function payOutEgg(player: Player, data: any, rarity: string): number
 	local seconds = Waves.FullEggBag.goldSeconds[rarity] or 0
-	DailyService.giveGoldMinutes(player, data, seconds / 60)
+	return DailyService.giveGoldMinutes(player, data, seconds / 60)
+end
+
+-- Room for one reward egg of `rarity` (quests, Codex, season): true if there is room, or
+-- if a spare egg no rarer than the reward could be paid out to make it. The reward itself
+-- is never paid out; with nothing spare that low it waits, as before.
+function Roster.makeEggRoom(player: Player, rarity: string?): boolean
+	local data = deps.getData(player)
+	if not data then
+		return false
+	end
+	if Roster.hasEggRoom(player) then
+		return true
+	end
+	local weakUid = Roster.lowestSpareEgg(data)
+	local weak = weakUid and data.eggs[weakUid]
+	if not weak or rarityIndex(weak.rarity) > rarityIndex(rarity or "Common") then
+		return false
+	end
+	data.eggs[weakUid :: string] = nil
+	payOutEgg(player, data, weak.rarity)
+	GearService.bagFullNotice(player, "eggs")
+	return true
 end
 
 -- A dropped egg. Its dragon is rolled now and saved (monetization rule).
 -- `fixedDragon` is for story rewards. Returns the egg uid, or nil if storage is full.
-function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): string?
+-- A find that made no room for itself was paid out: the second value is that Gold.
+function Roster.giveEgg(player: Player, rarity: string, world: number, source: string, fixedDragon: string?, instant: boolean?): (string?, number?)
 	local data = deps.getData(player)
 	if not data then
 		return nil
@@ -789,9 +812,9 @@ function Roster.giveEgg(player: Player, rarity: string, world: number, source: s
 		local weak = weakUid and data.eggs[weakUid]
 		GearService.bagFullNotice(player, "eggs")
 		if not weak or rarityIndex(poolRarity) <= rarityIndex(weak.rarity) then
-			payOutEgg(player, data, poolRarity)
+			local gold = payOutEgg(player, data, poolRarity)
 			Roster.push(player)
-			return nil
+			return nil, gold
 		end
 		data.eggs[weakUid :: string] = nil
 		payOutEgg(player, data, weak.rarity)

@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Codex = require(ConfigFolder:WaitForChild("Codex"))
 local Worlds = require(ConfigFolder:WaitForChild("Worlds"))
-local Gear = require(ConfigFolder:WaitForChild("Gear"))
 
 local Server = script.Parent.Parent
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
@@ -149,17 +148,11 @@ function CodexService.claim(player: Player, payload: any): (boolean, string?)
 		return false, "NotDone"
 	end
 	local reward = Codex.Rewards[kind][tier]
-	if reward.egg and not Roster.hasEggRoom(player) then
+	if reward.egg and not Roster.makeEggRoom(player, reward.egg) then
 		return false, "EggsFull"
 	end
-	if reward.gear then
-		local stored = 0
-		for _ in data.gear do
-			stored += 1
-		end
-		if stored >= Gear.MAX_STORED then
-			return false, "Full"
-		end
+	if reward.gear and not GearService.makeRoom(player, reward.gear) then
+		return false, "Full"
 	end
 	codex.claimed[key] = true
 	if reward.gems > 0 then

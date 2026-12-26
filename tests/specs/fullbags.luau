@@ -134,4 +134,32 @@ return function()
 		equal(state.gearFull, false, "the gear bag isn't full")
 		noErrors(world)
 	end)
+	test("Full bags and rewards: a reward makes room from a lower spare, else it waits", function()
+		local world, m = server()
+		local player = join(world, "Claimer")
+		local data = m.Data.getData(player)
+		data.bestWave = 20
+		local spare = m.Roster.giveEgg(player, "Rare", 1, "Wave")
+		while count(data.eggs) < m.Roster.MAX_STORED_EGGS do
+			assert(m.Roster.giveEgg(player, "Epic", 1, "Test"), "couldn't fill the egg bag")
+		end
+		equal(m.Roster.makeEggRoom(player, "Common"), false, "a Common reward never costs a Rare egg")
+		assert(data.eggs[spare], "the Rare egg stays")
+		local gold = data.gold
+		equal(m.Roster.makeEggRoom(player, "Epic"), true, "an Epic reward makes room")
+		equal(data.eggs[spare], nil, "from the Rare spare egg")
+		assert(data.gold > gold, "paid out in Gold")
+		assert(m.Roster.giveEgg(player, "Epic", 1, "DailyQuest"), "the reward egg fits")
+
+		local piece = m.Gear.give(player, "Rare", "Wave")
+		while count(data.gear) < m.GearConfig.MAX_STORED do
+			assert(m.Gear.give(player, "Epic", "Test"), "couldn't fill the gear bag")
+		end
+		equal(m.Gear.makeRoom(player, "Uncommon"), false, "an Uncommon reward never costs a Rare piece")
+		local essence = data.counters.gearEssence or 0
+		equal(m.Gear.makeRoom(player, "Rare"), true, "a Rare reward makes room")
+		equal(data.gear[piece], nil, "from the Rare spare piece")
+		assert(data.counters.gearEssence > essence, "it became Essence")
+		noErrors(world)
+	end)
 end

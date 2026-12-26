@@ -232,7 +232,7 @@ end, function(player, amount, source)
 	return if earnedGems then earnedGems(player, amount, source) == true else false
 end)
 
-DailyService.setEggRoom(Roster.hasEggRoom)
+DailyService.setEggRoom(Roster.makeEggRoom)
 -- Quest progress goes out as a small "Daily" push instead of the whole State.
 DailyService.setDailySender(function(player, daily)
 	Roster.notify(player, "Daily", { now = os.time(), daily = daily })
@@ -315,7 +315,7 @@ if monetizationModule and monetizationModule:IsA("ModuleScript") then
 			local data = DataService.getData(player)
 			return data ~= nil and Roster.giveEgg(player, rarity, data.world or 1, source) ~= nil
 		end,
-		hasEggRoom = Roster.hasEggRoom,
+		hasEggRoom = Roster.makeEggRoom,
 		giveSecretKeys = function(player, amount)
 			local data = DataService.getData(player)
 			if not data then

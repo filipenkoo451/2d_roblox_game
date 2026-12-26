@@ -12,7 +12,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local WorldBoss = require(ConfigFolder:WaitForChild("WorldBoss"))
 local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
-local Gear = require(ConfigFolder:WaitForChild("Gear"))
 
 local Server = script.Parent.Parent
 local DataService = require(Server:WaitForChild("Data"):WaitForChild("DataService"))
@@ -113,15 +112,8 @@ function WorldBossService.begin(player: Player): (string?, string?)
 	if data.counters.wbWindow == visit.id then
 		return nil, "AlreadyFought"
 	end
-	-- The rewards are gear and eggs: with a full bag they would be lost, so ask for room
-	-- first, before the visit is used up.
-	local gearCount = 0
-	for _ in data.gear do
-		gearCount += 1
-	end
-	if gearCount >= Gear.MAX_STORED or not Roster.hasEggRoom(player) then
-		return nil, "BagsFull"
-	end
+	-- Full bags don't block the fight: its gear and egg make room like any find, and what
+	-- finds no room is paid out in Essence or Gold (see finish).
 	data.counters.wbWindow = visit.id
 	data.counters.wbRank = nil
 	data.counters.wbDamage = 0
@@ -129,7 +121,8 @@ function WorldBossService.begin(player: Player): (string?, string?)
 end
 
 -- The fight ended: rank the damage and pay once. `maxHp` is the boss's health.
--- Returns { damage, share, rank, rewards = { gems, gear, egg } }.
+-- Returns { damage, share, rank, rewards = { gems, gear, egg, gearEssence, eggGold } }.
+-- gearEssence and eggGold: a reward that found a full bag with nothing spare weaker.
 function WorldBossService.finish(player: Player, damage: number, maxHp: number): any
 	local data = DataService.getData(player)
 	if not data then
@@ -159,11 +152,21 @@ function WorldBossService.finish(player: Player, damage: number, maxHp: number):
 		if (reward.gems or 0) > 0 and deps.giveGems(player, reward.gems, "WorldBoss") then
 			rewards.gems = reward.gems
 		end
-		if reward.gear and GearService.give(player, reward.gear, "WorldBoss", nil, world) then
-			rewards.gear = reward.gear
+		if reward.gear then
+			local uid, essence = GearService.give(player, reward.gear, "WorldBoss", nil, world)
+			if uid then
+				rewards.gear = reward.gear
+			elseif essence then
+				rewards.gearEssence = essence -- the bag was full and nothing spare was weaker
+			end
 		end
-		if reward.egg and Roster.giveEgg(player, reward.egg, world, "WorldBoss") then
-			rewards.egg = reward.egg
+		if reward.egg then
+			local uid, gold = Roster.giveEgg(player, reward.egg, world, "WorldBoss")
+			if uid then
+				rewards.egg = reward.egg
+			elseif gold then
+				rewards.eggGold = gold -- the bag was full and nothing spare was lower
+			end
 		end
 	end
 

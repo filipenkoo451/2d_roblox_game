@@ -314,7 +314,31 @@ function GearService.weakestSpare(data): string?
 	return best
 end
 
-function GearService.give(player: Player, rarity: string, source: string, slot: string?, world: number?, set: string?): string?
+-- Room for one reward piece of `rarity` (Codex): true if there is room, or if a spare
+-- piece no stronger than a fresh piece of that rarity could become Essence to make it.
+-- The reward itself is never salvaged; with nothing spare that weak it waits, as before.
+function GearService.makeRoom(player: Player, rarity: string): boolean
+	local data = DataService.getData(player)
+	if not data then
+		return false
+	end
+	if not GearService.isFull(data) then
+		return true
+	end
+	local weakUid = GearService.weakestSpare(data)
+	local weak = weakUid and data.gear[weakUid]
+	if not weak or strength(weak) > strength({ rarity = rarity, level = 0 }) then
+		return false
+	end
+	data.gear[weakUid :: string] = nil
+	data.counters.gearEssence = (data.counters.gearEssence or 0) + GearService.salvageValue(weak)
+	GearService.bagFullNotice(player, "gear")
+	return true
+end
+
+-- A new piece. Returns its uid; a find that made no room for itself became Essence, and
+-- the second value is that Essence.
+function GearService.give(player: Player, rarity: string, source: string, slot: string?, world: number?, set: string?): (string?, number?)
 	local data = DataService.getData(player)
 	if not data then
 		return nil
@@ -335,9 +359,10 @@ function GearService.give(player: Player, rarity: string, source: string, slot: 
 		local weak = weakUid and data.gear[weakUid]
 		GearService.bagFullNotice(player, "gear")
 		if not weak or strength(item) <= strength(weak) then
-			data.counters.gearEssence = (data.counters.gearEssence or 0) + GearService.salvageValue(item)
+			local essence = GearService.salvageValue(item)
+			data.counters.gearEssence = (data.counters.gearEssence or 0) + essence
 			push(player)
-			return nil
+			return nil, essence
 		end
 		data.gear[weakUid :: string] = nil
 		data.counters.gearEssence = (data.counters.gearEssence or 0) + GearService.salvageValue(weak)
