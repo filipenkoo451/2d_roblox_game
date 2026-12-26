@@ -353,6 +353,7 @@ local function apply(state)
 
 	Hud.patch({
 		eggsFull = state.eggsFull == true, -- the egg bag is full (egg rewards can't be claimed)
+		gearFull = state.gearFull == true, -- the gear bag is full (finds turn spare pieces into Essence)
 		levelAll = state.levelAll, -- { levels, gold } for the squad, or nil to hide the button
 		dragons = dragons,
 		team = state.team,
