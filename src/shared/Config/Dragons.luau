@@ -635,7 +635,7 @@ local list: { [string]: Dragon } = {
 		baseHp = 100,
 		basePower = 12,
 		attackInterval = 0.9,
-		ultimate = { name = "PETAL BUTT", target = "Single", multiplier = 7.5 },
+		ultimate = { name = "PETAL BASH", target = "Single", multiplier = 7.5 },
 	}),
 	Lumiwing = dragon({
 		id = "Lumiwing",
@@ -873,7 +873,7 @@ local list: { [string]: Dragon } = {
 		baseHp = 100,
 		basePower = 12,
 		attackInterval = 0.9,
-		ultimate = { name = "SUN BUTT", target = "Single", multiplier = 7.5 },
+		ultimate = { name = "SUN BASH", target = "Single", multiplier = 7.5 },
 	}),
 	Dawnfeather = dragon({
 		id = "Dawnfeather",
