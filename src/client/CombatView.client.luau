@@ -327,7 +327,7 @@ local function rebuildSquad(team)
 			breathe(image, 1.1)
 			local sheet = (SpriteSheets :: any)[d.id]
 			local body = image:FindFirstChild("Body") :: ImageLabel?
-			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier) else {}
+			local layers = if sheet and body and (d.tier or 0) > 0 then MergeLook.wear(body, sheet, d.tier, (Dragons.List[d.id] or {} :: any).element == "Shadow") else {}
 			if sheet and sheet.frames and body then
 				local a: Animated = {
 					sheet = sheet,
@@ -1102,6 +1102,9 @@ remote.OnClientEvent:Connect(function(kind: string, data)
 	end
 end)
 
+-- Seconds the once-per-visit "bag full" toast waits, so the find's toast doesn't replace it.
+local BAG_FULL_TOAST_DELAY = 2
+
 -- Collection news (the GUI's screens read the full state themselves).
 collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	-- (Hatches get the full reveal from Controllers/Collection.)
@@ -1110,16 +1113,18 @@ collectionEvent.OnClientEvent:Connect(function(kind: string, data)
 	elseif kind == "EggDropped" then
 		Hud.showToast(string.upper(data.rarity) .. " egg found!")
 	elseif kind == "BagFull" then
-		-- Sent once per bag per visit: from now on finds make room by themselves.
-		Hud.showToast(if data.bag == "eggs"
+		-- Sent once per bag per visit: from now on finds make room by themselves. It comes with
+		-- the find's own "EGG FOUND!" toast, so it waits BAG_FULL_TOAST_DELAY to be read.
+		local text = if data.bag == "eggs"
 			then "Egg bag full! Your lowest spare eggs now become Gold"
-			else "Gear bag full! Your weakest spare gear now becomes Essence")
+			else "Gear bag full! Your weakest spare gear now becomes Essence"
+		task.delay(BAG_FULL_TOAST_DELAY, Hud.showToast, text)
 	elseif kind == "EggHatched" and data.outcome ~= "new" then
 		local def = Dragons.List[data.dragonId]
 		local name = if def then def.displayName else data.dragonId
 		local copies = data.copies or 1
-		local goal = CombatConfig.mergeGoal(copies)
-		Hud.showToast(if data.outcome == "star" then name .. " gained a star!" elseif goal then `{name}: copy {copies} of {goal.copies} for {goal.name}` else `{name}: copy {copies}`)
+		local note = CombatConfig.copyNote(copies, data.tier) or `copy {copies}`
+		Hud.showToast(if data.outcome == "star" then name .. " gained a star!" else `{name}: {note}`)
 	end
 end)
 

@@ -59,13 +59,13 @@ local function dragonInfo(id: string): any
 	return (Dragons.List :: any)[id] or { displayName = id, element = "", rarity = "Common" }
 end
 
-type Owned = { [string]: { stars: number, copies: number } } -- by dragon id
+type Owned = { [string]: { stars: number, copies: number, tier: number? } } -- by dragon id
 
 -- `owned` is updated, so ten copies in a row count up.
 local function prize(id: string, owned: Owned): Reveal.Prize
 	local info = dragonInfo(id)
 	local before = owned[id]
-	local now = if before then { stars = math.min(MAX_STARS, before.stars + 1), copies = before.copies + 1 } else { stars = 0, copies = 1 }
+	local now = if before then { stars = math.min(MAX_STARS, before.stars + 1), copies = before.copies + 1, tier = before.tier } else { stars = 0, copies = 1, tier = 0 }
 	owned[id] = now
 	return {
 		name = info.displayName,
@@ -75,6 +75,7 @@ local function prize(id: string, owned: Owned): Reveal.Prize
 		isNew = before == nil,
 		stars = if before and before.stars < MAX_STARS then now.stars else nil,
 		copies = now.copies,
+		tier = now.tier,
 	}
 end
 
@@ -261,7 +262,7 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 	local function ownedNow(): Owned
 		local owned: Owned = {}
 		for _, dragon in store.state.dragons do
-			owned[dragon.art] = { stars = dragon.stars, copies = dragon.copies or 1 + dragon.stars }
+			owned[dragon.art] = { stars = dragon.stars, copies = dragon.copies or 1 + dragon.stars, tier = dragon.tier }
 		end
 		return owned
 	end
