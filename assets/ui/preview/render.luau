@@ -275,7 +275,19 @@ for _, device in DEVICES do
 	save(world, device, "quests_weekly")
 	store:patch({ eggsFull = true })
 	save(world, device, "quests_eggs_full")
-	store:patch({ eggsFull = false })
+	-- Both bags at their limit.
+	local fewEggs, many = store.state.eggs, {}
+	for i = 1, 40 do
+		many[i] = { uid = "full" .. i, rarity = if i % 5 == 0 then "Rare" else "Common", name = "Egg", hatchTime = 30 }
+	end
+	store:patch({ eggs = many, gearFull = true })
+	app.open("Eggs")
+	save(world, device, "full_eggs")
+	app.close()
+	app.open("Gear")
+	save(world, device, "full_gear")
+	app.close()
+	store:patch({ eggs = fewEggs, eggsFull = false, gearFull = false })
 	app.close()
 	app.showRewards("Day 7 gift!", { egg = "Epic", gems = 60 })
 	world.advance(1)

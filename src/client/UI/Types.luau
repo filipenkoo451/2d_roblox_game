@@ -148,6 +148,7 @@ export type State = {
 	gearUnlock: { string }, -- rarity a dragon needs for slot 1, 2, 3...
 	eggs: { Egg },
 	eggsFull: boolean?, -- no room for one more: rewards with an egg say why they wait
+	gearFull: boolean?, -- the gear bag is at its limit
 	nests: { Nest },
 	autoNest: boolean, -- Auto-Hatch pass: eggs go into free nests by themselves
 	summon: {

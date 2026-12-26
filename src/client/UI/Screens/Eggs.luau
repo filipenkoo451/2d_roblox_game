@@ -82,7 +82,9 @@ local function build(ctx: Context.Context, content: Frame)
 	end
 
 	local icons: { ImageLabel } = {}
-	local bagText = kit:text(content, "", 2, 162, 560, 9, { color = C.gold })
+	local bagText = kit:text(content, "", 2, 162, 100, 9, { color = C.gold })
+	local fullText = kit:text(content, "FULL", 90, 162, 40, 9, { color = C.bad })
+	local bagHint = kit:text(content, "", 0, 162, 430, 9, { color = C.gold })
 	local bag = kit:grid(content, 0, 174, 570, 66, 60, 60, function(cell)
 		local uid = ""
 		local root = kit:tap(cell, "slot", 0, 0, 60, 60, nil, function()
@@ -159,13 +161,20 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		bag.set(Parts.byRarity(state.eggs))
 		empty.Visible = #state.eggs == 0
-		bagText.Text = "EGG BAG " .. #state.eggs .. (if #state.eggs > 0 and canPlace() then "   TAP ONE TO START HATCHING" elseif #state.eggs > 0 and state.autoNest then "   THE NEXT FREE NEST TAKES ONE" elseif #state.eggs > 0 then "   ALL NESTS ARE BUSY" else "")
+		-- "EGG BAG 40 FULL   ALL NESTS ARE BUSY": each part starts where the one before ends.
+		bagText.Text = "EGG BAG " .. #state.eggs
+		local letters = #bagText.Text
+		fullText.Visible = state.eggsFull == true
+		fullText.Position = kit:at(0, 2 + (letters + 1) * 8, 0, 162)
+		letters += if state.eggsFull then 8 else 3
+		bagHint.Position = kit:at(0, 2 + letters * 8, 0, 162)
+		bagHint.Text = if #state.eggs == 0 then "" elseif canPlace() then "TAP ONE TO START HATCHING" elseif state.autoNest then "THE NEXT FREE NEST TAKES ONE" else "ALL NESTS ARE BUSY"
 		tick()
 	end
 	refresh()
 	ctx.onTick(tick)
 	return function(changed: Context.Changed?)
-		if not changed or changed.eggs or changed.nests or changed.autoNest then
+		if not changed or changed.eggs or changed.nests or changed.autoNest or changed.eggsFull then
 			refresh()
 		end
 	end
