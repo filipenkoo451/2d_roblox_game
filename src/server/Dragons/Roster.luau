@@ -15,6 +15,7 @@ local Dragons = require(ConfigFolder:WaitForChild("Dragons"))
 local Season = require(ConfigFolder:WaitForChild("Season"))
 local Waves = require(ConfigFolder:WaitForChild("Waves"))
 local Bosses = require(ConfigFolder:WaitForChild("Bosses"))
+local Worlds = require(ConfigFolder:WaitForChild("Worlds"))
 local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
 
 local Roster = {}
@@ -577,12 +578,23 @@ function Roster.eggPool(world: number, rarity: string): ({ string }, string)
 	return { Roster.STARTER }, "Rare"
 end
 
--- Rarity -> dragon ids for a summon banner (all worlds' egg pools).
--- (World 1's pools for now; every rarity has a dragon there, Secret included.)
+-- Rarity -> dragon ids for a summon banner: every world's egg pool joined, so the altar's
+-- Mythics are all eight worlds' and not only Pyrecrest, which wave 15 gives everyone.
+-- Season and event dragons (world 0) are in no egg pool, so they stay out. Secret
+-- dragons come from secret bosses and their fragments, never from eggs, so only
+-- World 1's (Goldenroot) stays in, as before; the banner rolls Secret, so it needs one.
+-- The shown odds and the roll both read this same pool, so they always match.
 function Roster.getPool(_bannerId: string): { [string]: { string } }
 	local pools = {}
 	for _, rarity in Dragons.RarityOrder do
-		pools[rarity] = Dragons.pool(1, rarity :: any)
+		local ids = {}
+		local last = if rarity == "Secret" then 1 else #Worlds.List
+		for world = 1, last do
+			for _, id in Dragons.pool(world, rarity :: any) do
+				table.insert(ids, id)
+			end
+		end
+		pools[rarity] = ids
 	end
 	return pools
 end
