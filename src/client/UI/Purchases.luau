@@ -38,7 +38,7 @@ local ERRORS = {
 } :: { [string]: string }
 
 local ICONS = {
-	StarterPack = "chest",
+	HatcheryPack = "egg_nest",
 	VIP = "crown",
 	ExtraNest = "nest",
 	AutoHatch = "egg_nest",
@@ -114,6 +114,26 @@ local function withCommas(n: number): string
 	return (string.gsub(string.reverse(text), "^,", ""))
 end
 
+local TIER_NAMES = { Up30m = "30 min", Up2h = "2 h", Up6h = "6 h", Up12h = "12 h" } :: { [string]: string }
+
+-- "3 Instant Hatches (up to 2 h), 2 (up to 6 h)", shortest first.
+local function skipText(skips: { [string]: number }): string
+	local parts = {}
+	for _, tier in Products.HatchTiers do
+		local count = skips[tier.key]
+		if count then
+			table.insert(parts, count .. (if #parts > 0 then "" elseif count == 1 then " Instant Hatch" else " Instant Hatches") .. ` (up to {TIER_NAMES[tier.key]})`)
+		end
+	end
+	return table.concat(parts, ", ")
+end
+
+local function packText(pack: Products.Pack): string
+	local gift = dragonInfo(pack.dragonId)
+	local gems = withCommas(pack.gems) .. " Gems"
+	return `{gift.displayName}, {gift.rarity} dragon, ` .. (if pack.skips then `{gems} and {skipText(pack.skips)}.` else `and {gems}. One per player.`)
+end
+
 function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.App)
 	local remote: RemoteFunction
 	local nextRequest = 0
@@ -153,6 +173,39 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 		return prices[id]
 	end
 
+	-- What the Gems and skips of a pack cost on their own at today's prices. Gems count at the
+	-- rate of the biggest Gem product that isn't bigger than the pack. nil if a price is missing.
+	local function savingOf(gems: number, skips: { [string]: number }?, price: number): number?
+		local value = 0
+		if gems > 0 then
+			local best: Products.Product? = nil
+			local most = 0
+			for _, product in Products.DeveloperProducts do
+				local amount = product.gems
+				if amount and amount <= gems and amount > most then
+					best, most = product, amount
+				end
+			end
+			local cost = if best then priceOf(best.id, Enum.InfoType.Product) else nil
+			if not cost then
+				return nil
+			end
+			value += gems * cost / most
+		end
+		for _, tier in Products.HatchTiers do
+			local count = if skips then skips[tier.key] else nil
+			if count then
+				local cost = priceOf(Products.DeveloperProducts[tier.product].id, Enum.InfoType.Product)
+				if not cost then
+					return nil
+				end
+				value += count * cost
+			end
+		end
+		local percent = math.floor((1 - price / value) * 100)
+		return if percent >= 5 then percent else nil
+	end
+
 	local function shopFrom(reply: Reply): { Types.Product }
 		local list: { Types.Product } = {}
 		for key, product in Products.DeveloperProducts do
@@ -169,25 +222,51 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 				})
 			end
 		end
-		for key, pass in Products.Passes do
-			local starter = key == "StarterPack"
-			local price = if starter and not reply.starterPackReady then nil else priceOf(pass.id, Enum.InfoType.GamePass)
-			if price then
-				local gift = if starter then dragonInfo(Products.StarterPack.dragonId) else nil
+		for key, product in Products.DeveloperProducts do
+			local skips = product.skips
+			local price = if skips then priceOf(product.id, Enum.InfoType.Product) else nil
+			if skips and price then
+				local have = 0
+				for _, count in reply.hatchSkips do
+					have += count
+				end
 				table.insert(list, {
 					key = key,
-					section = if starter then "Packs" elseif SEASON_PASS[key] then "Season" else "Passes",
-					name = pass.name,
-					text = if gift then `{gift.displayName}, {gift.rarity} dragon, and {Products.StarterPack.gems} Gems. One per player.` else pass.description,
+					section = "Packs",
+					name = product.name,
+					text = skipText(skips) .. "." .. (if have > 0 then ` You have {have}.` else ""),
 					icon = ICONS[key] or "chest",
-					art = if starter then Products.StarterPack.dragonId else nil,
+					price = price,
+					saving = savingOf(0, skips, price),
+				})
+			end
+		end
+		for key, pass in Products.Passes do
+			local pack = Products.Packs[key]
+			local price = if pack and not reply.packsReady then nil else priceOf(pass.id, Enum.InfoType.GamePass)
+			if price then
+				table.insert(list, {
+					key = key,
+					section = if pack then "Packs" elseif SEASON_PASS[key] then "Season" else "Passes",
+					name = pass.name,
+					text = if pack then packText(pack) else pass.description,
+					icon = ICONS[key] or "chest",
+					art = if pack then pack.dragonId else nil,
 					price = price,
 					owned = reply.ownedPasses[key] == true,
-					tag = if starter then "ONE TIME" else nil,
+					tag = if pack then "ONE TIME" else nil,
+					endsAt = if pack then pack.endsAt else nil,
+					saving = if pack then savingOf(pack.gems, pack.skips, price) else nil,
 				})
 			end
 		end
 		table.sort(list, function(a: Types.Product, b: Types.Product)
+			if (a.endsAt ~= nil) ~= (b.endsAt ~= nil) then
+				return a.endsAt ~= nil -- limited packs first
+			end
+			if (a.owned == true) ~= (b.owned == true) then
+				return b.owned == true -- what the player has goes last
+			end
 			return if a.price == b.price then a.key < b.key else a.price < b.price
 		end)
 		return list
@@ -321,7 +400,7 @@ function Purchases.start(store: Store.Store, actions: Types.Actions, app: App.Ap
 		connectActions()
 
 		local player = Players.LocalPlayer
-		local names = { "Gems", "StarDust" }
+		local names = { "Gems", "StarDust", "HatchSkips" }
 		for key in Products.Passes do
 			table.insert(names, "Pass_" .. key)
 		end

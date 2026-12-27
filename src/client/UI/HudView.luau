@@ -2,6 +2,7 @@
 -- The always-on screen: level, wave, currencies, battle controls, menu tiles, squad cards,
 -- Summon button, skill banner and wave messages.
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Season = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Season"))
@@ -226,6 +227,29 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 	local summonMark = kit:image(summon.root, "select", -1, -1, summonW + 2, cardH + 2)
 	summonMark.Visible = false
 	tiles.Summon = { root = summon.root, dot = kit:icon(summon.root, "dot", summonW - 7, -2), mark = summonMark }
+
+	-- The limited pack, right above Summon: gone once it is bought or over.
+	local offerH = 48
+	-- On low phones the menu tiles end right above it: no room for a dragon that looks over the edge.
+	local tight = H - 4 - cardH - 5 - offerH - 13 < 45 + 78 + 51 + 48
+	local offerY = if tight then -5 else -12
+	local offer = kit:tap(root, "button", 0, 0, summonW, offerH, C.red, function()
+		ctx.open("Shop", "Packs")
+	end, { AnchorPoint = Vector2.new(1, 1), Position = kit:at(1, -4, 1, -4 - cardH - 5), Name = "Offer", Visible = false })
+	local offerFace = kit:box(offer, 3, 3, summonW - 6, offerH - 9, { ClipsDescendants = true })
+	local offerRays = kit:image(offerFace, "rays", 0, 0, 120, 120, C.gold, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.24, 0.5), ImageTransparency = 0.35 })
+	local offerPicture, drawOffer = kit:dragon(offer, 1, offerY, if tight then 48 else 54, "bust", { ZIndex = 2 })
+	local offerName = kit:text(offer, "", 52, 5, 50, 22, { align = "center", outline = true, wrap = true }, { ZIndex = 3 })
+	local offerTime = kit:text(offer, "", 50, 30, 52, 8, { align = "center", color = C.gold, outline = true, fit = true }, { ZIndex = 3 })
+	local offerFrame = kit:image(offer, "select", -1, -1, summonW + 2, offerH + 2, C.gold, { ZIndex = 4 })
+	local offerSave = kit:image(offer, "pill", summonW - 68, -12, 70, 15, C.green, { ZIndex = 5 })
+	local offerSaveText = kit:text(offerSave, "", 0, 0, 70, 15, { align = "center", outline = true })
+	local offerKey: string? = nil
+	if not GuiService.ReducedMotionEnabled then
+		TweenService:Create(offerRays, TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
+		TweenService:Create(offerFrame, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.7 }):Play()
+		TweenService:Create(offerPicture, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = kit:at(0, 1, 0, offerY + (if tight then 2 else -3)) }):Play()
+	end
 
 	-- After a loss the squad repeats an easier wave. The wave plate says until when.
 	local retry = kit:button(root, controlX + 40, 78, 146, 26, {
@@ -500,8 +524,34 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 		end
 	end
 
+	-- The pack on offer, if it can still be bought and this player's shop is open.
+	local function drawOfferButton()
+		local found: Types.Product? = nil
+		for _, product in state.shop do
+			if product.endsAt and not product.owned and product.endsAt > ctx.now() then
+				found = product
+			end
+		end
+		offer.Visible = found ~= nil and summon.root.Visible and opened("Shop") and not summon.root:FindFirstChild("Pointer") -- the tutorial's arrow stands here
+		if not found then
+			return
+		end
+		if offerKey ~= found.key then
+			offerKey = found.key
+			offerName.Text = string.upper(found.name)
+			drawOffer(found.art or "", "")
+		end
+		local saving = if found.saving then `SAVE {found.saving}%` else nil
+		offerSave.Visible = saving ~= nil and not tight
+		offerSaveText.Text = saving or ""
+		-- Without room for the green tag, the saving and the countdown take turns.
+		local turn = tight and saving ~= nil and os.clock() % 6 < 2.5
+		offerTime.Text = if turn and saving then saving else Format.time((found.endsAt :: number) - ctx.now())
+	end
+
 	local fightAt = 0
 	ctx.onTick(function()
+		drawOfferButton()
 		local boss = state.worldBoss
 		bossPlate.Visible = boss ~= nil and (opened("WorldBoss") or boss.canFight and boss.here and opened("Summon"))
 		local y = if bossPlate.Visible then 78 else 44
@@ -564,6 +614,7 @@ function HudView.build(ctx: Context.Context, root: Frame, canvas: Vector2, topLe
 				card.root.Visible = showCards and isShown(ctx.findDragon(inFight()[i]))
 			end
 			summon.root.Visible = showCards
+			drawOfferButton()
 			retry.root.Visible = free and (state.retry or nil) ~= nil and not fightLeft and not (state.rush and state.rush.stage)
 			activeMenu = id
 			guide(id)

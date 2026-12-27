@@ -138,3 +138,15 @@ build("AutoHatch", PURPLE, [(outline(small(egg(3, 2), 1.3)), 64, 50)], "AUTO")
 build("Speed3x", BLUE, [(outline(small(bolt, 1.1)), 64, 50)], "3X")
 build("StarterPack", RED, [(outline(small(sunpetal, 0.85)), 60, 58), (gem_small, 94, 90)])
 build("Season1", RED, [(outline(small(sugarmaw, 0.66)), 64, 54)], "SEASON 1")
+
+
+# The packs from launch night: the dragon, with what comes with it in front.
+def dragon(name, factor):
+    return outline(small(crop(Image.open(ROOT / f"assets/sprites/dragons/dragon_{name}.png").convert("RGBA")), factor))
+
+
+skip_small = outline(small(hourglass, 0.5))
+build("LaunchPack", PURPLE, [(dragon("blazehorn", 0.54), 62, 50), (gem_small, 26, 78), (skip_small, 104, 78)], "LAUNCH")
+build("FrostPack", BLUE, [(dragon("crystalmane", 0.85), 58, 58), (gem_small, 94, 90)])
+build("GlacierPack", GOLD, [(dragon("glaciarch", 0.62), 60, 58), (gem_small, 92, 92), (gem_small, 32, 92)])
+build("HatcheryPack", GREEN, [(outline(small(icon(128, 0), 1.35)), 64, 50), (skip_small, 24, 66), (skip_small, 104, 66)], "x6")

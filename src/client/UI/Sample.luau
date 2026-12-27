@@ -225,7 +225,11 @@ function Sample.state(now: number): Types.State
 			{ id = 8, name = "The Void Rift", element = "Shadow", unlocked = false, best = 0, lockText = "Beat the boss of world 7" },
 		},
 		shop = {
-			{ key = "StarterPack", section = "Packs", name = "Starter Pack", text = "Sunpetal, an Epic dragon, and 500 Gems. One per player.", icon = "chest", art = "Sunpetal", price = 199, tag = "ONE TIME" },
+			{ key = "LaunchPack", section = "Packs", name = "Launch Pack", text = "Blazehorn, Legendary dragon, 2,500 Gems and 5 Instant Hatches (up to 2 h).", icon = "chest", art = "Blazehorn", price = 399, tag = "ONE TIME", endsAt = now + 7 * 86400 + 5 * 3600, saving = 32 },
+			{ key = "HatcheryPack", section = "Packs", name = "Hatchery Pack", text = "3 Instant Hatches (up to 2 h), 2 (up to 6 h), 1 (up to 12 h). You have 6.", icon = "egg_nest", price = 99, saving = 51 },
+			{ key = "StarterPack", section = "Packs", name = "Starter Pack", text = "Sunpetal, an Epic dragon, and 500 Gems. One per player.", icon = "chest", art = "Sunpetal", price = 199, tag = "ONE TIME", owned = true },
+			{ key = "FrostPack", section = "Packs", name = "Frost Pack", text = "Crystalmane, Epic dragon, and 1,200 Gems. One per player.", icon = "chest", art = "Crystalmane", price = 299, tag = "ONE TIME" },
+			{ key = "GlacierPack", section = "Packs", name = "Glacier Pack", text = "Glaciarch, Legendary dragon, and 4,000 Gems. One per player.", icon = "chest", art = "Glaciarch", price = 699, tag = "ONE TIME", saving = 12 },
 			{ key = "Gems400", section = "Gems", name = "Pouch of Gems", text = "400 Gems", icon = "gem", price = 99 },
 			{ key = "Gems900", section = "Gems", name = "Sack of Gems", text = "900 Gems", icon = "gem", price = 199 },
 			{ key = "Gems2000", section = "Gems", name = "Chest of Gems", text = "2,000 Gems", icon = "chest", price = 399 },

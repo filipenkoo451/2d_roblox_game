@@ -25,6 +25,8 @@ def load(ref):
         images[ref] = Image.open(FILES[ref]).convert("RGBA")
     elif ref.startswith("atlas:"):
         images[ref] = Image.open(os.path.join(HERE, "..", "ui_atlas_%s.png" % ref.split(":")[1])).convert("RGBA")
+    elif ref.startswith("merge:"):
+        images[ref] = Image.open(os.path.join(ASSETS, "sprites", "dragons", "merge", ref.split(":")[1] + ".png")).convert("RGBA")
     elif ref.startswith("enemy:"):
         name = ref.split(":")[1]
         images[ref] = Image.open(os.path.join(ASSETS, "sprites", "bosses" if name.startswith("boss") else "mobs", name + ".png")).convert("RGBA")

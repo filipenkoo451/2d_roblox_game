@@ -67,6 +67,20 @@ function Wallet.addBought(data: Data, amount: number)
 	data.boughtGems += amount
 end
 
+function Wallet.addSkips(data: Data, skips: { [string]: number })
+	for tier, count in skips do
+		data.hatchSkips[tier] = (data.hatchSkips[tier] or 0) + count
+	end
+end
+
+function Wallet.totalSkips(data: Data): number
+	local total = 0
+	for _, count in data.hatchSkips do
+		total += count
+	end
+	return total
+end
+
 -- Takes the whole amount or nothing.
 function Wallet.trySpend(data: Data, amount: number, source: Source): boolean
 	if not Wallet.isAmount(amount) or Wallet.available(data, source) < amount then

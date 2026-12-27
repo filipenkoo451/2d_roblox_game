@@ -21,6 +21,11 @@ type Stage = { name: string, level: number }
 -- The stages in order of level; empty until the config has them.
 local STAGES: { Stage } = (CombatConfig :: any).Evolution or {}
 
+-- The merge hint fills the empty second row while the player owns this many dragons or fewer.
+local HINT_UNTIL = 5
+-- Shown in it while no dragon of the player's own can be merged: a common World 1 dragon.
+local HINT_DRAGON = { art = "Mossling", element = "Nature" }
+
 local function build(ctx: Context.Context, content: Frame)
 	local kit, state = ctx.kit, ctx.store.state
 	local selected: string = if typeof(ctx.arg) == "string" then ctx.arg else state.team[1] or ""
@@ -86,19 +91,38 @@ local function build(ctx: Context.Context, content: Frame)
 		allPointer = kit:pointer(button.root, 226, 34, "top") -- for the tutorial
 	end
 
-	-- One tap for the strongest squad. Off while the squad already is that.
+	-- One tap for the strongest squad. It always looks the same, so new players find it; the
+	-- button itself answers, right under the finger.
 	local bestSquad: { string }? = nil
+	local waiting = false -- a squad member's hatch scene is still to come: leave the squad alone
+	local asked = false -- the new squad is on its way
+	local answers = 0
+	local answer: (string) -> ()
 	local equipBest = kit:button(content, if canLevelAll then 230 else 0, 206, if canLevelAll then 104 else 334, 34, {
 		color = C.amber,
 		onTap = function()
 			if bestSquad then
+				asked = true
 				ctx.act("setTeam", bestSquad)
+			else
+				answer(if waiting then "HATCH FIRST" else "ALREADY BEST")
 			end
 		end,
 	})
+	equipBest.setText("EQUIP BEST")
+	function answer(text: string)
+		answers += 1
+		local mine = answers
+		equipBest.setText(text)
+		task.delay(1.5, function()
+			if mine == answers and content.Parent then
+				equipBest.setText("EQUIP BEST")
+			end
+		end)
+	end
 	local function findBest()
 		local known = {}
-		local waiting = false -- a squad member's hatch scene is still to come: leave the squad alone
+		waiting = false
 		for _, dragon in state.dragons do
 			if not ctx.isSurprise(dragon) then
 				table.insert(known, dragon)
@@ -107,8 +131,10 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end
 		bestSquad = if waiting then nil else BestSquad.pick(known :: any, state.gear :: any, state.team, state.teamSize)
-		equipBest.setText(if bestSquad then "EQUIP BEST" else "BEST SQUAD")
-		equipBest.setEnabled(bestSquad ~= nil)
+		if asked and not bestSquad then
+			asked = false
+			answer("EQUIPPED!")
+		end
 	end
 
 	-- Details of the chosen dragon.
@@ -148,6 +174,7 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 		local uid, tier, copies = dragon.uid, dragon.tier or 0, dragon.copies or 1
 		local goal, ready = Parts.nextMerge(dragon)
+		local topped = tier >= #CombatConfig.MergeTiers
 		local body, close = ctx.dialog("MERGE " .. string.upper(dragon.name), 452, 232)
 		local cellW = 142
 		for i, step in CombatConfig.MergeTiers do
@@ -160,9 +187,9 @@ local function build(ctx: Context.Context, content: Frame)
 			local text = if tier >= i then "DONE" elseif not Parts.canReach(dragon, step.copies) then "NOT YET" else `{math.min(copies, step.copies)}/{step.copies} COPIES`
 			kit:text(slot, text, 0, 119, cellW, 8, { align = "center", color = if tier >= i or copies >= step.copies then C.gold else C.muted })
 		end
-		kit:text(body, "IT KEEPS ITS LEVEL, STARS AND GEAR", 0, 140, 436, 9, { align = "center", color = C.muted })
+		kit:text(body, if goal or topped then "IT KEEPS ITS LEVEL, STARS AND GEAR" else "THERE ARE NO MORE COPIES OF THIS DRAGON TO FIND YET", 0, 140, 436, 9, { align = "center", color = C.muted })
 		kit:button(body, 0, 154, 436, 34, {
-			text = if not goal then "RAINBOW IS THE TOP!" elseif ready then `MERGE INTO {string.upper(goal.name)}!` else `{goal.copies - copies} MORE {if goal.copies - copies == 1 then "COPY" else "COPIES"} FOR {string.upper(goal.name)}`,
+			text = if topped then "RAINBOW IS THE TOP!" elseif not goal then "HATCH 5 OF ANOTHER DRAGON TO MERGE IT" elseif ready then `MERGE INTO {string.upper(goal.name)}!` else `{goal.copies - copies} MORE {if goal.copies - copies == 1 then "COPY" else "COPIES"} FOR {string.upper(goal.name)}`,
 			color = C.amber,
 			onTap = function()
 				close()
@@ -171,6 +198,34 @@ local function build(ctx: Context.Context, content: Frame)
 		}).setEnabled(ready)
 	end
 	local mergeButton = kit:button(card, 8, 188, 208, 22, { color = C.main, onTap = openMerge }, { Name = "Merge" })
+
+	-- With only a few dragons there is room to show what merging does, from the first one on.
+	local hint = kit:tap(content, "card", 0, 94, 334, 106, nil, openMerge, { Name = "MergeHint" })
+	kit:text(hint, "MERGE THE SAME DRAGON INTO", 0, 8, 334, 9, { align = "center", color = C.gold })
+	local hintDraws = {}
+	for i, step in CombatConfig.MergeTiers do
+		local x = 5 + (i - 1) * 108
+		local _, draw = kit:dragon(hint, x + 26, 20, 56)
+		hintDraws[i] = draw
+		kit:text(hint, string.upper(step.name), x, 78, 108, 9, { align = "center", color = MergeLook.Colors[i], outline = true })
+		kit:text(hint, `{step.copies} COPIES`, x, 90, 108, 9, { align = "center", color = C.muted })
+	end
+	local hintArt = ""
+	local function refreshHint(owned: { Types.Dragon })
+		hint.Visible = #owned <= HINT_UNTIL
+		local example: { art: string, element: string } = HINT_DRAGON
+		for i = #owned, 1, -1 do
+			if Parts.canReach(owned[i], CombatConfig.MergeTiers[#CombatConfig.MergeTiers].copies) then
+				example = { art = owned[i].art, element = owned[i].element }
+			end
+		end
+		if hint.Visible and example.art ~= hintArt then
+			hintArt = example.art
+			for i, draw in hintDraws do
+				draw(example.art, example.element, nil, i)
+			end
+		end
+	end
 	-- The squad is full: who makes room for the selected dragon?
 	local function chooseWhoLeaves()
 		local joins = selected
@@ -229,6 +284,7 @@ local function build(ctx: Context.Context, content: Frame)
 			end
 		end
 		grid.set(ordered)
+		refreshHint(ordered)
 		squadText.Text = "SQUAD " .. inSquadNow .. "/" .. state.teamSize
 		countText.Text = #ordered .. (if #ordered == 1 then " DRAGON" else " DRAGONS")
 
@@ -292,10 +348,16 @@ local function build(ctx: Context.Context, content: Frame)
 		powerText.Text = Format.short(dragon.power)
 
 		local goal, ready = Parts.nextMerge(dragon)
-		-- Hidden for a dragon that can't get enough copies: no promise the game can't keep.
-		mergeButton.root.Visible = goal ~= nil or dragon.tier == #CombatConfig.MergeTiers
-		mergeButton.setText(if not goal then "RAINBOW" elseif ready then `MERGE: {string.upper(goal.name)}!` else `MERGE {dragon.copies or 1}/{goal.copies}`)
-		mergeButton.setColor(if ready then C.amber else C.main)
+		-- A dragon that can't get enough copies (a starter) gets the rule without a count, and
+		-- the window behind it says so: no promise the game can't keep.
+		local after = CombatConfig.MergeTiers[(dragon.tier or 0) + 1]
+		mergeButton.setText(
+			if not after then "RAINBOW"
+				elseif not goal then `MERGE: {after.copies} SAME = {string.upper(after.name)}`
+				elseif ready then `MERGE: {string.upper(goal.name)}!`
+				else `MERGE {dragon.copies or 1}/{goal.copies} FOR {string.upper(goal.name)}`
+		)
+		mergeButton.setColor(if ready then C.amber else C.teal)
 		local cap = levelCap(dragon)
 		local follows = dragon.levelCost == 0 -- the prototype squad levels with the player
 		levelLabel.Text = if follows then "LEVELS UP" elseif cap == "Player" then "AT YOUR LEVEL" elseif cap then "MAX LEVEL" else "LEVEL UP"

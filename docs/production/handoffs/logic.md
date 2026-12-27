@@ -303,3 +303,7 @@ Client to server: `Ready`, `SetSpeed(n)`, `SetAuto(bool)`, `SetPaused(bool)`, `U
   - Add the starter-pick screen (`canChooseStarter`).
 - **Enemies:** mob and boss art can go in `SpriteSheets` under the `sprite` name (for example `mob_dewblob`). The battle view uses it as soon as it's there. Until then it draws placeholders by role.
 - **Testing:** the combat specs need a full squad in `begin()`. A new player has only the starter. Logic posted the exact change to the coordinator.
+
+## Shadows, haze and edges (2026-12-26, asked by Filip)
+
+`src/client/Grounding.luau` lays a shadow under every fighter and draws a thin dark edge around it; `Background.luau` puts a light haze between the scenery and the fighters. All numbers are in `src/shared/Config/Depth.luau`; `strength = 0` turns a world's haze off. After adding or redrawing a dragon, mob or boss, run `python3 tools/build_sprite_feet.py` so its shadow sits under its feet. Merged dragons keep the edge of `MergeLook`.

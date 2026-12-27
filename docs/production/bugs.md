@@ -6,7 +6,7 @@ Severity: **S1** loses progress or stops the game, **S2** players notice, **S3**
 
 ## Open
 
-- **BUG-069, must be fixed before the game goes public:** gear found with a full gear bag (150) and wave eggs with a full egg bag (40) vanish without a message. Found by the launch check, owner: logic, fix in PR 238.
+None known.
 
 Polish idea, not a bug: the XP per level drops sharply after each world boss (after World 1 from about 21 minutes a level to about 1). It is intended; smoothing it needs a new pacing run.
 
@@ -93,3 +93,5 @@ Each has a regular test now.
 - **PR 222 (2026-12-25):** BUG-067 at the level cap a squad that lost to the world boss never tried it again by itself. Now it does after 10 cleared waves. PR 225 added the texts: LEVEL 50 MAX, the countdown, and no XP promise in the welcome-back window.
 - **PR 227 (2026-12-25), checked on the real server:** BUG-068 the World map card said "CLEARED!" as soon as the world boss was reached. The coin next to "BEAT WORLD 1'S BOSS" is gone too.
 - **2026-12-26, Studio at phone size, PRs 233, 234, 235 and 237:** all 19 new attack mouths, Equip best (squad changes from the next wave), Go Golden for a pet, the Summon Altar with 65 dragons from all worlds (odds list adds up to 100%), and a free summon that gave a World 7 dragon. 60 fps, slowest frame 25 ms, no errors.
+- **PR 238 (2026-12-26), checked in Studio:** BUG-069 gear found with a full gear bag and eggs found with a full egg bag vanished without a message. They now make room by turning the weakest spare find into Essence or Gold.
+- **2026-12-26, Studio at phone size, PR 241 (238, 239, 240 and 243):** merging into Golden, Diamond and Rainbow in the middle of a fight, the three looks, the evolution banner after Level up all, no MERGE button on starters, FULL signs, a refused and an open quest claim with a full egg bag, and five redrawn attack mouths. Four Rainbow dragons at 1x and 3x: 60 fps, slowest frame 21 ms. No errors.

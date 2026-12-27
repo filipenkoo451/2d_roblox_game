@@ -28,6 +28,7 @@ local function build(ctx: Context.Context, content: Frame)
 		})
 	end
 
+	local countdowns: { [TextLabel]: number } = {} -- limited packs on screen: when each one ends
 	local grid = kit:grid(content, 0, 34, 570, 206, 281, 101, function(cell)
 		local key = ""
 		local root = kit:image(cell, "card", 0, 0, 281, 101)
@@ -37,6 +38,7 @@ local function build(ctx: Context.Context, content: Frame)
 		local tag = kit:image(root, "pill", 3, 78, 88, 15, C.red)
 		local tagText = kit:text(tag, "", 0, 0, 88, 15, { align = "center", outline = true })
 		local name = kit:text(root, "", 94, 9, 182, 9, { color = C.gold, outline = true })
+		local saving = kit:text(root, "", 94, 9, 180, 9, { align = "right", color = C.good, outline = true })
 		local text = kit:text(root, "", 94, 21, 182, 44, { wrap = true, top = true })
 		local buy = kit:button(root, 94, 67, 180, 28, {
 			color = C.green,
@@ -55,8 +57,11 @@ local function build(ctx: Context.Context, content: Frame)
 			else
 				kit:setSprite(icon, product.icon)
 			end
-			tag.Visible = product.tag ~= nil
-			tagText.Text = product.tag or ""
+			local endsAt = product.endsAt
+			countdowns[tagText] = endsAt :: any
+			tag.Visible = product.tag ~= nil or endsAt ~= nil
+			tagText.Text = if endsAt then Format.time(endsAt - ctx.now()) .. " LEFT" else product.tag or ""
+			saving.Text = if product.saving then `SAVE {product.saving}%` else ""
 			buy.setText(if product.owned then "OWNED" else Format.robux(product.price))
 			buy.setEnabled(not product.owned)
 		end
@@ -69,8 +74,9 @@ local function build(ctx: Context.Context, content: Frame)
 
 	function refresh()
 		local list = {}
+		table.clear(countdowns)
 		for _, product in state.shop do
-			if product.section == section then
+			if product.section == section and not (product.endsAt and product.endsAt <= ctx.now()) then
 				table.insert(list, product)
 			end
 		end
@@ -82,6 +88,16 @@ local function build(ctx: Context.Context, content: Frame)
 		end
 	end
 	refresh()
+	ctx.onTick(function()
+		for label, endsAt in countdowns do
+			local left = endsAt - ctx.now()
+			if left <= 0 then
+				refresh() -- it is over: take it off the shelf
+				return
+			end
+			label.Text = Format.time(left) .. " LEFT"
+		end
+	end)
 	return function(changed: Context.Changed?)
 		if not changed or changed.shop then
 			refresh()

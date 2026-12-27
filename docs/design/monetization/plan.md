@@ -47,6 +47,9 @@ If the egg hatches while the player is still paying, they keep the skip for anot
 | Extra Nest | 249 | One more nest |
 | Auto-Hatch | 199 | Eggs go into free nests on their own |
 | Starter Pack | 199 | The Epic dragon Sunpetal, shown before buying, and 500 Gems |
+| Launch Pack (limited, until January 3, 2027) | 399 | The Legendary dragon Blazehorn, 2,500 Gems, 5 Instant Hatches up to 2 h |
+| Frost Pack | 299 | The Epic dragon Crystalmane and 1,200 Gems |
+| Glacier Pack | 699 | The Legendary dragon Glaciarch and 4,000 Gems |
 | 3x Speed Early | 99 | 3x speed now. Everyone gets it free at world 3, and the pass says so |
 
 ## Changes from the game design doc

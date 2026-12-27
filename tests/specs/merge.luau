@@ -206,12 +206,13 @@ return function()
 		noErrors(world)
 	end)
 
-	test("every dragon has the white picture the merged looks are drawn with", function()
+	test("every dragon has the two pictures the merged looks are drawn with", function()
 		local world = Player.server()
 		local sheets = world.module("ReplicatedStorage", "Shared", "SpriteSheets")
 		local dragons = world.module("ReplicatedStorage", "Shared", "Config", "Dragons")
 		for id in dragons.List do
 			equal(type(sheets[id] and sheets[id].flash), "string", id .. "'s flash picture")
+			equal(type(sheets[id] and sheets[id].shades), "string", id .. "'s colourless picture (merge/build_merge_sheets.py)")
 		end
 	end)
 end
