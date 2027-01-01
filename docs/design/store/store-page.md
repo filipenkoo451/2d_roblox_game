@@ -25,7 +25,7 @@ A Roblox search on that day showed at least six other games with this name, so t
 
 **Chosen by Filip on 2026-12-22: C, Blazehorn roaring, `icon_c_roar.png`.** The baby Frostnip (A) and the crystal egg (B) stay in the folder, for an icon test later or for an event.
 
-On 2026-12-26 Filip found the icon and thumbnails blurry and picked "Smooth and sharp": the same pictures redrawn with clean, smooth lines. The icon to use is now `icon_c_roar_sharp.png`; `icon_c_roar.png` is the old pixel version.
+On 2026-12-26 Filip found the icon and thumbnails blurry and picked "Smooth and sharp": the same pictures redrawn with clean, smooth lines. Later that day Filip found them "plain" and approved a more striking version: the same dragons on dark blue and purple backgrounds with stronger fire, light and colour. The icon to use is now `icon_c_roar_striking.png`; `icon_c_roar_sharp.png` and `icon_c_roar.png` are older versions.
 
 ## Thumbnails
 
@@ -68,7 +68,7 @@ Status 2026-12-26: name, genre, winter description, icon and the five thumbnails
 |---|---|
 | Name | Dragon Hatchers |
 | Genre | Simulation, Idle |
-| Icon | `assets/store/icon_c_roar_sharp.png` (512 x 512) |
+| Icon | `assets/store/icon_c_roar_striking.png` (512 x 512) |
 | Description | `assets/store/page/description_winter.txt` |
 | Game page and home page thumbnails | `assets/store/thumbnails/` 13, 14, 15, 17, 38 |
 | Ad campaign pictures | see the table above; review can take 48 hours |
